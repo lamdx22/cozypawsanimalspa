@@ -99,9 +99,9 @@ Producer giữ file này. Trạng thái: `todo`, `đang làm`, `QA`, `xong`.
 
 | Việc | Ai | Trạng thái |
 |---|---|---|
-| **Người dùng:** level 7 sấy xong vết thương mới "đùng cái xuất hiện". Vết có `appears` trỏ vào bath lộ dần khi xối và sấy, không nảy ra | gameplay-dev, game-designer | đang làm, sau bản 10 |
-| **Người dùng:** cầm vòi sen và máy sấy ở cán, không phải ở chỗ nước và gió | gameplay-dev (nhánh `held-handles`), game-designer | đang làm |
-| Gộp hai việc trên, QA một lượt, đẩy lên GitHub và trang web | producer, qa-tester | sau khi dev giao |
+| **Người dùng:** level 7 sấy xong vết thương mới "đùng cái xuất hiện". Vết có `appears` trỏ vào bath lộ dần khi xối và sấy, không nảy ra | gameplay-dev, game-designer | xong ở bản 11 |
+| **Người dùng:** cầm vòi sen và máy sấy ở cán, không phải ở chỗ nước và gió | gameplay-dev (nhánh `held-handles`), game-designer | xong ở bản 12 (nhánh `b12`), chờ QA |
+| QA lượt 7 bản 11, lên web; rồi QA lượt 8 bản 12, lên web | producer, qa-tester | lượt 7 đang chạy |
 
 ## M10: Bớt lặp, thêm thú, thêm giải đố (người dùng chơi tới level 20 thấy chán, 26-12-2026)
 
@@ -112,11 +112,24 @@ Số liệu: vết mới cuối cùng xuất hiện ở level 18 (`burr`); 12 le
 | Tạm bỏ bước đút bánh cuối level, giữ code và model để bật lại sau | gameplay-dev | vào bản 11 |
 | Thiết kế vết mới, dụng cụ mới, câu đố nhẹ, xếp lại level 7-30: `docs/M10_DESIGN.md` | game-designer | xong bản đề xuất; làm hai đợt, thứ tự ở mục 4 |
 | Hỏi người dùng: có làm đánh răng không, có xoá sao cũ của level 7-30 không | producer | đang hỏi |
-| Thú đợt 1: `lamb`, `hedgehog`, `turtle` (TECH_DESIGN mục 21) | artist-3d | xong trong Blender, producer duyệt; đang đưa người dùng xem. Rùa sửa nốt màu nền mai và viền đầu |
-| Tám kiểu lông trong shader, đưa `golden`, `tabby` vào game (nhánh `coats`) | gameplay-dev | đang làm |
-| Thú đợt 2: `penguin`, `fox`, `shihtzu`, rồi `pug` | artist-3d | đang làm |
-| Model dụng cụ, đồ vật, icon đợt 1 (`art/m10/`) | artist-3d | đang làm |
-| Đợt 1 bước 1: xếp lại level bằng vết đang có, tắm còn 6 level, đưa `golden`, `tabby` vào | game-designer, gameplay-dev | sau khi gộp bản 11 và nhánh `coats` |
+| Bảy thú mới trong Blender (`art/pets_v3/`) | artist-3d | xong cả bảy, đã commit |
+| Tám kiểu lông, 13 loài bằng model thật, nén model lúc build (cả game 6,4 MB) | gameplay-dev | xong, nhánh `coats` |
+| Dụng cụ, đồ vật, icon đợt 1 (`art/m10/`) | artist-3d | xong, đã commit |
+| Dữ liệu 30 level đợt 1: `docs/M10_LEVELS.md`, script `tests/m10/` | game-designer | xong; giây còn là ước lượng |
+| Bước 1: lắp 30 level, 13 loài, tắm còn 6 level (nhánh `levels`) | gameplay-dev | đang làm |
+| Bước 2: việc nhỏ (nhánh `jobs`): `stuck`, `sand_ear`, `ice`, `quill`, `shed` xong; `rinse`, `cough`, `dull_shell` | gameplay-dev | đang làm |
+| Bước 3: câu đố `vines`, `germ` (nhánh `puzzles`), bản chơi thử `builds/m10-puzzles-demo.html` | gameplay-dev | xong, chờ người dùng chơi |
+| Bước 4: `fleece` với tông đơ; rồi `shell` (nhánh `puzzles`) | gameplay-dev | đang làm |
+| Bước 5: `bones`, `locket`, `mix` | gameplay-dev | chưa bắt đầu |
+| Bước 6: `gash`, `film` (nhánh `wounds`) | gameplay-dev | đang làm |
+| Gộp thứ tự: `b12` vào `main`, rồi `levels`, `jobs`, `puzzles`, `wounds` | producer | chờ từng nhánh |
+
+Nhớ khi gộp:
+- Level 14: `leaf` id 0 trên `arm_L` bị vành xô che, dời sang `leg_L` [0.35, 0.4, 0.85].
+- Giây đo thật: `ice` 8,5 (đang giảm), `shed` 10,4, `sand_ear` 3,5 mỗi tai, `stuck` 6,1, `quill` 1,7-2,0. Sửa `WORK` trong `tests/m10/rules.mjs`, chạy `tables.mjs --write`.
+- `germ` chỉ cho `tummy`, `fever`; không xếp vết ở chân cùng lượt với `germ`, không xếp vết trên đầu cùng lượt với `fever` có `germ`.
+- QA sửa ca F-04, F-06 (dựa vào việc ngồi chờ) khi có `DRAIN_IDLE_SEC`.
+- Đo trên điện thoại thật: chưa ai làm.
 
 ## Để sau, chờ người dùng quyết
 - Quảng cáo, shop phụ kiện, mạng chơi (SDK Falcon có sẵn, đang tắt).

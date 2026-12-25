@@ -29,14 +29,14 @@ for (const [code, w, h] of [['B-01', 540, 960], ['B-02', 960, 540]]) {
   secs.rinse = await g.sweep('shower'); await sleep(900); await g.shot(`B01_${n}_wet`);
   await g.tool('dryer'); { const p = (await g.a(0)).todo; await g.down(...p[0]); for (let i = 0; i < 30 && (await g.a(0)).progress < 0.5; i++) await g.go((await g.a(0)).todo.slice(0, 2), 250); await g.shot(`B01_${n}_dry_half`); await g.up(); }
   secs.dry = await g.sweep('dryer'); await sleep(900);
-  r.ok(code + ' treat phase', (await g.st()).phase === 'treat', (await g.st()).phase);
+  const last = (await g.st()).phase; r.ok(code + ' the last job opens the treat, or wins when that step is off', last === 'treat' || last === 'won', last); // TREAT_STEP
   await g.shot(`B01_${n}_treat`);
-  await sleep(1000); await g.feed(); await sleep(900); await g.shot(`B01_${n}_won1`);
+  if (last === 'treat') { await sleep(1000); await g.feed(); await sleep(900); } await g.shot(`B01_${n}_won1`);
   await sleep(2600); await g.shot(`B01_${n}_card`);
   clearInterval(watch); await sleep(100);
   const s = await g.st();
   r.ok(code + ' won, 3 stars', s.phase === 'won' && s.stars === 3, { phase: s.phase, stars: s.stars, comfort: s.comfort });
-  r.ok(code + ' stages', stages.join(' ').includes('dirty/mud/care') && /soapy.*wet.*done\/done\/treat.*won/.test(stages.join(' ')), stages);
+  r.ok(code + ' stages', stages.join(' ').includes('dirty/mud/care') && /soapy.*wet.*done\/done\/(treat.*)?won/.test(stages.join(' ')), stages);
   r.ok(code + ' comfort +0.15 each', [0.5, 0.65, 0.8, 0.95, 1].every((v, i, l) => comfort.some((x) => near(x, v)) || (i && i < 3 && comfort.some((x) => near(x, l[i + 1])))), comfort);
   r.note('seconds (soap, rinse, dry: the second half only for the last two)', secs);
   r.ok(code + ' events', (await g.events()).join() === 'levelStart:0,win' && (await g.logLevel()).join() === 'Start:1,Pass:1', [await g.events(), await g.logLevel()]);

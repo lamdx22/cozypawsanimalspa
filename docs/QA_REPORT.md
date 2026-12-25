@@ -1,28 +1,21 @@
 # QA REPORT: Cozy Paws: Animal Spa
 
-Lượt 6, ngày 25/12/2026. Bản kiểm: `builds/09-every-part-30-level.html`, md5 `9529a6f7cdec333a4d2d5a5b1da3481a`.
+Lượt 7, ngày 26/12/2026. Bản kiểm: `builds/11-wounds-come-to-light-30-level.html`, md5 `dc9dd36a1a1a89e5e5a925e5beb0a7e8`.
 
 ## Kết luận
 
-**13 ca P2 còn thiếu: đã chạy hết, không ca nào hỏng.** Ba ca trong số đó có câu mô tả cần sửa. Không có lỗi S1 hay S2. Có ba lỗi S3 mới, không lỗi nào cản việc chơi.
+**Đưa bản 11 lên web: được.** Không có lỗi S1 hay S2. Có bốn lỗi S3 mới, không lỗi nào cản việc chơi. Bản 11 tốt hơn bản 09 đang trên web: ba lỗi cũ Q5-1, Q6-2 và Q6-3 đã hết.
 
-**Nộp game: chưa, còn chờ bản 10.** Bản 10 thêm hai chân trước vào luật tắm (Q5-1), nên phải kiểm lại phần tắm rồi mới nộp. Nên chơi thử một lần trên điện thoại thật.
+**Nộp Falcon: chưa.** Còn thiếu một lần chơi trên điện thoại thật. `dist/index.html` lúc này vẫn là bản 09 (md5 `9529a6f7…`).
 
-| | Đạt | Đạt, câu mô tả cần sửa | Hỏng | Không chạy được |
-|---|---|---|---|---|
-| 13 ca P2 | 10 | 3 (B-15, G-06, G-07) | 0 | 0 |
-
-Ba việc mà lượt 5 nói còn thiếu trước khi nộp:
-1. `dist/index.html` là bản 07: **xong**. Tôi đã so md5, `dist` nay trùng bản 09.
-2. 13 ca P2: **xong**, ở báo cáo này.
-3. Chưa ai chơi trên điện thoại thật: **vẫn còn**.
+Kết luận này chỉ dành cho bản 11. Trong `builds/` đã có bản 12 (`12-held-by-the-handle`), tôi chưa kiểm bản đó.
 
 ## Cách chạy và giới hạn
 
-- Chạm thật qua `falcon-browser`, `?mock=1`, chặn mạng ngoài. `eval` chỉ để đọc. Riêng E-13 và G-07 dùng `debug` để thắng, đúng như TEST_PLAN ghi.
-- Cỡ màn 540×960 nếu không ghi khác. Mọi lượt đều 0 lỗi console.
+- Chạm thật qua `falcon-browser`, `?mock=1`, chặn mạng ngoài. `eval` chỉ để đọc.
+- Cỡ màn 540×960 và 960×540 nếu không ghi khác. Mọi lượt đều 0 lỗi console.
 - Các ca nhìn: quay canvas ngay trong trang, ghép thành tấm liên hoàn rồi xem.
-- Chưa thử trên điện thoại thật, chưa có trẻ em chơi, chưa ai nghe âm thanh bằng tai. Pug và fox vẫn dùng model tạm.
+- Chưa thử trên điện thoại thật, chưa có trẻ em chơi, chưa ai nghe âm thanh bằng tai.
 
 ---
 
@@ -34,110 +27,153 @@ Không có.
 
 ### S3
 
-**Q6-1. Bé rướn đầu, nghiêng tai, đạp chân xa hơn mức GDD cho phép** (đã tái hiện)
-- Bước: level 4 hoặc 14, cầm `sponge`, giữ yên ngón 1,2 s trên đầu, tai hoặc chân sau.
-- Mong đợi: GDD mục 9, "không được đẩy vùng đang làm lệch quá 12·k px khỏi ngón", ở cỡ màn này là 18 px.
-- Thực tế: vùng dưới ngón lệch nhiều hơn.
+**Q7-1. Bé cười trong khi vết thương đã hiện rõ trên người** (đã tái hiện)
+- Bước: level 4, 7, 11, 24 hoặc 26. Tắm bình thường, nhìn mặt bé lúc đang sấy.
+- Mong đợi: GDD mục 9, "còn vết đau chưa chữa thì mặt nền không cười".
+- Thực tế: vết đã rõ hẳn mà bé vẫn cười cho tới khi sấy xong, có lúc cười há miệng. Đúng lúc `bath` xong thì mặt mới buồn.
 
-| Vùng | Lệch xa nhất | So với 18 px |
+| Level | Vết | Rõ hẳn trước khi tắm xong |
 |---|---|---|
-| Đầu | 43-49 px | vượt |
-| Tai | 30-41 px | vượt |
-| Chân sau, lúc đạp | 23-26 px | vượt |
-| Chân trước | 12-13 px | trong mức |
-| Bụng | 2-6 px | trong mức |
-| Không chạm, để so | 1-9 px | |
+| 4 | gai | 1,9-3,6 s, Comfort 0,84-0,89, cười há miệng |
+| 7 | vết cào ở tai | 6,5-8 s |
+| 11 | vết đốt ở tai | 8 s |
+| 24 | cục u | 10 s |
+| 26 | các vết lộ dần | 7-10 s |
 
-- **Người chơi không mất gì.** Miếng bọt vẫn nằm trên đúng vùng trong mọi khung hình. Tôi giữ yên hoặc chà ngắn trên vết ở đầu (level 4, 6, 11, 18, dọc và ngang): vết trôi 13-36·k px mà việc vẫn xong ở tốc độ bình thường, 1,2-5,0 s.
-- Cách sửa: giảm biên độ, hoặc nới con số trong GDD. Tôi nghiêng về nới GDD, vì phản ứng nhìn đáng yêu và không gây hại.
-- Ảnh: `docs/qa/Q6-1_head_drifts_from_the_finger.jpg`.
+- GDD đang nói hai điều ngược nhau: mục 5 ghi trước khi tắm xong thì vết "chỉ là hình". **Designer cần chọn một.**
+- Đề xuất: tính vết là đang đau khi `shown` qua khoảng 0,5-0,9. Mặt bé sẽ đổi dần theo vết, đúng tinh thần "không đùng cái".
+- Ảnh: `docs/qa/Q7-1_smiles_while_the_wound_shows.jpg`.
 
-**Q6-2. Level 7: vết trầy ở bụng nằm lọt giữa hai bàn chân** (đã tái hiện)
-- Bước: level 7, tắm xong, sang phòng khám.
-- Mong đợi: vết nằm trên ngực hoặc bụng như ở các level khác (ví dụ level 15).
-- Thực tế: vết nằm rất thấp, hai đầu bị hai bàn chân che, trông như vết thương ở háng. Lúc còn ở spa, mép bồn che gần nửa vết.
-- Trong LEVELS.md, đây là vết duy nhất trên thân dùng `dir [0.1, 0.3, 0.95]`; các vết ở ngực khác dùng `[0, 0.15, 1]`. Có lẽ game đẩy vết xuống vì cằm che chỗ đó; tôi **chưa kiểm chứng** nguyên nhân này.
-- Cách sửa để thử: đổi `dir` của vết đó thành `[0, 0.15, 1]`.
-- Ảnh: `docs/qa/Q6-2_level7_cut_between_the_feet.jpg`.
+**Q7-2. Tay còn đang vuốt lúc việc cuối xong thì mất màn ăn mừng** (đã tái hiện)
+- Bước: level 1 hoặc 2, làm xong việc cuối nhưng tay vẫn vuốt thêm vài nhát ngắn.
+- Mong đợi: bé vui, quà rơi xuống, rồi thẻ thắng hiện ở 2,4 s.
+- Thực tế: cú chạm đầu tiên sau 0,9 s gọi thẻ ra ngay, ở 1,0-1,4 s. Món quà vừa đội lên thì thẻ đã che nửa điệu nhảy.
+- Việc này đúng luật ở GDD mục 12. Nhưng trước đây có bước đút bánh chen vào nên tay kịp dừng; giờ màn thắng bắt đầu ngay giữa nhát vuốt.
+- Không có nút nào trên thẻ bị bấm nhầm.
+- Đề xuất: bỏ qua cú chạm tới khoảng 1,6 s.
 
-**Q6-3. Cầm sai dụng cụ thì đầu bé quay gần hết sang một bên** (đã tái hiện, mọi loài tôi xem)
-- Bước: level 1, 6, 8 hoặc 17, giữ một dụng cụ sai trên vết 0,7 s.
-- Mong đợi: "lắc đầu hai nhịp" (GDD mục 9).
-- Thực tế: nhịp đầu quay khoảng 80-90° trong chừng 0,12 s, gần như không còn thấy mặt; nhịp sau chỉ khoảng 25° về phía kia. Trông giật chứ không giống lắc đầu. Góc này ước lượng bằng mắt từ ảnh.
-- Cách sửa: hai nhịp đều nhau, mỗi bên khoảng 25-30°.
-- Ảnh: `docs/qa/Q6-3_head_shake.jpg`.
+**Q7-3. Nút tạm dừng còn hiện nhưng bấm không ăn trong 0,9 s sau khi thắng** (đã tái hiện, rất nhỏ)
+- Bước: level 1 hoặc 2, bấm nút tạm dừng ngay khi việc cuối xong.
+- Đề xuất: làm mờ nút lúc `won`, hoặc để nguyên.
 
-**Q5-1. Bỏ sót chân trước mà bước tắm vẫn tự xong** (từ lượt 5, dev đang sửa ở bản 10)
-- Bước: level 1 hoặc 14, vuốt rộng khắp người nhưng tránh một hoặc cả hai chân trước.
-- Ảnh: `docs/qa/Q5-1_front_legs_left_out.jpg`.
+**Q7-4. Vòng sáng quanh vết ở chân trước nằm cao hơn vết** (đã tái hiện, rất nhỏ)
+- Bước: level 7 hoặc 24, tắm xong, nhìn vòng sáng lúc Quack nói.
+- Mong đợi: vòng nằm quanh vết (GDD mục 12), như các vòng ở ngực, tai và chân sau.
+- Thực tế: ở 540×960, vòng cao hơn vết khoảng 35-45 px, vết nằm ở mép dưới vòng. Vòng tan sau khoảng 0,9 s.
+- Có lẽ do điểm mà game coi là tâm vết ở chân trước nằm cao hơn hình vẽ: lúc bé ngồi yên, `state().screen` cao hơn hình 11 px (level 24) đến 20 px (level 7).
+- Người chơi không mất gì: tôi dán băng ở bảy chỗ, từ trên vai tới bàn chân, đều ăn ngay.
+- Ảnh: `docs/qa/Q7-4_ring_above_the_front_leg_wound.jpg`.
+
+### Lỗi cũ
+
+| Lỗi | Ở bản 11 |
+|---|---|
+| Q5-1, bỏ sót chân trước mà vẫn tắm xong | Hết |
+| Q6-1, bé rướn đầu xa hơn mức GDD | Hết: GDD đã có bảng giới hạn từng vùng, đo lại đều trong mức |
+| Q6-2, vết level 7 lọt giữa hai bàn chân | Hết: vết nằm giữa ngực, thấy rõ cả dọc lẫn ngang |
+| Q6-3, lắc đầu quay gần hết sang một bên | Hết |
 
 ### Mới nghi ngờ
 
-**Máy rất chậm và tay rất nhanh** (từ lượt 5, chỉ là giả lập). Khi vị trí ngón chỉ tới khoảng 50 ms một lần, level 23 ngang mất 14,2-19 s mỗi bước ở 1800 px/s, và không xong trong 20 s ở 2400 px/s. Ở 1200 px/s thì bình thường (4,8-7,1 s). Cần điện thoại yếu thật mới biết có gặp không.
+**Máy rất chậm và tay rất nhanh** (từ lượt 5, chỉ là giả lập, chưa chạy lại ở bản 11). Khi vị trí ngón chỉ tới khoảng 50 ms một lần, level 23 ngang mất 14,2-19 s mỗi bước tắm ở 1800 px/s, và không xong trong 20 s ở 2400 px/s. Cần điện thoại yếu thật mới biết có gặp không.
 
 ---
 
 ## Bảng ca
 
+### (a) Đủ 30 level
+
 | Ca | Kết quả | Số đo |
 |---|---|---|
-| B-15 | Đạt, **cần sửa câu mô tả** | Bốn nhát chậm: tiến độ 0,192, vẫn `caked`. Bốn nhát nhanh: 0,479. Vậy chà chậm tính đúng 40% |
-| B-17 | Đạt | Quả ké: kéo 0,15 thì `stuck`, 0,25 thì `done`. Mỗi lần chạm bắt đúng một con bọ (2, 1, 0). Shower lên lông rối: -0,05, bong bóng nghĩ hiện `brush` |
-| B-18 | Đạt, kèm lỗi Q6-1 | Đã xem level 1, 4, 14: đầu thì nhắm mắt cười và rướn lên; tai thì nghiêng đầu, nhắm một mắt; bụng thì cười há miệng; chân trước nhấc lên; chân sau đạp. Level 1 không có vết ở đầu, tai, chân để đo nên chỉ nhìn |
-| C-02 | Đạt | (a) giữ yên 3 s: `grimy`, tiến độ 0, Comfort 0,5. (b) ba nhát 100 ms: `grimy`, tiến độ 0,302, Comfort 0,5, bé nhắm tịt mắt, miệng mếu |
-| C-13 | Đạt | Năm lần chạm lúc mắt nhắm: `teary`, tiến độ 0, không bị trừ Comfort. Giọt lăn xuống má. Sau đó nhỏ thuốc vẫn chữa được bình thường |
-| D-09 | Đạt | Level 7 và 26, dọc và ngang: lông sạch, khô, không còn bọt, nước hay bùn. Vết của lượt 2 lệch nhau nhiều nhất 4,8·k px so với lúc ở spa |
-| E-13 | Đạt | Về vườn: chưa có thư. Chăm lại level 6 rồi bấm Next: trang đoàn tụ và lá thư hiện, `letters` là [0] |
-| F-03 | Đạt | Kẹo mềm rồi rê sang lông trống: không bị trừ. Để so: nhấc tay rồi chạm mới vào chỗ đó thì -0,05 |
-| F-07 | Đạt | Sai 7 lần: 0,75 lúc vào `treat`, 3 sao. Sai 9 lần: 0,65, 2 sao. Lưu đúng số sao |
-| F-09 | Đạt | (a) chạm lúc 112 ms không tính; bánh nảy về nút; đợi 15 s không mất Comfort; chạm miệng thì thắng. (b) kéo ngay: thắng ở 581 ms sau khi vào `treat` |
-| G-02 | Đạt | Level 23 và 26, bốn cỡ màn, xoay giữa mọi việc (khi ngón đang đặt và khi đã nhấc), lúc chuyển phòng, lúc cho ăn, lúc thẻ thắng. Tiến độ và độ phủ không tụt, không tiếng nào kẹt, đúng một `levelStart` và một `win`, 3 sao cả 8 lượt. Nút khay nhỏ nhất 50 px. Nhiệt kế tụt khi nhấc tay để xoay: đó là luật, không phải lỗi |
-| G-06 | Đạt, **cần sửa câu mô tả** | Mười hai level, đủ sáu loài. Các nét mặt khác nhau rõ. Từng khung hình quanh một lần sai và một việc vừa xong: không có hai miệng hay hai kiểu mắt. Còn vết đau thì không cười, kể cả ở Comfort 0,83-0,87 (level 2, 5, 11, 16) |
-| G-07 | Đạt, **cần sửa câu mô tả** | Puppy, kitten vẫy một chân; pug nghiêng đầu, vẫy đuôi; gấu trúc giơ hai tay; cáo cúi chào; thỏ nhảy |
+| Chơi tay đủ 30 level, dọc và ngang | Đạt | 60 lượt đều thắng, 3 sao, 9-47 s. Mỗi lượt đúng một `levelStart`, một `win`, `log_level` Start rồi Pass. Comfort cuối từ 0,92 |
+| A-03, E-05 | Đạt | Mở đủ 30 level, dọc và ngang. Vết ẩn không lộ ở dòng nhiệm vụ hay thẻ tạm dừng |
 
-Ảnh trong `docs/qa/`: `R6_B-18_bath_reactions.jpg`, `R6_C-13_drop_on_shut_eyes.jpg`, `R6_D-09_after_the_move.jpg`, `R6_G-02_turned_mid_job.jpg`, `R6_G-06_moods.jpg`, `R6_G-07_win_moves.jpg`.
+### (b) Vết lộ dần
 
-## Ba ca cần sửa trong TEST_PLAN
+| Ca | Kết quả | Số đo |
+|---|---|---|
+| D-10 | Đạt 16/16 | Level 4, 7, 11, 16, 24, 26, 30, dọc và ngang. Lúc bẩn không thấy gì; xả xong đúng 0,50; rõ hẳn trước khi Quack nói (301-313 ms sau khi tắm xong). Không bao giờ mờ lại. Bước nhảy lớn nhất 0,038 (giới hạn 0,15) |
+| D-11 | Đạt, đã xem ảnh | Level 4, 7, 24. Vết mờ nhìn ra vết hồng, không giống bẩn chưa sạch. Không vết nào nhảy hay to lên. Sang phòng khám vẫn đúng chỗ, đúng cỡ, đúng màu |
+| D-12 | Đạt | Gai mới hiện một nửa: nhíp không gắp được, không bị trừ Comfort, chưa có dòng nhiệm vụ. Tắm xong thì gắp ra ngay |
+| D-07 | Đạt | Quack nói ở 0,31 s, đổi phòng ở 2,2 s sau khi tắm xong |
+| D-09 | Đạt | Level 7 và 26: vết lệch nhau nhiều nhất 9,5·k px sau khi đổi phòng (giới hạn 14) |
+| E-07 | Đạt | Máy sấy vẫn trong tay, không bị trừ, Quack nói ở 0,31 s |
+| Lúc vết hiện một nửa: tạm dừng, xoay hai lần, Restart | Đạt | Level 7, 16. Thẻ tạm dừng không lộ gì; xoay xong vẫn 0,5; Restart thì vết ẩn lại; chơi tiếp thắng 3 sao |
+| Bốn câu `twist.say` mới | Đạt, đã xem ảnh | Level 4, 7, 11, 24 ở 360×640 và 640×360: đủ chữ trong bong bóng, chữ nhỏ nhất 14,3 px, không đè khay, nút tạm dừng hay vết |
 
-Tôi không tự sửa TEST_PLAN.
+`fever`, `tummy`, `flea` vẫn hiện kiểu cũ, 303-312 ms sau khi tắm xong, đúng GDD.
+
+### (c) Luật tắm
+
+| Ca | Kết quả | Số đo |
+|---|---|---|
+| R-13 (c), chừa chân trước (`arm_L`, `arm_R`, cả hai) | Đạt 24/24 | Level 1, 4, 14, 23, dọc và ngang. Thanh dừng ở 0,80-0,97, chỉ chân bị sót phát sáng, thêm 1-4 nhát là xong |
+| R-13 (c), chừa đầu, tai, chân sau (`missing`) | Đạt 22/22 | Level 1, 4, 14, 23, dọc và ngang |
+| R-13 (c), chỉ chà một chỗ (`patch`) | Đạt 9/9 | Chà một chỗ không bao giờ tự xong; chà nốt phần còn lại mất 0,5-2,9 s |
+| R-13, vuốt rộng (`wide`) | Đạt 10/10 | Level 1, 4, 14, 23, 28, dọc và ngang. Mỗi bước mất 1,3-4,8 s chà thật (giới hạn 14 s); lâu nhất 1,2 s chà mà không thấy gì đổi (giới hạn 2 s) |
+| B-18 | Đạt | Level 4, 14 theo bảng giới hạn mới, lệch xa nhất: đầu 52 px (giới hạn 60), tai 37 (45), chân sau 22 (30), chân trước 13 (18), bụng 6 (18). Miếng bọt luôn nằm trên đúng vùng |
+
+### (d) Kết level không có bánh
+
+| Ca | Kết quả | Số đo |
+|---|---|---|
+| Nhìn kết level 1, 2, 7, 22, 30 | Đạt, đã xem ảnh | `win` phát đúng lúc việc cuối xong. Bé nhìn lên, tim bay, quà rơi ở 0,9 s, thẻ hiện ở 2,4 s. Không có khoảng hụt. Không còn nút hay câu nào về bánh |
+| Chạm lung tung, đập liên tục ngay lúc xong | Đạt, kèm Q7-2 | Chỉ một `win`, không bấm nhầm nút, level sau mở bình thường |
+| Tạm dừng, xoay màn ở 0,3 s sau khi thắng | Đạt, kèm Q7-3 | Tạm dừng từ vỏ app: đứng yên rồi chạy tiếp đúng chỗ. Xoay đi xoay lại: không vỡ |
+| Vết ẩn mà việc gốc làm sau cùng | Đạt | Mọi level có kiểu này: không bao giờ thắng khi vết ẩn chưa chữa |
+| B-01, B-02, D-01, D-03 | Đạt phần còn đúng | Việc cuối xong là `won` ngay |
+| F-07 | Đạt | Sai 7 lần: 0,75, 3 sao. Sai 9 lần: 0,65, 2 sao |
+| F-09 | Không áp dụng | Bước đút bánh đang tắt |
+
+### (e), (f) và phần chạy lại
+
+| Ca | Kết quả | Số đo |
+|---|---|---|
+| F-10, sáu loài | Đạt, đã xem ảnh | Hai nhịp cân nhau (lệch dưới 4%), luôn thấy cả hai mắt, trừ đúng 0,05 một lần |
+| G-02, xoay màn giữa mọi việc, level 23 | Đạt | Tiến độ không tụt, không tiếng nào kẹt, thắng 3 sao |
+| Chơi phá (`rough.mjs`): nhiều ngón, bấm liên tục, tạm dừng lúc đổi phòng | Đạt | Không treo, mỗi lần bấm dồn chỉ mở một level |
+| Thua rồi chơi lại, level 9 | Đạt | `levelStart`, `lose`, `levelStart`, `win`; `log_level` Start, Fail, Start, Pass. Chơi lại từ đầu ở 0,50, thắng 3 sao |
+
+Ảnh trong `docs/qa/`: `R7_D-11_wounds_come_to_light.jpg`, `R7_D-11_level7_sideways_and_clinic.jpg`, `R7_ending_without_a_snack.jpg`, `R7_F-10_head_shake.jpg`, `R7_R-13_front_leg_left_out.jpg`, `R7_new_twist_lines_360x640.jpg`.
+
+## Chỗ cần sửa trong TEST_PLAN
+
+Tôi không tự sửa TEST_PLAN. Đều do bước đút bánh đang tắt.
 
 | Ca | Chỗ lệch | Nên viết lại |
 |---|---|---|
-| B-15 | "Vẫn `caked`" luôn đúng: bốn nhát nhanh cũng chỉ tới 0,48, nên ca này không bao giờ bắt được lỗi | So tiến độ: bốn nhát chậm khoảng 0,19, bốn nhát nhanh khoảng 0,48 |
-| G-06 | Mức mặt thứ tư chụp lúc `treat`, nhưng `treat` có nét mặt riêng. Vì vậy mặt "vui" (Comfort từ 0,80, há miệng cười) không bao giờ được chụp | Chụp mức thứ tư lúc còn `care`, Comfort từ 0,80 và không còn vết đau |
-| G-07 | "Các con khác luôn còn chân trước chống đất", nhưng GDD mục 9 cho thỏ nhảy lên khỏi đất | Thêm ngoại lệ cho thỏ |
+| B-01 | "đút bánh", "hết vết thì `phase` là `treat`, sau khi ăn là `won`" | Hết vết thì `phase` là `won` ngay |
+| D-01 | `phase` đi `care`, `move`, `care`, `treat`, `won` | Bỏ `treat` |
+| F-07 | "Comfort lúc vào `treat`" | "Comfort lúc thắng" |
+| F-09 | Cả ca | Ghi "chỉ chạy khi `TREAT_STEP` bật". Thay bằng ca mới: cú chạm trong và sau 0,9 s đầu của màn thắng |
+| G-06 | "Chụp thêm lúc `treat`" | Bỏ, hoặc ghi "khi `TREAT_STEP` bật" |
+| R-07 | Tìm nút về vườn khi `phase` là `treat` | Như trên |
 
-Với G-06, tôi đã chụp thêm mặt "vui" ở level 1, 6, 9, 18, 19, 23 (puppy, fox, kitten, panda, bunny) và đúng GDD. **Pug thì chưa thấy**: ở level 5, 11, 16, lúc Comfort qua 0,80 bé vẫn còn vết đau nên không cười, đúng luật.
-
-## Chưa ai thử
+## Chưa kiểm
 
 - Điện thoại thật, nhất là máy yếu.
 - Trẻ em chơi thật.
-- Nghe âm thanh bằng tai. Tôi chỉ đọc được tiếng nào đang bật.
-- Model thật của pug và fox.
-- Mặt "vui" của pug.
+- Nghe âm thanh bằng tai.
+- Bật lại `TREAT_STEP` trên code của bản 11. Script thì đã thử với bản 09, bản còn bước này, và chạy được.
+- Model thật của pug và fox. Mặt vui của pug (Comfort từ 0,80, không còn vết đau).
+- Bấm Restart đúng 0,9 s đầu sau khi thắng: không làm được, vì nút tạm dừng không ăn (Q7-3).
 
-Chưa chạy lại trên bản 09 vì đã đạt ở bản 08, và bản 09 chỉ đổi luật tắm và hạt bụi: R-02, R-03, R-14, R-15, các ca nhóm C khác, G-01, G-03, G-04, H-03, H-05, H-06.
+Chưa chạy lại vì đã đạt ở bản trước và bản 11 không đụng tới: C-02, C-13, B-15, B-17, F-03, E-13, G-07, R-02, R-03, R-14, R-15, G-01, G-03, G-04, H-03, H-05, H-06.
 
-## Lệnh cho bản 10
+## Lệnh cho bản sau
 
-Đặt `QA_FILE` là đường dẫn bản mới rồi chạy qua `falcon-browser cdp -- node <script>`. Script ở `tests/qa/`.
-
-Bắt buộc, vì luật tắm đổi:
-- `r13c.mjs patch missing late wide`: luật tắm, và tắm có lâu lại không.
-- `stop97.mjs <1|14> <cỡ màn> <arm|arms>`: chân trước. Sửa kỳ vọng ở dòng `ARM` trước khi chạy.
-- `held.mjs <level>`: thanh đứng ở 0,97 mà xoay màn, tạm dừng, cầm nhầm.
-- `fast.mjs <level> <cỡ màn> <px/s> <ms>`: tay nhanh.
-- `all30.mjs`, `levels.mjs`, `leftmost.mjs`: đủ 30 level.
+Đặt `QA_FILE` là đường dẫn bản mới rồi chạy qua `falcon-browser cdp -- node <script>`. Script ở `tests/qa/`. Mọi script nay chạy được cả khi có và không có bước đút bánh.
 
 Mới ở lượt này:
-- `p2_rules.mjs [ca ...]`: B-15, B-17, C-02, C-13, E-13, F-03, F-07, F-09.
-- `p2_looks.mjs <B-18|C-02|D-09|G-06|G-06h|G-07> [level ...]`: quay phim các ca nhìn. `G-06h` là mặt "vui". B-18 sẽ báo đỏ cho tới khi Q6-1 được quyết.
-- `p2_turn.mjs <23|26> <cỡ màn>`: G-02.
+- `light.mjs rec|avoid|strip|early|odd|last <rộng>x<cao> [level ...]`: D-07, D-10, D-11, D-12, E-07.
+- `ending.mjs look|rub|child|hammer|shell|button|restart|turn <rộng>x<cao> <level ...>`: kết level.
+- `twistlast.mjs <rộng>x<cao> [level ...]`: vết ẩn có việc gốc làm sau cùng.
+- `shake.mjs`: F-10. `losing.mjs`: thua rồi chơi lại.
+- `say.mjs <rộng>x<cao> [level ...]`: câu Quack nói khi vết ẩn hiện ra, có vừa bong bóng không.
+- `r13c.mjs patch missing wide`, `levels.mjs P|L`, `all30.mjs portrait|landscape`: như cũ.
 
-## Tóm tắt lượt 5 (bản 09)
+## Tóm tắt lượt 6 (bản 09)
 
-- Bảy ca đạt: A-03, E-05, R-09 (vết trầy), R-11, R-13, B-06, B-07.
-- 30 level, dọc và ngang, hai cách chơi: 120 lượt đều thắng 3 sao.
-- Q4-1 (bước tắm tự xong khi thiếu chân sau hoặc đầu) và Q4-2 (vết trầy nhìn sạch mà chưa xong) đã hết.
-- Đã biết, giữ nguyên: A-04 hỏng ở level 6 vì hai vết quá gần nhau (S3-5); vết `bump` hơi giống kẹo mút.
+13 ca P2 (B-15, B-17, B-18, C-02, C-13, D-09, E-13, F-03, F-07, F-09, G-02, G-06, G-07) đều đạt. Ba lỗi S3 của lượt đó là Q6-1, Q6-2, Q6-3, nay đều đã hết.
+
+Đã biết, giữ nguyên: A-04 hỏng ở level 6 vì hai vết quá gần nhau (S3-5); vết `bump` hơi giống kẹo mút.

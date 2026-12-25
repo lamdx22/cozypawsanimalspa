@@ -56,7 +56,7 @@ for (const style of styles.length ? styles : ['wide']) {
     res.sixSecondsOfSponge = { mud: m2.progress, stage: b2.stage, bath: b2.progress, comfort: [c0, (await g.st()).comfort], thought: await g.ev(`document.querySelector('[data-ui=thought]')?.dataset.tool ?? null`) }; await g.shot(`human_soapfirst_${w}_2rubbed`); res.mud = await heavy();
   }
   await sleep(500); res.rinse = await step('shower', 'soapy', w > h ? 0.17 : 0.085, 60); await sleep(500); res.dry = await step('dryer', 'wet', w > h ? 0.17 : 0.085, 60);
-  if (process.env.WIN !== '0' && (await g.st()).ailments.filter((a) => !a.done).length === 0) { await g.until('__COZY__.state().phase === "treat"', 8000); await sleep(500); await g.feed(); await g.until('["won","lost"].includes(__COZY__.state().phase)', 6000).catch(() => {}); res.total = +clock().toFixed(1); } await sleep(600);
+  if (process.env.WIN !== '0' && (await g.st()).ailments.filter((a) => !a.done).length === 0) { await g.until('["treat","won"].includes(__COZY__.state().phase)', 8000); if ((await g.st()).phase === 'treat') { await sleep(500); await g.feed(); } await g.until('["won","lost"].includes(__COZY__.state().phase)', 6000).catch(() => {}); res.total = +clock().toFixed(1); } await sleep(600);
   const end = await g.st(); live = false; await camera; fs.writeFileSync(path.join(dir, 'film.json'), JSON.stringify({ level, w, h, P, style, film }));
   r.ok(`${style}: the bath gets done`, end.ailments[0].done === true || end.ailments[0].stage === 'done', { ...res, stars: end.stars, comfort: +end.comfort.toFixed(3), phase: end.phase, frames: n });
   r.ok(`${style}: no errors`, !g.errors.length, g.errors.slice(0, 3)); await g.done();

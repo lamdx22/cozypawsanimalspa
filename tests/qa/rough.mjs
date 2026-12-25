@@ -38,7 +38,7 @@ await run('turn', async () => {
     r.ok(`turn ${w}x${h} mid-stroke keeps the cover`, b.progress >= a.progress && d.progress >= b.progress, [a.progress, b.progress, d.progress]);
     await g.sweep('sponge'); const e = await g.a(0); r.ok('turn: soap finishes after it', e.progress === 1, e.progress);
     await g.job(1); await g.size(w, h); await sleep(400); await g.sweep('shower'); await sleep(200); await g.sweep('dryer'); await sleep(300);
-    r.ok('turn: bath done after turning back', (await g.st()).phase === 'treat', (await g.st()).phase); err(g, 'turn ' + w); await g.done();
+    r.ok('turn: bath done after turning back', ['treat', 'won'].includes((await g.st()).phase), (await g.st()).phase); err(g, 'turn ' + w); await g.done();
   }
   // turning while a wound is held, while the bubbles pass, on the end card, on the postcard
   const g = await open(12); await g.job(0); await g.job(0); await g.until('__COZY__.state().phase === "move"', 3000); await sleep(700); await g.size(960, 540); await sleep(200); await g.shot('turn_move');
@@ -61,7 +61,7 @@ await run('move', async () => {
   r.ok('move: comfort stands still, no tool', s.comfort >= c0 - 0.001 && [...seen].slice(-1)[0] === null, [c0, s.comfort, [...seen]]);
   await g.go([[0.5, 0.5], [0.4, 0.55]], 300); await g.up(); await sleep(150);
   r.ok('move: the game listens after a finger held through it', await alive(g), (await g.st()).tool);
-  for (const id of [3, 4, 5]) for (let k = 0; k < 3; k++) await g.job(id); r.ok('move: visit 2 can be done', (await g.st()).phase === 'treat', (await g.st()).ailments.map((a) => a.stage)); err(g, 'move'); await g.done();
+  for (const id of [3, 4, 5]) for (let k = 0; k < 3; k++) await g.job(id); r.ok('move: visit 2 can be done', ['treat', 'won'].includes((await g.st()).phase), (await g.st()).ailments.map((a) => a.stage)); err(g, 'move'); await g.done();
   // Hammering on everything while the bubbles pass; pause in the middle of it.
   const q = await open(12, 540, 960, { init: saved() }); await q.job(0); await q.job(0); await q.until('__COZY__.state().phase === "move"', 3000);
   while ((await q.st()).phase === 'move') await q.tap(0.1 + Math.random() * 0.8, 0.2 + Math.random() * 0.75, 15);
