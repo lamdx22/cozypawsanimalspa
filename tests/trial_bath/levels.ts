@@ -11,6 +11,6 @@ export const TRIAL: readonly LevelDef[] = PETS.map((pet) => ({
   quests: [{ text: 'Get the thick mud off', icon: 'mud', ids: [1] }, { text: 'Wash all over', icon: 'bath', ids: [0] }],
   visits: [{
     station: 'spa', tray: ['scrubber', 'sponge', 'shower', 'dryer'],
-    ailments: [{ type: 'bath', part: 'body', dir: [0, 0, 1] }, { type: 'mud', part: 'body', dir: [0, 0.2, 1] }],
+    ailments: [{ type: 'bath', part: 'body', dir: [0, 0, 1] }, { type: 'mud', part: 'body', dir: [0, -0.2, 1] }],
   }],
 }));
