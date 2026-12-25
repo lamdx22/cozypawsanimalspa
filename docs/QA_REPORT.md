@@ -4,6 +4,8 @@
 
 Bản kiểm: `builds/12b-held-by-the-handle-30-level.html`, md5 `2d19c40d176b6c6b1f0461fb803f5cf1`. Khác bản 12 đúng một luật: khi xối hoặc sấy, vuốt 1,2 giây mà không phủ thêm được thì chỗ ngay dưới ngón cũng được xối, sấy.
 
+**Bản lên web là 12c**, md5 `67cee5dd41d6026cfe0b154f4f7c81b5` (`builds/12-held-by-the-handle-30-level.html`): 12b cộng một dòng sửa Q8b-1, ngón ấn yên trên phần đang sáng cũng được tính. Producer chạy lại, đều đạt: `feel.mjs poke` (level 1 dọc và ngang, 23 dọc: 33-52 s mỗi bước, trước là không bao giờ xong), `naive`, `lift`, `r13c.mjs patch` 9/9, `stop97.mjs` 13 ca bỏ sót ở level 1, 4, 14, 23. Các bài khác không chạy lại trên 12c.
+
 ## Kết luận
 
 **Đưa bản 12b lên web: được.** Lỗi Q8-1 đã hết. Không có lỗi S1 hay S2. Có một lỗi S3 mới (Q8b-1): ngón ấn yên thì luật mới không chạy.

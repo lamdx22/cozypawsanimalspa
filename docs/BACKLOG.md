@@ -101,8 +101,9 @@ Producer giữ file này. Trạng thái: `todo`, `đang làm`, `QA`, `xong`.
 |---|---|---|
 | **Người dùng:** level 7 sấy xong vết thương mới "đùng cái xuất hiện". Vết có `appears` trỏ vào bath lộ dần khi xối và sấy, không nảy ra | gameplay-dev, game-designer | xong ở bản 11 |
 | **Người dùng:** cầm vòi sen và máy sấy ở cán, không phải ở chỗ nước và gió | gameplay-dev (nhánh `held-handles`), game-designer | xong ở bản 12 (nhánh `b12`) |
-| Q8-1: ngón chỉ vuốt trên người thú thì nước, gió không tới bàn chân, tai phải. Thanh đứng yên thì chỗ dưới ngón cũng được tính (`BathRun.help`) | producer | xong ở bản 12b (`b12` 39a27fb), QA lượt 8b đang kiểm |
-| QA lượt 7 bản 11, lên web; rồi QA lượt 8 bản 12, lên web | producer, qa-tester | bản 11 đang trên web; bản 12 đạt lượt 8, hoãn để sửa Q8-1 |
+| Q8-1: ngón chỉ vuốt trên người thú thì nước, gió không tới bàn chân, tai phải. Thanh đứng yên thì chỗ dưới ngón cũng được tính (`BathRun.help`) | producer | xong ở bản 12, QA lượt 8b đạt |
+| Q8b-1: ấn yên trên chỗ đang sáng thì không bao giờ xong | producer | xong ở bản 12 |
+| QA lượt 7 bản 11, lên web; rồi QA lượt 8 bản 12, lên web | producer, qa-tester | xong: bản 12 lên web 26-12-2026 |
 
 ## M10: Bớt lặp, thêm thú, thêm giải đố (người dùng chơi tới level 20 thấy chán, 26-12-2026)
 
