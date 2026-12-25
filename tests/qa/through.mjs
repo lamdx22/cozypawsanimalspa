@@ -14,10 +14,10 @@ const NEED = {
   'scratch:sore': 'bandage', 'cut:creamed': 'bandage', 'tangle:tangled': 'brush', 'cut:grimy': 'cotton', 'cut:clean': 'ointment', 'sting:swollen': 'icepack', 'bump:swollen': 'icepack', 'rash:itchy': 'ointment', 'fracture:hurt': 'xray', 'fracture:cracked': 'wrap',
   'fever:hot': 'thermometer', 'fever:checked': 'syrup', 'tummy:heard': 'syrup', 'tummy:achy': 'stethoscope', 'red_eye:teary': 'eyedrops', 'splinter:hidden': 'magnifier',
   'rinse:stained': 'shower', 'rinse:wet': 'dryer', 'stuck:jammed': 'glove', 'stuck:wobbly': 'glove', 'sand_ear:sandy': 'glove', 'quill:stuck': 'tweezers', 'shed:shedding': 'brush', 'ice:frozen': 'dryer', 'cough:wheezy': 'mist', 'dull_shell:dull': 'polish',
-  'film:dried': 'tweezers', 'gash:gaping': 'ribbon', 'gash:laced': 'ribbon', 'vines:tied': 'tweezers', 'fleece:shaggy': 'clipper', 'shell:broken': 'glove', 'fracture:broken': 'glove', 'fever:germy': 'magnifier', 'tummy:germy': 'magnifier',
+  'film:dried': 'tweezers', 'gash:gaping': 'ribbon', 'gash:laced': 'ribbon', 'vines:tied': 'tweezers', 'fleece:shaggy': 'clipper', 'shell:broken': 'glove', 'locket:broken': 'glove', 'fracture:broken': 'glove', 'fever:germy': 'magnifier', 'tummy:germy': 'magnifier',
 };
 /** Seconds one looks at a puzzle before the first try. */
-const THINK = { 'vines:tied': 4, 'shell:broken': 4, 'fracture:broken': 4, 'fever:germy': 3, 'tummy:germy': 3 };
+const THINK = { 'vines:tied': 4, 'shell:broken': 4, 'locket:broken': 4, 'fracture:broken': 4, 'fever:germy': 3, 'tummy:germy': 3 };
 /** Off before the soap: whatever sticks out, then the mud. */
 const EARLY = ['leaf', 'thorn', 'burr', 'mud'];
 const CLOCK = `window.__clock = { care: 0, last: performance.now() }; setInterval(() => { const n = performance.now(), g = window.__COZY__?.state(), c = window.__clock; if (g && g.phase === 'care' && !g.paused) c.care += n - c.last; c.last = n; }, 50);`;
