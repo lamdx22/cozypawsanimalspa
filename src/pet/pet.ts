@@ -1,6 +1,6 @@
 // One living pet: skeleton, face, springs, moods and reactions. Rules live elsewhere; this only acts.
 import {
-  Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, SRGBColorSpace,
+  Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, SRGBColorSpace,
   Triangle, Vector3,
 } from 'three';
 import type { Intersection, ShaderMaterial } from 'three';
@@ -313,7 +313,10 @@ export class Pet {
   dispose(): void {
     this.group.removeFromParent();
     freeShells(this.fur.geometry, this.model.fur);
-    this.group.traverse((o) => { if (o instanceof Mesh && o.geometry.userData.own) o.geometry.dispose(); });
+    this.group.traverse((o) => {
+      if (o instanceof InstancedMesh) o.dispose();
+      if (o instanceof Mesh && o.geometry.userData.own) o.geometry.dispose();
+    });
     const kind = Object.keys(this.fur.material.defines).sort().join();
     if (KEPT.has(kind)) this.fur.material.dispose();
     else KEPT.set(kind, this.fur.material);

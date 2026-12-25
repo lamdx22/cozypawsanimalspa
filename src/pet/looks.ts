@@ -356,6 +356,7 @@ class Bits {
     const g = new BufferGeometry();
     for (const [name, attr] of Object.entries(source.attributes)) g.setAttribute(name, name === 'position' ? attr.clone().setUsage(DynamicDrawUsage) : attr);
     g.setIndex(source.index);
+    g.userData.own = true; // the pet throws it away with itself
     this.mesh = new Mesh(g, propMaterial);
     const pos = source.getAttribute('position'), n = pos.count, { of, centres } = pieces(source);
     this.of = of;
