@@ -1,5 +1,5 @@
 // The light puzzles (docs/M10_DESIGN.md section 2). Fixed data, nothing random: the same level always asks the same question.
-export type PuzzleKind = 'vines' | 'germ' | 'shell' | 'bones' | 'locket';
+export type PuzzleKind = 'vines' | 'germ' | 'shell' | 'bones' | 'locket' | 'mix';
 export type Hard = 1 | 2 | 3;
 
 export interface PuzzleDef { kind: PuzzleKind; hard: Hard }
@@ -86,6 +86,29 @@ export const GERMS: Partial<Record<Hard, GermDef>> = {
   1: { jars: [{ shape: 'round' }, { shape: 'star' }, { shape: 'moon' }], sick: 1 },
   // The same star with another number of dots, and the same dots on another shape
   2: { jars: [{ shape: 'star', dots: 5 }, { shape: 'round', dots: 3 }, { shape: 'star', dots: 3 }, { shape: 'moon' }], sick: 2 },
+};
+
+/** The bottles to mix from. */
+export type Paint = 'red' | 'yellow' | 'blue';
+
+export interface MixDef {
+  /** From left to right. */
+  jars: readonly Paint[];
+  /** The ones that make the colour the pet asks for. */
+  wanted: readonly Paint[];
+}
+
+export const PAINT: Record<Paint, string> = { red: '#ff3d4f', yellow: '#ffcb1f', blue: '#2f8dff' };
+
+/** What two make, names in the order of the alphabet. */
+const BLEND: Record<string, string> = { 'red yellow': '#ff9124', 'blue red': '#9a52e6', 'blue yellow': '#52c23e' };
+
+/** The colour of these in one bowl. */
+export const mixed = (paints: readonly Paint[]): string => BLEND[[...new Set(paints)].sort().join(' ')] ?? PAINT[paints[0]];
+
+/** Grade 2 brings white, grade 3 pours three times: not made yet. */
+export const MIXES: Partial<Record<Hard, MixDef>> = {
+  1: { jars: ['red', 'yellow', 'blue'], wanted: ['red', 'blue'] },
 };
 
 export const FITS: Partial<Record<PuzzleKind, Partial<Record<Hard, FitDef>>>> = {

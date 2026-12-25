@@ -51,11 +51,11 @@ const WORK = {
 /** Seconds for a splinter that already sticks out of the skin. */
 const FOUND_WORK = 0.6;
 /** Seconds to look and think, by grade of the puzzle (M10_DESIGN.md section 2). */
-const THINK = { vines: [12, 17, 22], germ: [10, 15, 20], shell: [12, 17, 22], bones: [12, 17, 22], locket: [12, 17, 22] };
-/** What each puzzle may be part of: `vines`, `shell` and `locket` are the whole job; `germ` is one more step before the medicine, `bones` one before the cast. */
-const PUZZLES = { vines: ['vines'], shell: ['shell'], locket: ['locket'], germ: ['fever', 'tummy'], bones: ['fracture'] };
+const THINK = { vines: [12, 17, 22], germ: [10, 15, 20], shell: [12, 17, 22], bones: [12, 17, 22], locket: [12, 17, 22], mix: [12, 16, 22] };
+/** What each puzzle may be part of: `vines`, `shell` and `locket` are the whole job; `germ` is one more step before the medicine, `bones` one before the cast, `mix` one before the cream. */
+const PUZZLES = { vines: ['vines'], shell: ['shell'], locket: ['locket'], germ: ['fever', 'tummy'], bones: ['fracture'], mix: ['rash'] };
 /** The grades that are made. */
-const GRADES = { vines: [1, 2, 3], germ: [1, 2], shell: [1], bones: [2], locket: [3] };
+const GRADES = { vines: [1, 2, 3], germ: [1, 2], shell: [1], bones: [2], locket: [3], mix: [1] };
 const LIMIT = { call: 90, hello: 45, say: 45, ending: 70, quest: 24 };
 /** Things that lie on the coat as a prop or a patch; the others only colour or animate the pet. */
 const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines', 'fleece', 'shell', 'locket'].includes(t);

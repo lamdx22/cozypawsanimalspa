@@ -556,6 +556,13 @@ export class GameAudio {
     if (this.ready) this.tone(rand(900, 1500), 0.05, 0.05, { to: 2100 });
   }
 
+  /** A small, round one, with a bubble at the end. */
+  burp(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 5; i++) this.tone(150 - i * 9, 0.06, 0.34 - i * 0.03, { type: 'triangle', to: 96 - i * 6, at: i * 0.05 });
+    this.tone(700, 0.08, 0.16, { to: 1700, at: 0.27 });
+  }
+
   shake(): void {
     if (!this.ready) return;
     for (let i = 0; i < 4; i++) this.hiss(1300 + i * 120, 0.8, 0.09, 0.2, { at: i * 0.1 });

@@ -157,6 +157,11 @@ export class GermHunt implements Board {
     return this.lay.top;
   }
 
+  /** What has to be seen: the germ. */
+  get top(): number {
+    return this.a.point.y + 0.2;
+  }
+
   // ---- the question --------------------------------------------------------------------------------------------
 
   choices(): readonly Choice[] {

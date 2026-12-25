@@ -126,4 +126,14 @@ export const TRIAL: readonly LevelDef[] = [
     { text: 'Care for his sore paws', icon: 'cut', ids: [0, 1] },
     { text: 'Mend his heart locket', icon: 'locket', ids: [2] },
   ]),
+  // Level 22
+  level(2, 'pug', 'silver', 'Bean', 'Bean guarded the cupcake table. Now there are no cupcakes.', 'Itchy spots! Was it the berry cupcake?', 'clinic', ['ointment', 'bandage', 'thermometer', 'syrup'], [
+    { type: 'rash', part: 'body', dir: [0.59, 0.41, 0.7], puzzle: { kind: 'mix', hard: 1 } },
+    { type: 'rash', part: 'leg_L', dir: [0.35, 0.4, 0.85] },
+    { type: 'rash', part: 'ear_R', dir: [0, 0.2, 0.98] },
+    { type: 'fever', part: 'head', dir: [0, 0.8, 0.6] },
+  ], [
+    { text: 'Calm the itchy spots', icon: 'rash', ids: [0, 1, 2] },
+    { text: 'Bring down his fever', icon: 'fever', ids: [3] },
+  ]),
 ];

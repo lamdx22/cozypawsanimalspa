@@ -75,6 +75,8 @@ export class Ailment {
   /** 0..1 how far a hidden ailment has popped up, or how clearly a buried one can be seen. */
   shown = 1;
   readonly spin: number;
+  /** The cream for it was mixed first and has this colour. */
+  cream: string | null = null;
   /** Main colour of the stuff: what flies off, drips or stretches has it too. */
   readonly color: string;
   /** How far the wound had to shrink to fit on a thin leg; its plaster shrinks with it. */

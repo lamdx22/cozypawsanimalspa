@@ -3,8 +3,10 @@ import { Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import type { AilmentType, ToolId } from '../data/levels';
 import type { Save } from '../core/save';
+import type { StageId } from '../data/care';
 import type { Ailment } from '../pet/ailments';
 import { fingerFor, isHeld, unitPx } from '../tools/aim';
+import { emptyTube } from '../tools/drip';
 import type { Care } from '../tools/types';
 import type { Hand, HandKind } from '../ui/hand';
 import type { Hud } from '../ui/hud';
@@ -13,7 +15,8 @@ const V = new Vector3();
 const W = new Vector3();
 
 /** What a job teaches: mostly its tool; four ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
-export function lessonOf(type: AilmentType, tool: ToolId): string {
+export function lessonOf(type: AilmentType, tool: ToolId, stage: StageId): string {
+  if (stage === 'unmixed') return 'mix';
   if (tool === 'magnifier' && type !== 'splinter') return 'germ';
   if (tool === 'glove' && type === 'fracture') return 'bones';
   if (type === 'grime' || type === 'goo' || type === 'flea' || type === 'vines' || type === 'shell' || type === 'locket') return type;
@@ -49,7 +52,7 @@ export class Hints {
 
   constructor(room: Classroom) {
     this.room = room;
-    this.taught = room.care.all.some((a) => a.steps.some(([, tool]) => !room.save.seen(lessonOf(a.type, tool))));
+    this.taught = room.care.all.some((a) => a.steps.some(([stage, tool]) => !room.save.seen(lessonOf(a.type, tool, stage))));
   }
 
   /** A finger came down. */
@@ -75,7 +78,8 @@ export class Hints {
       if (a.type === 'bath') {
         if (bath?.stage === 'dirty' && bath.full) continue;
       } else if (a.type === 'grime' && bath && !bath.soaped(a)) tool = 'sponge';
-      if (tool) out.push({ key: lessonOf(a.type, tool), tool, a });
+      if (tool === 'ointment' && a !== c.puzzle?.a && emptyTube(c)) continue;
+      if (tool) out.push({ key: lessonOf(a.type, tool, a.stage), tool, a });
     }
     const { tray } = this.room;
     return out.sort((a, b) => tray.indexOf(a.tool) - tray.indexOf(b.tool));
@@ -219,9 +223,14 @@ export class Hints {
       path.length = 0;
       path.push(x, y, x + side * across, y + (y > height * 0.68 ? -down : down));
       to = [x, y];
-    } else if (key === 'germ' && c.puzzle?.board.next()) {
+    } else if (key === 'mix' || (key === 'germ' && c.puzzle?.board.next())) {
       // The bottle itself, with an empty hand.
-      to = px(c.puzzle.board.next()!.at(V));
+      const step = c.puzzle?.board.next();
+      if (!step) {
+        hand.hide(); // the bowl is at work
+        return;
+      }
+      to = px(step.at(V));
       hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
       return;
     } else if (tool === 'glove' && c.puzzle?.a === a && c.puzzle.board.next()) {
