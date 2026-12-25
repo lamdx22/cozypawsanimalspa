@@ -1,8 +1,10 @@
 // A contact sheet of coats, for looking and for measuring. Development only: vite.config.ts builds index.html and nothing else.
 //   ?pets=lamb,tabby:gray,puppy:gold:velvet   id, coat, a kind of coat put on by force (needs a groomed model)
 //   &states=clean,dust,mud,soap,half,wet,drying,tangle,wound,rash,shear,shorn,miss   one row each
+//   ?models=room,tools,...   whole models instead, as they come out of loadModel, 640 pixels each
 //   &q=high|mid|low  &cell=240  &turn=0.6  &steps=60  &live=1 (moves)  &gray=1 (one grey for all)  &black=1 (outlines)  &stand=1 (stand-ins only)
-import { AmbientLight, Color, DirectionalLight, Group, MeshBasicMaterial, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, Box3, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { loadModel } from '../src/core/assets';
 import { QUALITY, type Quality } from '../src/core/stage';
 import { COATS, type Coat } from '../src/data/coats';
 import type { PetId } from '../src/data/levels';
@@ -65,6 +67,38 @@ async function modelOf(id: PetId, hide?: Hide): Promise<PetModel> {
 }
 
 export interface Sheet { draw(): void; renderer: WebGLRenderer; pets: Pet[][]; bench(rounds?: number): Promise<unknown> }
+
+/** Rooms from where the player stands, anything else from the front with a little light on it. */
+async function openModels(names: string[]): Promise<Sheet> {
+  const cell = 640, renderer = new WebGLRenderer({ canvas: document.querySelector<HTMLCanvasElement>('#sheet')!, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Number(say('dpr', String(devicePixelRatio))));
+  renderer.setSize(cell * names.length, cell);
+  renderer.autoClear = false;
+  renderer.setScissorTest(true);
+  const box = new Box3(), size = new Vector3(), mid = new Vector3(), shots: { scene: Scene; camera: PerspectiveCamera }[] = [];
+  for (const name of names) {
+    const model = (await loadModel(name))!, scene = new Scene(), camera = new PerspectiveCamera(30, 1, 0.05, 60), sun = new DirectionalLight('#fff0d8', 2.1), place = /^(room|clinic|garden)$/.test(name);
+    if (place) model.traverse((o) => { if (o instanceof Mesh) o.material = new MeshBasicMaterial({ map: (o.material as MeshStandardMaterial).map, side: 2 }); });
+    else model.children.forEach((o, i) => o.position.set((i % 4) * 0.7, -Math.floor(i / 4) * 0.7, 0)); // they all stand in one place
+    scene.background = new Color('#f6c3b8');
+    sun.position.set(2.6, 3.2, 2.6);
+    scene.add(model, sun, new AmbientLight('#ffe4dc', 1.2));
+    box.setFromObject(model).getCenter(mid);
+    if (place) camera.position.set(0, 1.6, name === 'garden' ? 9 : 5.4);
+    else camera.position.copy(mid).add(new Vector3(0, 0, box.getSize(size).length() * 1.75));
+    if (place) mid.set(0, 0.5, 0);
+    camera.lookAt(mid);
+    shots.push({ scene, camera });
+  }
+  const draw = () => shots.forEach(({ scene, camera }, i) => {
+    renderer.setViewport(i * cell, 0, cell, cell);
+    renderer.setScissor(i * cell, 0, cell, cell);
+    renderer.clear();
+    renderer.render(scene, camera);
+  });
+  draw();
+  return { draw, renderer, pets: [], bench: async () => null };
+}
 
 async function open(): Promise<Sheet> {
   const pets = say('pets', 'puppy,kitten,bunny,panda').split(',').map((s) => s.split(':'));
@@ -178,4 +212,4 @@ async function open(): Promise<Sheet> {
 }
 
 declare global { interface Window { coats?: Sheet; coatsError?: string } }
-open().then((s) => { window.coats = s; }, (e) => { window.coatsError = String(e?.stack ?? e); });
+(ask.has('models') ? openModels(say('models', '').split(',')) : open()).then((s) => { window.coats = s; }, (e) => { window.coatsError = String(e?.stack ?? e); });
