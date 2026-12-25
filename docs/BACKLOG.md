@@ -112,9 +112,9 @@ Số liệu: vết mới cuối cùng xuất hiện ở level 18 (`burr`); 12 le
 | Tạm bỏ bước đút bánh cuối level, giữ code và model để bật lại sau | gameplay-dev | vào bản 11 |
 | Thiết kế vết mới, dụng cụ mới, câu đố nhẹ, xếp lại level 7-30: `docs/M10_DESIGN.md` | game-designer | xong bản đề xuất; làm hai đợt, thứ tự ở mục 4 |
 | Hỏi người dùng: có làm đánh răng không, có xoá sao cũ của level 7-30 không | producer | đang hỏi |
-| Thú đợt 1: `lamb`, `hedgehog`, `turtle` (TECH_DESIGN mục 21) | artist-3d | đang làm, đưa người dùng xem hình trước khi vào game |
+| Thú đợt 1: `lamb`, `hedgehog`, `turtle` (TECH_DESIGN mục 21) | artist-3d | xong trong Blender, producer duyệt; đang đưa người dùng xem. Rùa sửa nốt màu nền mai và viền đầu |
 | Tám kiểu lông trong shader, đưa `golden`, `tabby` vào game (nhánh `coats`) | gameplay-dev | đang làm |
-| Thú đợt 2: `penguin`, `shihtzu`, `pug`, `fox` | artist-3d | sau đợt 1 |
+| Thú đợt 2: `penguin`, `fox`, `shihtzu`, rồi `pug` | artist-3d | đang làm |
 | Model dụng cụ, đồ vật, icon đợt 1 (`art/m10/`) | artist-3d | đang làm |
 | Đợt 1 bước 1: xếp lại level bằng vết đang có, tắm còn 6 level, đưa `golden`, `tabby` vào | game-designer, gameplay-dev | sau khi gộp bản 11 và nhánh `coats` |
 

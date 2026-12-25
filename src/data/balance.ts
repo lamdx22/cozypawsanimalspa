@@ -47,6 +47,11 @@ export const BALANCE = {
   BATH_LAST_FROM: 0.7, // phủ tới đây thì phần còn lại sáng luôn, khỏi đợi: chỉ còn mép và góc, dễ tưởng là đã xong
   FOAM_CLEAR: 0.1, // bọt mỏng quanh vết khác
 
+  // Vết lộ dần khi tắm (GDD mục 5): theo các điểm đếm nằm trong LIGHT_RADIUS quanh chính nó
+  LIGHT_RADIUS: 0.1,
+  LIGHT_WET: 0.5, // hết bọt mà lông còn ướt đẫm thì vết đậm chừng này; lông khô là 1
+  LIGHT_SEC: 0.5, // từ chưa thấy tới rõ hẳn không bao giờ nhanh hơn chừng này. Phần còn lại lúc tắm xong phải hiện hết trước REVEAL_DELAY_SEC
+
   // Chỗ bẩn hơn
   MUD_PATH_PX: 260, // nhân k; nhát nào cũng tính, cộng dồn, không cần xà phòng
   SPONGE_VAIN_SEC: 1.2, // bọt biển chà trên bùn chừng này thì bé nghĩ tới bàn chải
@@ -65,6 +70,7 @@ export const BALANCE = {
   RIM_PX: 8, // lúc tắm: ngón chạm chòm lông ngoài cùng (chóp tai), dưới đó không có da, thì tính là chạm vào trong chừng này
   PICK_PX: 34,
   FLEA_PX: 44,
+  TREAT_STEP: false, // bước đút bánh cuối level (GDD mục 12). Tắt: việc cuối xong là `won` ngay, không có phase `treat`; bật lại thì chạy như cũ
   TREAT_PX: 60,
   TREAT_CALM_SEC: 0.9, // vừa xong vết cuối, tay còn đang vuốt dở thì chưa tính là đút bánh; cầm bánh từ nút thì được ngay
   PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 90, stinger: 40, splinter: 30 },
@@ -149,7 +155,7 @@ export const BALANCE = {
   QUEST_NEWS_SEC: 2.6, // tự mở khi có dòng mới
   QUEST_DONE_SEC: 1.7, // dòng vừa xong còn hiện chữ
   REVEAL_DELAY_SEC: 0.3,
-  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống
+  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống. Trước đó bé nhai bánh; TREAT_STEP tắt thì bé nhìn người chơi và vui lên, chạm vào không bỏ qua được
   AFTER_PRINT_SEC: 0.7, // ảnh "After" chụp sau khi phụ kiện bắt đầu rơi chừng này
   WIN_CARD_DELAY_SEC: 2.4,
   LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống

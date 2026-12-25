@@ -1,5 +1,5 @@
 // How each ailment looks on the coat, from the first glance to the moment it is gone.
-import { BufferGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, type Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import type { AilmentType } from '../data/levels';
 import { makeProp, propGeometry, propMaterial } from '../core/props';
@@ -56,21 +56,27 @@ class PropLook implements Look {
 
   redraw(): void {}
 
+  /** How far it stands out of the skin: what was buried comes up slowly and in its full size, all else pops up. */
+  protected get out(): number {
+    return this.a.buried ? this.a.shown : 1;
+  }
+
   protected beat(): number {
     const { a } = this;
-    const pop = a.shown < 1 ? ease.back(a.shown) : 1;
+    const pop = a.shown < 1 && !a.buried ? ease.back(a.shown) : 1;
     return pop * (1 + Math.sin(a.bump * Math.PI * 3) * a.bump * 0.35 + (a.flash > 0 ? Math.sin(a.flash * 12) * 0.14 : 0));
   }
 
   update(dt: number): void {
     const { a, pet } = this, m = a.prop;
     if (!m) return;
-    m.visible = !a.hidden;
+    m.visible = !a.unseen;
     if (a.done) return;
     this.t += dt;
     const s = this.size * this.beat();
     m.scale.set(s * (1 - a.pull * 0.12), s * (1 + a.pull * 0.45), s * (1 - a.pull * 0.12));
     pet.attach(a.bone, m, a.point, a.normal, a.spin);
+    if (this.out < 1) this.sink(m, (1 - this.out) * s);
     if (a.pull > 0) {
       // Pulled things lean out with the finger and shiver just before they give.
       N.copy(a.pullDir).transformDirection(M.copy(m.parent!.matrixWorld).invert());
@@ -79,7 +85,17 @@ class PropLook implements Look {
       m.quaternion.slerp(Q, a.pull * 0.4);
     }
   }
+
+  /** Into the skin by `share` of its own height. */
+  protected sink(m: Mesh, share: number): void {
+    m.position.addScaledVector(N.copy(this.a.normal).transformDirection(this.pet.boneInverse(this.a.bone)), -share * tall(m.geometry));
+  }
 }
+
+const tall = (g: BufferGeometry): number => {
+  if (!g.boundingBox) g.computeBoundingBox();
+  return g.boundingBox!.max.y;
+};
 
 /** Half sizes of the wounds on the skin, across and up: what a thin leg has to have room for. The cream lies inside of it. */
 const EXTENT = { cut: [0.11624, 0.0925], scratch: [0.08998, 0.0771], rash: [0.12416, 0.11014] } as const;
@@ -118,7 +134,7 @@ abstract class WoundLook implements Look {
   protected show(clean: number): void {
     const { a } = this;
     const beat = a.flash > 0 ? 0.5 + 0.5 * Math.sin(a.flash * 12) : 0;
-    this.wound?.show(a.hidden ? 0 : this.on * a.shown * (1 - beat * 0.35), 1 + Math.sin(a.bump * Math.PI * 3) * a.bump * 0.12 + beat * 0.08, clean);
+    this.wound?.show(this.on * a.shown * (1 - beat * 0.35), 1 + Math.sin(a.bump * Math.PI * 3) * a.bump * 0.12 + beat * 0.08, clean);
   }
 
   update(dt: number): void {
@@ -503,6 +519,9 @@ class CutLook extends WoundLook {
   }
 }
 
+/** Wet hair, as the fur shader darkens it. */
+const soaked = (c: Color): Color => c.setRGB(c.r * (0.36 + 0.64 * c.r) * 0.57, c.g * (0.36 + 0.64 * c.g) * 0.62, c.b * (0.36 + 0.64 * c.b) * 0.7);
+
 /** A round red lump that goes down under the ice; the sting still has its stinger in. */
 class LumpLook extends PropLook {
   private readonly lump: Mesh;
@@ -511,8 +530,12 @@ class LumpLook extends PropLook {
   private readonly stinger: Mesh | null = null;
   private readonly paint: Paint;
   private readonly press: (amount: number) => void;
-  /** Size and swelling the lump was last shaped for. */
+  /** Size and swelling the lump was last shaped for, and how much of it was shown then. */
   private laid = -1;
+  private seen = -1;
+  /** Its own colours and that of the soaked coat around: it swells up out of wet hair before it is red. */
+  private readonly red: BufferAttribute;
+  private readonly coat: Color;
 
   constructor(a: Ailment, pet: Pet) {
     super(a, pet, 'bump');
@@ -520,6 +543,8 @@ class LumpLook extends PropLook {
     this.hug = new Hug(pet, a.bone, a.point, a.normal, a.spin, ...halves(this.flat, this.size));
     a.fit = this.hug.fit;
     this.lump.geometry = this.hug.bend(this.flat, this.size);
+    this.red = this.flat.getAttribute('color') as BufferAttribute;
+    this.coat = soaked(coatAt(pet, a.point));
     this.press = pet.nap.press(a.bone, this.hug.footprint(this.flat, this.size * 0.9));
     this.paint = pet.addSpot(a.point, 0.17);
     if (a.type === 'sting') {
@@ -529,7 +554,7 @@ class LumpLook extends PropLook {
   }
 
   override redraw(): void {
-    const { a } = this, on = a.done || a.hidden ? 0 : a.shown;
+    const { a } = this, on = a.done ? 0 : a.shown;
     this.paint(0, 0, 0, (a.stage === 'stinger' ? 0.6 : 0.85 * (1 - a.progress * 0.35)) * on);
     this.press(on);
   }
@@ -537,28 +562,40 @@ class LumpLook extends PropLook {
   override update(dt: number): void {
     const { a, pet } = this;
     this.t += dt;
-    if (a.shown < 1) this.redraw();
+    if (a.shown !== this.seen) {
+      this.seen = a.shown;
+      this.redraw();
+      if (a.buried) this.blush();
+    }
     const beat = this.beat() * (1 + Math.sin(this.t * 4.2) * 0.02);
     const size = this.size * (a.stage === 'stinger' ? 0.78 : a.type === 'sting' ? 0.92 : 1);
-    const left = a.done ? 0 : a.stage === 'swollen' ? 1 - a.progress * (1 - LAST) : 1;
-    this.lump.visible = !a.hidden && left > 0.01;
+    const left = a.done ? 0 : a.stage === 'swollen' ? 1 - a.progress * (1 - LAST) : 1, high = left * this.out;
+    this.lump.visible = !a.unseen && left > 0.01;
     this.lump.scale.setScalar(Math.max(0.001, size * beat));
-    if (this.lump.visible && this.laid !== size * 2 + left) {
-      this.laid = size * 2 + left;
-      this.hug.lay(this.flat, this.lump.geometry, size, left, LIE, 0.8, 0.45 + 0.55 * left);
+    if (this.lump.visible && this.laid !== size * 2 + high) {
+      this.laid = size * 2 + high;
+      this.hug.lay(this.flat, this.lump.geometry, size, high, LIE, 0.8, 0.45 + 0.55 * left);
     }
     if (!this.stinger || a.stage !== 'stinger') return;
-    this.stinger.visible = !a.hidden;
+    this.stinger.visible = !a.unseen;
     this.stinger.scale.setScalar(1.05 * beat * (1 + a.pull * 0.12));
     pet.attach(a.bone, this.stinger, a.point, a.normal, a.spin);
     N.copy(a.normal).transformDirection(pet.boneInverse(a.bone));
-    this.stinger.position.addScaledVector(N, 0.052 * size * beat * a.fit);
+    this.stinger.position.addScaledVector(N, 0.052 * size * beat * a.fit * this.out);
+    if (this.out < 1) this.sink(this.stinger, (1 - this.out) * this.stinger.scale.y);
     if (a.pull > 0) {
       N.copy(a.pullDir).transformDirection(M.copy(this.stinger.parent!.matrixWorld).invert());
       this.stinger.position.addScaledVector(N, a.pull * 0.04);
       Q.setFromUnitVectors(UP, N);
       this.stinger.quaternion.slerp(Q, a.pull * 0.4);
     }
+  }
+
+  /** From the colour of the coat to its own. */
+  private blush(): void {
+    const { red, coat, seen } = this, col = this.lump.geometry.getAttribute('color') as BufferAttribute;
+    for (let i = 0; i < red.count; i++) col.setXYZ(i, coat.r + (red.getX(i) - coat.r) * seen, coat.g + (red.getY(i) - coat.g) * seen, coat.b + (red.getZ(i) - coat.b) * seen);
+    col.needsUpdate = true;
   }
 }
 
@@ -663,7 +700,7 @@ class EyeLook implements Look {
 
   update(dt: number): void {
     const { a, pet } = this;
-    const want = a.done || a.hidden ? 0 : 1 - (a.count / B.EYE_DROPS) * 0.35; // still clearly red before the last drop
+    const want = a.done ? 0 : (1 - (a.count / B.EYE_DROPS) * 0.35) * a.shown; // still clearly red before the last drop
     if (want === this.red) return;
     this.red += clamp(want - this.red, -dt / 0.3, dt / 0.4);
     this.paint(0, 0, 0, this.red * 0.75);

@@ -305,8 +305,9 @@ export class Level {
   private leaveVisit(): void {
     const last = this.visit === this.def.visits.length - 1;
     levelBus.emit('visitEnd', { visit: this.visit, last });
-    if (last) this.toTreat();
-    else this.toMove();
+    if (!last) this.toMove();
+    else if (B.TREAT_STEP) this.toTreat();
+    else this.win();
   }
 
   private toMove(): void {
@@ -378,7 +379,8 @@ export class Level {
       return;
     }
     if (this.phase === 'won') {
-      this.showCard();
+      // Without a biscuit the winning starts in the middle of the last stroke: the hand may still be at work.
+      if (B.TREAT_STEP || this.time >= B.WIN_PRESENT_SEC) this.showCard();
       return;
     }
     if (this.phase !== 'care' && (this.phase !== 'treat' || !this.hungry)) return;
@@ -476,16 +478,20 @@ export class Level {
   private reveal(a: Ailment): void {
     const found = this.ailments.filter((o) => o.hidden && o.def.appears === a.id);
     if (!found.length) return;
+    // What the bath has brought to light is clear to see before Quack speaks of it, also where the hair still dries by itself.
+    for (const o of found) o.lit = 1;
     this.w.tweens.after(B.REVEAL_DELAY_SEC, () => {
       if (this.phase === 'won' || this.phase === 'lost') return;
       for (const o of found) {
         o.hidden = false;
-        this.show(o);
+        if (o.buried) this.ring(o.world(this.pet, new Vector3()), 0.17, 2, 0.8, 0.6);
+        else this.show(o);
       }
       if (this.care.bath) this.keepClear();
       this.pet.soreEyes = this.ailments.some((o) => o.type === 'red_eye' && o.open);
-      this.pet.do('startle');
-      this.pet.glance(found[0].world(this.pet, new Vector3()), 0.6);
+      const sprung = found.some((o) => !o.buried);
+      if (sprung) this.pet.do('startle');
+      this.pet.glance(found[0].world(this.pet, new Vector3()), sprung ? 0.6 : 1.2, sprung ? 0 : 1);
       this.w.audio.twist();
       this.w.tweens.after(0.12, () => this.w.audio.voice(this.def.pet, 'gasp'));
       levelBus.emit('appear', { ids: found.map((o) => o.id), after: a.id });
@@ -498,7 +504,11 @@ export class Level {
     o.flash = 0.9;
     o.redraw();
     const at = o.world(this.pet, new Vector3());
-    for (let i = 0; i < 2; i++) this.w.tweens.after(0.1 + i * 0.22, () => this.w.sprites.emit('ring', at, { size: 0.12, grow: 3, life: 0.5, color: [1, 0.92, 0.7] }));
+    for (let i = 0; i < 2; i++) this.w.tweens.after(0.1 + i * 0.22, () => this.ring(at, 0.12, 3, 0.5));
+  }
+
+  private ring(at: Vector3, size: number, grow: number, life: number, alpha = 1): void {
+    this.w.sprites.emit('ring', at, { size, grow, life, alpha, color: [1, 0.92, 0.7] });
   }
 
   /** A whole step of the bath is over: each one ends with a scene of its own. */
@@ -850,6 +860,11 @@ export class Level {
     });
   }
 
+  /** How clearly every wound can be seen that the bath brings to light, 0..1, also while the player cannot work on it yet. */
+  peek(): { id: number; type: string; shown: number }[] {
+    return this.ailments.filter((a) => a.buried).map((a) => ({ id: a.id, type: a.type, shown: Math.floor(a.shown * 1000) / 1000 }));
+  }
+
   /** The tool the player should use now, `treat` when the snack is due, null while nothing can be done. */
   nextTool(): ToolId | null {
     return this.phase === 'intro' || this.phase === 'care' || this.phase === 'treat' ? this.hints.next() : null;
@@ -909,19 +924,23 @@ export class Level {
     hand.hide();
     hud.thought(null);
     hud.wiggle(null);
-    hud.leaveCare();
+    if (phase === 'won' && !B.TREAT_STEP) {
+      hud.rest(); // the last tick can still be read
+      this.w.tweens.after(B.WIN_PRESENT_SEC, () => hud.leaveCare());
+    } else hud.leaveCare();
     audio.stopLoops();
     this.pet.blow(null);
   }
 
-  /** Also the way in for `debug.win()`: from any phase, through the player's own path. */
+  /** The biscuit is eaten, or there is none and the last job is done. Also the way in for `debug.win()`: from any phase, through
+   * the player's own path. */
   win(): void {
     if (this.phase === 'won' || this.phase === 'lost') return;
     if (this.phase !== 'treat') this.stars = this.rate();
     const { tweens, water, foam, save } = this.w, pet = this.pet, bath = this.care.bath;
     this.wrapUp('won');
-    this.tool = 'treat';
-    save.learn('treat');
+    this.tool = B.TREAT_STEP ? 'treat' : null;
+    if (B.TREAT_STEP) save.learn('treat');
     // Whatever was left (only debug.win() gets here early) is healed, and the plasters have done their work.
     if (bath) {
       foam.dropAll(bath.a.id, pet);
@@ -932,7 +951,7 @@ export class Level {
     if (this.ailments.some((a) => a.type === 'bath' && !a.done)) pet.bath.reset();
     for (const a of this.ailments) {
       const plaster = a.prop;
-      if (plaster) tweens.add({ dur: 0.35, delay: 0.5, update: (k) => { plaster.scale.setScalar(Math.max(0.001, 1 - k)); a.bare(k); }, done: () => plaster.removeFromParent() });
+      if (plaster) tweens.add({ dur: 0.35, delay: B.TREAT_STEP ? 0.5 : B.WIN_PRESENT_SEC, update: (k) => { plaster.scale.setScalar(Math.max(0.001, 1 - k)); a.bare(k); }, done: () => plaster.removeFromParent() });
       if (!a.done) a.heal();
     }
     pet.soreEyes = false;

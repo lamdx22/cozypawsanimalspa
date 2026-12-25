@@ -129,7 +129,7 @@ export class Hud {
   setupLevel(): void {
     this.mode = 'care';
     this.layer.hidden = false;
-    this.layer.classList.remove('ended', 'feeding');
+    this.layer.classList.remove('ended', 'feeding', 'resting');
     this.heart.querySelector('img')!.src = iconSrc('heart');
     this.treat.querySelector('img')!.src = iconSrc('treat');
     this.treat.classList.remove('held');
@@ -245,6 +245,12 @@ export class Hud {
   treatBack(): void {
     this.treatHeld(false);
     replay(this.treat, 'back');
+  }
+
+  /** The work is over: only the tray goes yet. */
+  rest(): void {
+    this.mode = 'end';
+    this.layer.classList.add('resting');
   }
 
   leaveCare(): void {

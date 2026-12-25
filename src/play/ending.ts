@@ -1,4 +1,4 @@
-// How a level ends: the biscuit is eaten and the pet shows off, or it yawns and falls asleep under a warm towel.
+// How a level ends: the biscuit is eaten, or without one the pet beams at the player, and then it shows off; or it yawns and falls asleep under a warm towel.
 import { Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { BALANCE as B } from '../data/balance';
@@ -42,6 +42,22 @@ export class Ending {
 
   win(): void {
     const { pet, box, stage, tweens } = this.s;
+    this.chew = 0;
+    if (B.TREAT_STEP) this.eat();
+    else {
+      box.hide();
+      pet.setStage('glad');
+      pet.glance(stage.camera.position, B.WIN_PRESENT_SEC);
+    }
+    const len = pet.furU.uMaxLen;
+    tweens.add({ dur: 0.9, delay: 0.3, ease: ease.elastic, update: (k) => { len.value = 0.05 + 0.006 * k; } });
+    // The camera leans in while the pet shows off; the card takes the lower part of the screen (the right in landscape).
+    const top = pet.model.top;
+    stage.frame({ look: new Vector3(0, top * 0.56, 0), from: new Vector3(0.1, 1.12, 4.3), boxW: pet.model.half * 2 + 0.16, boxH: top + 0.3 }, 2.2);
+  }
+
+  private eat(): void {
+    const { pet, box, stage, tweens } = this.s;
     // The biscuit slips into the mouth and gets smaller with every bite.
     const treat = makeProp('tool_treat');
     const from = box.visible ? box.position.clone() : new Vector3(0, 0.3, 1.1);
@@ -50,7 +66,6 @@ export class Ending {
     pet.setStage('win');
     pet.chewing = true;
     pet.hunger = 0;
-    this.chew = 0;
     tweens.add({
       dur: 0.16, ease: ease.out,
       update: (k) => {
@@ -66,11 +81,6 @@ export class Ending {
       },
       done: () => treat.removeFromParent(),
     });
-    const len = pet.furU.uMaxLen;
-    tweens.add({ dur: 0.9, delay: 0.3, ease: ease.elastic, update: (k) => { len.value = 0.05 + 0.006 * k; } });
-    // The camera leans in while the pet shows off; the card takes the lower part of the screen (the right in landscape).
-    const top = pet.model.top;
-    stage.frame({ look: new Vector3(0, top * 0.56, 0), from: new Vector3(0.1, 1.12, 4.3), boxW: pet.model.half * 2 + 0.16, boxH: top + 0.3 }, 2.2);
   }
 
   update(dt: number): void {
@@ -78,23 +88,27 @@ export class Ending {
   }
 
   private show(dt: number): void {
-    const { audio, sprites, tweens, pet, bubbly } = this.s;
+    const { audio, sprites, pet, bubbly } = this.s;
     const before = this.chew;
     this.chew += dt;
     for (let i = this.bites; i < 3; i++) {
       if (this.chew < i * 0.4) break;
       this.bites++;
-      audio.munch();
       const at = pet.skel.mouth.getWorldPosition(new Vector3());
-      for (let n = 0; n < 6; n++) sprites.emit('crumb', at, { size: rand(0.02, 0.045), vel: [rand(-0.6, 0.6), rand(0.1, 0.8), rand(0.2, 0.6)], gravity: 3.2, life: rand(0.5, 0.8), spin: rand(-8, 8), rot: rand(0, 6) });
+      if (B.TREAT_STEP) audio.munch();
+      for (let n = 0; n < (B.TREAT_STEP ? 6 : 0); n++) sprites.emit('crumb', at, { size: rand(0.02, 0.045), vel: [rand(-0.6, 0.6), rand(0.1, 0.8), rand(0.2, 0.6)], gravity: 3.2, life: rand(0.5, 0.8), spin: rand(-8, 8), rot: rand(0, 6) });
       sprites.hearts(V.copy(at).add(W.set(i % 2 ? -0.42 : 0.42, 0.25, 0)), 2);
-      if (i === 0) {
-        audio.win();
-        for (let n = 0; n < 3; n++) tweens.after(n * 0.35, () => this.party());
-      }
+      if (i === 0 && B.TREAT_STEP) this.fanfare();
+      if (i === 1 && !B.TREAT_STEP) audio.voice(pet.id, 'happy');
     }
-    if (before < B.WIN_PRESENT_SEC && this.chew >= B.WIN_PRESENT_SEC) this.dressUp();
-    if (before < 1.2 && this.chew >= 1.2) {
+    if (before < B.WIN_PRESENT_SEC && this.chew >= B.WIN_PRESENT_SEC) {
+      if (!B.TREAT_STEP) {
+        pet.setStage('win');
+        this.fanfare();
+      }
+      this.dressUp();
+    }
+    if (before < 1.2 && this.chew >= 1.2 && B.TREAT_STEP) {
       pet.chewing = false;
       audio.voice(pet.id, 'happy');
     }
@@ -104,6 +118,11 @@ export class Ending {
     }
     if (this.chew >= B.WIN_CARD_DELAY_SEC) this.s.finished();
     if (this.chew > 9) this.chew = 3;
+  }
+
+  private fanfare(): void {
+    this.s.audio.win();
+    for (let n = 0; n < 3; n++) this.s.tweens.after(n * 0.35, () => this.party());
   }
 
   private party(): void {

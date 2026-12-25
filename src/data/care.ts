@@ -38,6 +38,10 @@ export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope'
 /** These hurt until they are healed: no smile before that. */
 export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter'];
 
+/** What has a body to be seen: when it waits for the bath, foam and water bring it to light bit by bit as they go. The rest shows
+ * nothing on the coat, or hops out of it. */
+export const SEEN: readonly AilmentType[] = ['cut', 'scratch', 'rash', 'bump', 'sting', 'splinter', 'thorn', 'red_eye'];
+
 /** The tools of the bath. While the bath is not done, it alone decides whether one of them is wrong. */
 export const WASH: readonly RubberTool[] = ['sponge', 'scrubber', 'shower', 'dryer'];
 

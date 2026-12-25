@@ -36,6 +36,11 @@ export class BathRun {
   private miss = 0;
   private dripAt = 0;
   private readonly last = new Vector3(0, 0.5, 0.5);
+  /** Wounds under the dirt that this bath brings to light, and the points of the coat right over each of them. */
+  private readonly buried: readonly Ailment[];
+  private over: readonly Int32Array[] = [];
+  /** The points of the field that `over` was picked from. */
+  private pickedFrom: Int32Array | null = null;
 
   constructor(c: Care, a: Ailment) {
     this.c = c;
@@ -43,6 +48,7 @@ export class BathRun {
     this.field = c.pet.bath;
     this.balled = new Uint8Array(this.field.points.length);
     for (const o of this.heavy) this.field.stain(o.point, 0.2);
+    this.buried = c.all.filter((o) => o.buried && o.def.appears === a.id);
   }
 
   get stage(): BathStage | 'done' {
@@ -211,6 +217,19 @@ export class BathRun {
     this.ask(dt);
     u.set(this.stage === 'dirty' ? 1 : 0, this.stage === 'soapy' ? 1 : 0, this.stage === 'wet' ? 1 : 0, this.miss);
     this.drip(dt);
+    this.unveil();
+  }
+
+  /** Where the foam has gone what lies under it can be seen, and clearer still where the hair is dry again: never less than
+   * before. Only to look at: for the rules it is hidden until the bath is done. */
+  private unveil(): void {
+    const { field, buried, stage } = this;
+    if (!buried.length || stage === 'dirty' || stage === 'done') return;
+    if (this.pickedFrom !== field.counted) {
+      this.pickedFrom = field.counted;
+      this.over = buried.map((o) => field.around(o.point, o.bone, B.LIGHT_RADIUS));
+    }
+    for (let i = 0; i < buried.length; i++) buried[i].lit = Math.max(buried[i].lit, field.light(this.over[i], stage, B.LIGHT_WET));
   }
 
   private glow(dt: number, on: boolean): void {

@@ -19,7 +19,7 @@ import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wou
 /** What is being done to it right now. The first four react to the part under the finger. */
 export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince';
 export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle';
-export type Stage = 'normal' | 'treat' | 'win' | 'lose';
+export type Stage = 'normal' | 'treat' | 'glad' | 'win' | 'lose';
 
 export interface SkinHit {
   bone: BoneId;
@@ -135,6 +135,9 @@ export class Pet {
   private twitchSide = 1;
   private glanceLeft = 0;
   private readonly glanceTo = new Vector3();
+  /** 0..1 how far the whole head goes with a glance, and where that is heading. */
+  private deep = 0;
+  private deepTo = 0;
   private readonly idleLook = { x: 0, y: 0, tx: 0, ty: 0, next: 2 };
   private happyL = 0;
   private happyR = 0;
@@ -598,8 +601,10 @@ export class Pet {
     const kg = Math.min(1, kl * (gaze ? 1.8 : 1));
     il.x += (lookX - il.x) * kg;
     il.y += (lookY - il.y) * kg;
+    this.deep += ((this.glanceLeft > 0 ? this.deepTo : 0) - this.deep) * kg;
     yaw += il.x * 0.5;
-    pitch -= il.y * 0.42;
+    pitch -= il.y * (0.42 + 0.3 * this.deep);
+    if (il.y < 0) lidL = lidR = lidL - il.y * 22 * this.deep; // the lids go down with the eyes
 
     const calmly = this.hurting ? 'sad' : 'smile';
     // Side of the finger, -1..1 across the pet.
@@ -859,6 +864,19 @@ export class Pet {
       pitch -= 0.05 * this.hunger;
       wag = 0.45;
       wagHz = 3.6;
+    } else if (this.stage === 'glad') {
+      // All better: it beams at the player, wide awake, and cannot sit quite still.
+      const T = (this.cheerT += dt), up = smooth(T / 0.25);
+      lidL = lidR = -4 * up;
+      brow = 6;
+      raise = 0.014;
+      smileEyes = false;
+      mouth = 'open';
+      ears = -0.4;
+      pitch -= 0.08 * up;
+      wag = 0.6;
+      wagHz = 4;
+      jump = Math.max(jump, 0.035 * Math.abs(Math.sin(T * 7)) * up);
     } else if (this.stage === 'win') {
       smileEyes = true;
       brow = 6;
@@ -1013,8 +1031,9 @@ export class Pet {
     this.lidR += (lidR - this.lidR) * kf;
     const lid = (v: number) => (this.soreEyes ? Math.max(Math.min(v, 10), this.shut * 76) : Math.max(v, blink * 76));
     this.cross += (cross - this.cross) * kf;
-    this.eye('L', this.happyL, lid(this.lidL), lerp(il.x, -1.1, this.cross), lerp(il.y, 1.3, this.cross));
-    this.eye('R', this.happyR, lid(this.lidR), lerp(il.x, 1.1, this.cross), lerp(il.y, 1.3, this.cross));
+    const far = 1 + 1.3 * this.deep;
+    this.eye('L', this.happyL, lid(this.lidL), lerp(il.x * far, -1.1, this.cross), lerp(il.y * far, 1.3, this.cross));
+    this.eye('R', this.happyR, lid(this.lidR), lerp(il.x * far, 1.1, this.cross), lerp(il.y * far, 1.3, this.cross));
     this.browL += (brow - this.browL) * kf;
     this.browY += (raise - this.browY) * kf;
     this.pose(b.brow_L, 0, 0, this.browL * DEG, 0, this.browY, 0);
@@ -1139,10 +1158,11 @@ export class Pet {
     o.position.set(h.p.x + x, h.p.y + y, h.p.z + z);
   }
 
-  /** Look at something for a moment, then back at the player. */
-  glance(at: Vector3, seconds = 1.1): void {
+  /** Look at something for a moment, then back at the player. `deep`: with the whole head, 0..1. */
+  glance(at: Vector3, seconds = 1.1, deep = 0): void {
     this.glanceLeft = seconds;
     this.glanceTo.copy(at);
+    this.deepTo = deep;
   }
 }
 

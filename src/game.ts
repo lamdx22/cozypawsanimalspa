@@ -444,6 +444,7 @@ window.__COZY__ = {
     visit: level?.visit ?? 0,
     station: level?.station ?? null,
     ailments: (level?.inspect() ?? []).map(({ at, todo, limb, finger, ...a }) => ({ ...a, screen: at && share(at), ...(todo && { todo: todo.map(share) }), ...(limb && { limb: limb.map(share) }), ...(finger && { finger: finger.map(share) }) })),
+    peek: level?.peek() ?? [],
     quests: story?.lines() ?? [],
     tools: level ? hud.tools().map((t) => ({ id: t.id, screen: share(t.at) })) : [],
     petMouth: level ? share(level.mouthPx()) : [0, 0],
