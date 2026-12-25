@@ -81,5 +81,7 @@ export interface ToolAction {
   idle(care: Care, touch: Touch, dt: number): void;
   /** Aimed at the air beside the pet: what comes out of the tool goes on, or it would look broken with the finger on the pet. */
   beside?(care: Care, at: Vector3, dt: number): void;
+  /** For a tool held by its handle: the finger itself is on what it should work on. */
+  help?(care: Care, touch: Touch, dt: number): boolean;
   release?(care: Care): void;
 }
