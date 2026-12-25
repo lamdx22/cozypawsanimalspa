@@ -282,7 +282,7 @@ Bước "sáng lên lần lượt" thay cho cảm giác thưởng của bánh: n
 - `vines`, `shell`, `locket` là vết bình thường, có số riêng. `bones`, `germ`, `mix` là **một bước thêm vào vết có sẵn** (gãy xương, sốt, đau bụng, nốt ngứa), không có số riêng: trường `puzzle: { kind, hard: 1 | 2 | 3 }`.
 - Vết nằm dưới len, dưới xô, dưới mái tóc lộ dần theo tay người chơi, cùng tinh thần với luật lộ dần ở GDD mục 5.
 - Mỗi việc xong vẫn cộng `0.60 / tổng số việc`. Một câu đố tính là một việc.
-- `drain` tính lại cả 30 level ở bước LEVELS, luôn với số tắm 11.5 s.
+- `drain` và số giây: theo số đo ở `docs/M10_LEVELS.md` mục 3.
 
 ## 7. Sau khi duyệt, phải sửa ở đâu
 
@@ -290,3 +290,40 @@ Bước "sáng lên lần lượt" thay cho cảm giác thưởng của bánh: n
 - **LEVELS:** dữ liệu level 7-30, câu chuyện, màu, bộ lông, vị trí vết theo model mới.
 - **TEST_PLAN:** ca mới cho từng việc và từng mức câu đố; bỏ các ca đút bánh hoặc đánh dấu tạm nghỉ.
 - **`tests/check_levels.mjs` phải nới:** bùn trên mai không cần tắm; dằm lộ sẵn ở spa; lược và máy sấy ở phòng khám; hai việc đặt trên đuôi; mỗi level "đúng một điều mới" thành tối đa ba. Nên thêm luôn các phép đếm ở mục 3 để lần sau xếp lại level không bị lặp.
+
+## 8. Vườn cho đủ 30 bé (đề xuất, chưa làm, chờ bạn chọn)
+
+**Vấn đề.** Vườn chỉ có 12 chỗ, nên cứu tới bé 13 là bé 1 biến mất. Người chơi hết game chỉ còn thấy 12 trong 30 bạn. 12 bé cũng đã chật: ở màn dọc, bé hàng sau bị bé hàng trước che mặt.
+
+### Ba cách
+
+| Cách | Người chơi thấy | Máy yếu | Công |
+|---|---|---|---|
+| **A. Năm góc vườn** (đề nghị) | Mỗi chương một trang, sáu bé, vuốt qua lại. Đủ 30 bé 3D, bé to và rõ mặt hơn bây giờ | Nhẹ hơn bây giờ: mỗi lúc chỉ sáu bé | dev vừa, artist vừa |
+| **B. Vườn như cũ, thêm cuốn album** | 12 bé trong vườn, nút album mở 30 tấm ảnh nhỏ. Chạm một ảnh thì bé đó ra vườn, thay bé cũ nhất | Như bây giờ. Ảnh chụp dần, mỗi lúc một tấm | dev vừa, artist không |
+| **C. Một vườn rộng, 30 bé cùng lúc** | Kéo máy quay đi khắp vườn | Nặng gấp hai lần rưỡi bây giờ, máy yếu sẽ giật | nhiều nhất. Không nên |
+
+Chọn A vì hợp với chuyện: sáu bé của một chương vốn đã chơi với nhau và đã chụp chung ở trang đoàn tụ. Trong một chương không loài nào lặp, nên trang nào nhìn cũng khác nhau.
+
+### Cách A chạy thế nào
+
+- **Năm trang:** Sunny Farm (level 1-6), Bramble Wood (7-12), Pebble Beach (13-18), Lantern Fair (19-24), Snowy Hill (25-30). Tên chương ở trên, dưới tên là sáu dấu chân nhỏ, bé nào về rồi thì dấu chân sáng.
+- **Mỗi bé có chỗ cố định** theo số level, không ai bị thay. Chỗ của bé chưa cứu có một dấu chân in trên cỏ. Không cần lưu thêm gì: bé nào có sao thì có mặt, nên người đang chơi dở mở lên là thấy đủ các bé cũ.
+- **Đổi trang:** vuốt ngang, hoặc chạm mũi tên hai bên (cho bé chưa biết vuốt). Ngón đi quá 40 px theo chiều ngang mới là vuốt; dưới 10 px là chạm vào bé, như cũ. Trang đầu và trang cuối không vòng lại.
+- **Trang mở sẵn:** vừa cứu xong thì mở trang của bé đó, bé rơi xuống chỗ như bây giờ. Vào từ nơi khác thì mở trang của level sắp chơi. Chương chưa tới thì chưa vuốt sang được, mũi tên bên đó ẩn.
+- **Lúc đổi trang**, bong bóng ào qua che kín màn hình như khi đổi phòng nhưng nhanh hơn, khoảng 0.7 giây. Trang cũ được dọn lúc đang che, nên **không bao giờ có hơn sáu bé**. Trang mới chưa sẵn thì bong bóng đợi thêm.
+- Thẻ của bé, `Care again`, nút `Play` và `Level N` giữ nguyên. Vẫn không tiền, không trang trí.
+
+### Việc phải làm
+
+| Ai | Việc |
+|---|---|
+| dev | `Garden.show` nhận số chương, lấy bé từ `stars` thay cho `slots` (vẫn ghi `slots` để quay về bản cũ được) · vuốt, mũi tên, phân biệt vuốt với chạm · che màn, dọn trang cũ, nạp trước model của trang kế lúc rảnh · hàng sáu dấu chân, dấu chân trên cỏ · `state().garden` cho test: trang nào, bé nào |
+| artist | `garden.glb`: thêm sáu chỗ `seat_1` tới `seat_6`, hai hàng ba, không bé nào che mặt bé nào ở 360×640 và 844×390 · mỗi chương một bộ đồ nhỏ đặt lên bãi cỏ (cổng hoa, khúc gỗ rỗng, xô và biển chỉ đường, dây đèn lồng, người tuyết) và một màu trời, theo năm ảnh nền chương đang có. Mỗi bộ tối đa 40 KB |
+| QA | H-02 viết lại: thắng đủ 30 level, năm trang đủ 30 bé, dưới 120 draw call. Thêm ca vuốt, ca chạm bé khi tay hơi trượt, ca lưu cũ đang có 12 bé |
+
+**Làm gọn trước cũng được:** bỏ bộ đồ của artist, năm trang dùng chung bãi cỏ hiện nay và chỉ đổi màu trời. Đủ 30 bé ngay, đồ trang trí thêm sau. Khi đó artist chỉ còn việc đặt sáu chỗ.
+
+**Phải thử trước khi chốt:** thời gian mở một trang trên máy yếu (chưa đo), và sáu dấu chân có dễ hiểu với trẻ nhỏ không.
+
+**Bạn chọn giúp:** A đầy đủ, A bản gọn, hay B?

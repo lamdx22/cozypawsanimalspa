@@ -1,6 +1,86 @@
 # QA REPORT: Cozy Paws: Animal Spa
 
-Lượt 7, ngày 26/12/2026. Bản kiểm: `builds/11-wounds-come-to-light-30-level.html`, md5 `dc9dd36a1a1a89e5e5a925e5beb0a7e8`.
+# Lượt 8, ngày 26/12/2026: bản 12
+
+Bản kiểm: `builds/12-held-by-the-handle-30-level.html`, md5 `5c70fd389176b6a013c9612cf8bfad32`. Bản này là bản 11 cộng cách cầm vòi sen và máy sấy ở cán. Chỉ kiểm phần bị đụng tới.
+
+## Kết luận
+
+**Đưa bản 12 lên web: được.** Không có lỗi S1 hay S2. Có một lỗi S3 mới (Q8-1), nên theo dõi khi trẻ em chơi thử.
+
+Cầm ở cán làm bước xối và sấy chậm hơn một chút so với bản 11, đổi lại ngón tay không che chỗ đang tắm nữa. Bốn lỗi S3 của lượt 7 vẫn còn, vì bản này không sửa chúng.
+
+## Lỗi
+
+**Q8-1 (S3). Ngón chỉ lướt trên người bé thì không bao giờ xối hay sấy xong** (đã tái hiện bằng tay mô phỏng)
+- Bước: level 1, màn dọc 390×844 hoặc ngang 844×390, bôi xà phòng xong. Cầm vòi sen, vuốt ngang khắp người bé, ngón không ra ngoài hình bé.
+- Mong đợi: xong như bản 11 (6,3 s ở màn dọc).
+- Thực tế: sau 40 s thanh vẫn đứng ở 0,97. Màn dọc sót hai bàn chân, màn ngang sót chân và tai bên phải. Nước rơi chếch lên trên, bên trái ngón, nên muốn tắm chân thì ngón phải ở dưới thành bồn.
+- Vì sao chỉ là S3: chỗ sót phát sáng vàng, và người chơi thấy nước rơi ở đâu. Tay mô phỏng biết nhìn nước mà chỉnh thì luôn xong. Tay vuốt rộng hơn hình bé 90 px cũng xong, trong 10-13 s.
+- Đề xuất: khi thanh đứng yên vài giây ở bước xối hoặc sấy, cho bàn tay hướng dẫn hiện lên, ở mọi level. Ai làm theo bàn tay đó đều tắm xong (mục f). Theo mã thì hiện giờ ở level không dạy gì, gợi ý chỉ là vòng sáng trên chỗ sót, không nói ngón phải đặt ở đâu.
+- Ảnh: `docs/qa/Q8-1_finger_stays_on_the_pet.jpg`.
+
+## Bảng ca
+
+| Mục | Kết quả | Số đo |
+|---|---|---|
+| (a) `grip.mjs`, sáu loài, 360×640, 390×844, 844×390, 768×1024 | Đạt 48/48 | Ngón cách mép ít nhất 42 px, không nằm dưới nút nào, cách chỗ nước 69-157 px |
+| (b) Chơi trọn level 1, 4, 7, 11, 14, 23, 24, 30, dọc và ngang | Đạt 16/16 | 3 sao, 17-43 s, đúng một `levelStart` và một `win` |
+| (b) R-13 `patch` | Đạt 9/9 | Chà một chỗ không bao giờ tự xong |
+| (b) R-13 `wide` | Đạt 10/10 | Xối và sấy: 1,2-6,5 s chà thật (bản 11: 1,3-4,6 s; giới hạn 14 s) |
+| (b) R-13 `missing`, đầu, tai, chân sau | Đạt 22/22 | Level 1, 4, 14, 23, dọc và ngang. Sót phần nào thì bước không tự xong |
+| (b) R-13 `missing`, chân trước | Đạt 24/24 | Như trên |
+| (c) Kẹo nhầy, level 11 và 23 | Đạt | Cả ba miếng kẹo mềm ra ngay lần xối đầu, dọc và ngang |
+| (d) Cảm giác tay | Đạt, xem dưới | Không có chỗ nhảy |
+| (e) D-10, level 4, 7, 11, 24, dọc và ngang; level 7 tránh vết; E-07 | Đạt | Xối xong đúng 0,50; rõ hẳn trước khi Quack nói; bước nhảy lớn nhất 0,039 (giới hạn 0,15) |
+| (f) Bàn tay hướng dẫn, level 1, dọc và ngang | Đạt | Bàn tay nắm đúng cán. Người chỉ chép lại đường đi của nó thắng 3 sao; mỗi bước xối hoặc sấy cần 2-3 lần chép, bằng bước xà phòng |
+| (g) Nhấc tay, đổi dụng cụ, `touchcancel`, app tạm dừng, xoay màn khi đang giữ vòi, thẻ tạm dừng | Đạt, cả vòi sen và máy sấy | Tiếng tắt trong 40 ms sau khi nhấc tay; ảnh chụp ở 350 ms không còn nước hay gió. Tiến độ không mất. Xoay xong dùng tiếp được ngay |
+| (g) Nhắm ra ngoài bé | Đạt | Nước vẫn phun, không bị trừ Comfort |
+| Chạy thêm: vuốt nhanh 1800 px/s, level 1 dọc và 23 ngang | Đạt | Xối 2,3-2,9 s, sấy 2,3-2,8 s |
+| Chạy thêm: `held.mjs` level 14, thanh đứng ở 0,97 rồi đợi, xoay, tạm dừng, cầm nhầm | Đạt | Không mất gì, thêm hai nhát là xong |
+| Chạy thêm: ngón thứ hai chạm tường, khay, nút tạm dừng | Đạt | Ngón đầu vẫn tắm bình thường |
+
+## Cảm giác tay (mục d)
+
+**Không khó chịu.** Tôi vuốt chậm 120 px/s từ bụng ra mép phải, xuống góc dưới phải và xuống thẳng dưới, rồi xem dải ảnh trích (8-14 khung mỗi nhát) và tính chỗ nước rơi cho mọi vị trí ngón: cán xoay êm, nước không nhảy, không đảo chiều.
+
+| Vùng ngón | Nước nhanh hơn ngón |
+|---|---|
+| Nửa trái bé, màn dọc | 1 lần |
+| Nửa phải bé, màn dọc | 1,9 lần |
+| Đi xuống gần mép dưới | 1,4-1,6 lần |
+| Nhanh nhất ở chỗ cần tới để tắm | 2,2 lần dọc, 1,65 lần ngang |
+| Trên hoặc cạnh khay dụng cụ | tới 3,2-3,5 lần |
+
+- Mức 3 lần mà dev báo chỉ có ở vùng khay, không cần đưa ngón tới đó để tắm. Cán xoay gấp nhất (4,5° mỗi px) cũng chỉ ở đó; chỗ cần để tắm nhiều nhất 0,75° mỗi px.
+- Chỗ đáng để ý hơn: ở màn dọc, tốc độ đổi từ 1 lên 1,9 lần ngay giữa người bé. Nhắm vào một chỗ nhỏ ở nửa phải thì dễ quá tay. Đo bằng tay mô phỏng biết nhìn nước mà chỉnh, chậm 0,25 s:
+
+| Tay mô phỏng | Bản 11, mỗi bước | Bản 12, mỗi bước |
+|---|---|---|
+| Chỉnh từ tốn (60% chỗ còn lệch) | chưa đo | 6-10 s |
+| Chỉnh mạnh (cả chỗ còn lệch) | 5-7 s | 6-15 s, lắc qua lại tới 11 lần |
+
+- Đây là mô phỏng. Người thật quen tay nhanh hơn, nhưng cần trẻ em chơi thử để biết chắc.
+- Ảnh chuỗi: `docs/qa/R8_slow_stroke_to_the_right_edge.jpg`, `docs/qa/R8_slow_stroke_to_the_corner.jpg`. Vòng tròn là ngón, dấu cộng xanh là chỗ nước rơi.
+
+## Chưa kiểm
+
+- Điện thoại thật và trẻ em, nhất là với cách cầm này.
+- 22 level còn lại (theo yêu cầu không chạy lại).
+
+## Script
+
+Nằm ở nhánh `b12`, thư mục `tests/qa/`, chưa commit:
+- Mới: `feel.mjs map|film|naive|servo|follow|lift`.
+- Sửa cho cách cầm mới: `light.mjs`. Sửa vì bước đút bánh đang tắt: `loops.mjs`.
+- Sửa ở cả hai cây: `lib.mjs`, hàm `up`. Trước đây khi có hai ngón, script nhấc nhầm ngón đầu; đó là lỗi của script, không phải của game.
+- Chép từ cây chính, không đổi: `ending.mjs`, `losing.mjs`, `say.mjs`, `shake.mjs`, `twistlast.mjs`.
+
+---
+
+# Lượt 7, ngày 26/12/2026: bản 11
+
+Bản kiểm: `builds/11-wounds-come-to-light-30-level.html`, md5 `dc9dd36a1a1a89e5e5a925e5beb0a7e8`.
 
 ## Kết luận
 
@@ -8,7 +88,7 @@ Lượt 7, ngày 26/12/2026. Bản kiểm: `builds/11-wounds-come-to-light-30-le
 
 **Nộp Falcon: chưa.** Còn thiếu một lần chơi trên điện thoại thật. `dist/index.html` lúc này vẫn là bản 09 (md5 `9529a6f7…`).
 
-Kết luận này chỉ dành cho bản 11. Trong `builds/` đã có bản 12 (`12-held-by-the-handle`), tôi chưa kiểm bản đó.
+Kết luận này chỉ dành cho bản 11. Bản 12 xem ở lượt 8.
 
 ## Cách chạy và giới hạn
 
