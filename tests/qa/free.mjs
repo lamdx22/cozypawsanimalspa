@@ -128,7 +128,7 @@ await run('earstroke', async () => {
     const g = await c.page(U + '?mock=1&level=23', w, h, { init: saved() }); await g.care(); await g.sweep('sponge'); for (const a of (await g.st()).ailments) if (['mud', 'grime'].includes(a.type)) await g.job(a.id); await sleep(500);
     const a = (await g.st()).ailments.find((x) => x.type === 'bath'); await g.tool('shower'); await sleep(200);
     await g.ev(`window.addEventListener('pointerdown', (e) => { window.__hit = (window.__hit || []).concat(e.target.id || e.target.className || e.target.tagName); }, true)`);
-    const go = async (x, y0, y1) => { const b = (await g.a(a.id)).progress; await g.drag(x, y0, x, y1, 900); await sleep(250); return +((await g.a(a.id)).progress - b).toFixed(3); };
+    const go = async (x, y0, y1) => { const b = (await g.a(a.id)).progress; await g.wipe([[x, y0], [x, y1]], 900); await sleep(250); return +((await g.a(a.id)).progress - b).toFixed(3); };
     const tips = (await g.a(a.id)).todo.slice().sort((p, q) => p[1] - q[1]), left = tips.find((p) => p[0] < 0.5), right = tips.find((p) => p[0] >= 0.5), rows = [];
     for (const p of [left, right, left, right].filter(Boolean)) rows.push([`y ${(p[1] * h).toFixed(0)}`, await go(p[0], p[1], 0.62)]);
     if (h === 960) await g.shot('ear_540_after4');

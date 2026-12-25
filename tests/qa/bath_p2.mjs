@@ -1,7 +1,7 @@
 // The P2 cases about washing and quick strokes, one page each: B-06 (the gold band over what was missed, twice, equally bright), B-07 (seconds of each bath step along `todo` at 400 px/s),
 // C-08 (an X-ray in 0.2 s shows nothing; bandaging along the leg still works). Usage: bath_p2.mjs <case> <w>x<h>
 import fs from 'node:fs'; import path from 'node:path';
-import { connect, serve, sleep, Report, SHOTS } from './lib.mjs';
+import { connect, serve, sleep, Report, SHOTS, wayOf } from './lib.mjs';
 const [what = 'B-07', size = '540x960'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'xray', 'wrap', 'treat'];
 const c = await connect(), srv = await serve(), r = new Report(`${what} ${size}`), open = async (L, scale = 1) => { const g = await c.page(`${srv.url}?mock=1&level=${L}`, w, h, { scale, init: `localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL }))};` }); await g.care(); return g; };
 const bath = async (g) => (await g.st()).ailments.find((a) => a.type === 'bath'), len = (p, q) => Math.hypot((p[0] - q[0]) * w, (p[1] - q[1]) * h);
@@ -10,7 +10,7 @@ if (what === 'B-07') {
   for (const tool of ['sponge', 'shower', 'dryer']) {
     if (tool === 'shower') { const m = (await g.st()).ailments.find((a) => a.type === 'mud' && !a.done); if (m) await g.job(m.id); await sleep(400); }
     await g.tool(tool); const s0 = (await bath(g)).stage, t0 = Date.now(); let down = false, b, way = 0;
-    for (;;) { b = await bath(g); if (b.done || b.stage !== s0 || b.progress >= 1 || Date.now() - t0 > 40000) break; const p = b.todo.slice(0, 4); if (!p.length) { await sleep(40); continue; } if (!down) { await g.down(...p[0]); down = true; } let at = g.touches.get(0), d = 0; for (const q of p) { d += len(at, q); at = q; } way += d; await g.go(p, Math.max(60, (d / 400) * 1000)); }
+    for (;;) { b = await bath(g); if (b.done || b.stage !== s0 || b.progress >= 1 || Date.now() - t0 > 40000) break; const p = wayOf(b).slice(0, 4); if (!p.length) { await sleep(40); continue; } if (!down) { await g.down(...p[0]); down = true; } let at = g.touches.get(0), d = 0; for (const q of p) { d += len(at, q); at = q; } way += d; await g.go(p, Math.max(60, (d / 400) * 1000)); }
     if (down) await g.up(); out[tool] = +((Date.now() - t0) / 1000).toFixed(1); r.ok(`B-07 ${tool}: 14 s at most`, out[tool] <= 14, { sec: out[tool], px: Math.round(way) }); await sleep(500);
   }
   r.ok('no errors', !g.errors.length, g.errors.slice(0, 2)); await g.done();
@@ -18,7 +18,7 @@ if (what === 'B-07') {
 if (what === 'B-06') {
   const g = await open(1, 1), dir = path.join(SHOTS, 'b06'); fs.mkdirSync(dir, { recursive: true }); await g.tool('sponge');
   for (const goal of [0.6, 0.85]) {
-    let b = await bath(g); await g.down(...b.todo[0]); let n0 = 0; const seen = []; while ((b = await bath(g)).progress < goal) { if (++n0 > 150) { r.ok(`${goal} reached along todo`, false, { progress: b.progress, todo: b.todo.length, last: seen.slice(-6) }); await g.shot(`B06_${w}_stuck`); break; } seen.push([b.progress, ...b.todo[0].map((v, i) => Math.round(v * (i ? h : w)))].join('/')); await g.go([b.todo[Math.min(b.todo.length - 1, seen.length > 3 && seen.at(-4).split("/")[0] === String(b.progress) ? n0 % 6 : 0)]], 160); /* the first may be behind the chin */ } await g.up(); const p = (await bath(g)).progress, t0 = Date.now(), n = [];
+    let b = await bath(g); await g.down(...wayOf(b)[0]); let n0 = 0; const seen = []; while ((b = await bath(g)).progress < goal) { if (++n0 > 150) { r.ok(`${goal} reached along todo`, false, { progress: b.progress, todo: b.todo.length, last: seen.slice(-6) }); await g.shot(`B06_${w}_stuck`); break; } seen.push([b.progress, ...b.todo[0].map((v, i) => Math.round(v * (i ? h : w)))].join('/')); await g.go([wayOf(b)[Math.min(b.todo.length - 1, seen.length > 3 && seen.at(-4).split("/")[0] === String(b.progress) ? n0 % 6 : 0)]], 160); /* the first may be behind the chin */ } await g.up(); const p = (await bath(g)).progress, t0 = Date.now(), n = [];
     while (Date.now() - t0 < 4300) { const t = Date.now() - t0, { data } = await g.s('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(dir, `${w}_${goal * 100}_${String(n.length).padStart(3, '0')}_${t}.png`), Buffer.from(data, 'base64')); n.push(t); }
     r.note(`stopped at ${p}`, { pictures: n.length, after: (await bath(g)).progress });
   }

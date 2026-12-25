@@ -5,7 +5,7 @@ import { STEPS } from '../data/care';
 import type { AilmentType, ToolId } from '../data/levels';
 import type { Save } from '../core/save';
 import type { Ailment } from '../pet/ailments';
-import { fingerFor, isHeld, unitPx } from '../tools/aim';
+import { aimOf, fingerFor, unitPx } from '../tools/aim';
 import type { Care } from '../tools/types';
 import type { Hand, HandKind } from '../ui/hand';
 import type { Hud } from '../ui/hud';
@@ -171,10 +171,12 @@ export class Hints {
       const p = c.px(at);
       return [p.x, p.y];
     };
+    /** Held by its handle: the hand goes there, and only the ring stays on the spot itself. */
+    const touch = (at: [number, number]) => fingerFor(tool, ...at, c.stage);
     const path = this.path;
     if (tool === 'treat' || tool === 'syrup') {
       kind = tool === 'treat' ? 'carry' : 'spoon';
-      to = this.room.mouthPx();
+      to = touch(this.room.mouthPx());
     } else if (a.type === 'bath') {
       kind = 'sweep';
       // The way through what is still bare; it does not change under a hand that is on its way.
@@ -182,19 +184,19 @@ export class Hints {
         this.pathAge = 0;
         this.still = a.progress;
         path.length = 0;
-        for (const p of c.bath!.todo(12)) path.push(...px(p));
+        for (const p of c.bath!.todo(12)) path.push(...touch(px(p)));
       }
-      if (path.length < 4) path.push(...px(a.world(c.pet, V)), ...px(V.setY(V.y - 0.12)));
+      if (path.length < 4) path.push(...touch(px(a.world(c.pet, V))), ...touch(px(V.setY(V.y - 0.12))));
       to = [path[0], path[1]];
     } else if (a.limb) {
       kind = tool === 'xray' ? 'line' : 'zigzag';
       path.length = 0;
       const down = tool === 'xray';
-      path.push(...px(a.limbAt(c.pet, down ? B.XRAY_FROM : 0.92, W)), ...px(a.limbAt(c.pet, down ? B.XRAY_TO : 0.2, W)));
+      path.push(...touch(px(a.limbAt(c.pet, down ? B.XRAY_FROM : 0.92, W))), ...touch(px(a.limbAt(c.pet, down ? B.XRAY_TO : 0.2, W))));
       to = [path[0], path[1]];
     } else if (a.type === 'tummy') {
       kind = 'circle';
-      to = px(c.pet.toWorld('body', c.pet.belly, V));
+      to = touch(px(c.pet.toWorld('body', c.pet.belly, V)));
     } else {
       const slow = a.type === 'cut' && (tool === 'cotton' || tool === 'ointment');
       kind = tool === 'bandage' || a.type === 'flea' ? 'tap'
@@ -204,16 +206,14 @@ export class Hints {
               : tool === 'icepack' || tool === 'thermometer' || tool === 'shower' ? 'hold'
                 : key === 'rash' ? 'spiral'
                   : slow ? 'slow' : tool === 'magnifier' ? 'search' : 'rub';
-      to = px(a.world(c.pet, V));
+      to = touch(px(a.world(c.pet, V)));
     }
-    // Held by its handle: the hand goes there, and only the ring stays on the spot itself.
-    const spot = to;
-    if (isHeld(tool)) {
-      to = fingerFor(tool, ...to, c.stage);
-      if (kind === 'line') for (let i = 0; i < path.length; i += 2) [path[i], path[i + 1]] = fingerFor(tool, path[i], path[i + 1], c.stage);
-    }
+    const aim = (x: number, y: number): [number, number] => {
+      const at = aimOf(tool, x, y, c.stage);
+      return [at.x, at.y];
+    };
     // Pull away from the middle of the pet, where there is room.
     const out = to[0] >= c.stage.width / 2 ? 1 : -1;
-    hand.show({ kind, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, spot, unit: unitPx(c.stage), out, k, path });
+    hand.show({ kind, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, aim, unit: unitPx(c.stage), out, k, path });
   }
 }

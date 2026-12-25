@@ -85,6 +85,9 @@ const EDGE = 40, NEAR = 1.7; // HOLD_EDGE_PX and the length of the turn, as in s
 /** Where to touch for the job this wound needs next: from build 08 on some tools are held by the handle, so the finger is
  * beside the wound (state().ailments[].finger). Older builds have no such field: the wound itself. */
 export const touchAt = (a) => a.finger?.[0] ?? a.screen;
+/** The same for a bath: where to touch for the places that are still bare. From the build with the held shower and dryer on
+ * these are beside the `todo` points for those two tools. Point tool and step must match, as for `touchAt`. */
+export const wayOf = (a) => a.finger ?? a.todo ?? [];
 
 /** For the `init` of a page: every 120 ms, is a place where the finger has to go (section 20 of TECH_DESIGN) under a button or off the screen? A touch there
  * would take another tool instead of doing the job. Read it with g.ev('__fingers'): { 'level wound': [what is in the way, x, y, how many times seen] }. */
@@ -114,7 +117,7 @@ export class Game {
   }
   st() { return this.ev('__COZY__.state()'); }
   async a(id) { return (await this.st()).ailments.find((x) => x.id === id); }
-  /** For the tool in hand now, whatever it is: a function from a point on the pet to the place of the finger that brings the
+  /** Builds without `__COZY__.finger`, see `over`. For the tool in hand now, whatever it is: a function from a point on the pet to the place of the finger that brings the
    * tool there. For touches that `finger` does not cover: a wrong tool, a stroke, a place where nothing is wrong. How far the
    * tool is from the finger is read off the mouth, which state() gives both ways. Older builds, and tools that work right
    * under the finger: the point itself. */
@@ -130,8 +133,9 @@ export class Game {
       return [x + (Math.sin(turn(hi)) * reach) / W, hi / H];
     };
   }
-  /** The finger for one point, with the tool in hand now: pick the tool first. */
-  async over(x, y) { return this.aimer(await this.st())([x, y]); }
+  /** The finger for these points of the pet, with the tool in hand now: pick the tool first. */
+  async overAll(points) { return (await this.ev(`__COZY__.finger?.(${JSON.stringify(points)})`)) ?? points.map(this.aimer(await this.st())); }
+  async over(x, y) { return (await this.overAll([[x, y]]))[0]; }
   /** The finger that brings the tool (or the snack) in hand to the mouth: read it after the tool was picked. */
   async mouth() { const s = await this.st(); return s.mouthFinger ?? s.petMouth; }
   events() { return this.ev('__qa.ev.map((e) => e[0] + (e[1] && "index" in e[1] ? ":" + e[1].index : ""))'); }
@@ -162,6 +166,16 @@ export class Game {
     }
   }
   async drag(x0, y0, x1, y1, ms, hold = 0) { await this.down(x0, y0); await this.go([[x1, y1]], ms); if (hold) await sleep(hold); await this.up(); }
+  /** One stroke of the tool in hand along these points of the pet, wherever the finger has to go for it. */
+  async wipe(points, ms) {
+    const way = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+      const [p, q] = [points[i - 1], points[i]], n = Math.max(1, Math.ceil(Math.hypot((q[0] - p[0]) * this.w, (q[1] - p[1]) * this.h) / 24));
+      for (let j = 1; j <= n; j++) way.push([lerp(p[0], q[0], j / n), lerp(p[1], q[1], j / n)]);
+    }
+    const [first, ...rest] = await this.overAll(way);
+    await this.down(...first); await this.go(rest, ms); await this.up();
+  }
   async hold(x, y, ms) { await this.down(x, y); await sleep(ms); await this.up(); }
   // ---- buttons
   async center(sel) { return this.ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.getBoundingClientRect().width); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [(r.x + r.width / 2) / innerWidth, (r.y + r.height / 2) / innerHeight, r.width, r.height] : null; })()`); }
@@ -200,7 +214,7 @@ export class Game {
     while (Date.now() - t0 < limit * 1000) {
       s = await this.st(); a = find(s);
       if (!a || a.stage !== stage || a.progress >= 1 || s.phase !== 'care') break;
-      const path = a.todo.slice(0, 5);
+      const path = wayOf(a).slice(0, 5);
       if (!path.length) { await sleep(60); continue; }
       if (!isDown) { await this.down(...path[0]); isDown = true; }
       let d = 0, at = this.touches.get(0);

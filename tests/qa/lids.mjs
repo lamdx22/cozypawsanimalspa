@@ -19,12 +19,12 @@ for (const a of (await g.st()).ailments.filter((x) => x.visit === 0 && ['leaf', 
 await g.sweep('sponge'); await sleep(900); for (const a of (await g.st()).ailments.filter((x) => x.visit === 0 && x.type === 'grime' && !x.done)) await g.job(a.id);
 const pic = async () => (await g.s('Page.captureScreenshot', { format: 'png' })).data, save = (name, b64) => fs.writeFileSync(path.join(dir, `${level}_${w}_${name}.png`), Buffer.from(b64, 'base64'));
 const m = (await g.st()).petMouth, X = (n) => (n * g.k) / w, Y = (n) => (n * g.k) / h, open = [], shut = [];
-await g.tool('shower'); await g.down(m[0] - X(50), m[1] - Y(108)); // the whole face first, slowly enough to be wet everywhere
-for (const [i, dy] of [108, 85, 62, 40, 22, 40, 62, 85].entries()) await g.go([[m[0] + (i % 2 ? -1 : 1) * X(50), m[1] - Y(dy)]], 420);
+await g.tool('shower'); await g.down(...(await g.over(m[0] - X(50), m[1] - Y(108)))); // the whole face first, slowly enough to be wet everywhere
+for (const [i, dy] of [108, 85, 62, 40, 22, 40, 62, 85].entries()) await g.go([await g.over(m[0] + (i % 2 ? -1 : 1) * X(50), m[1] - Y(dy))], 420);
 await g.up(); await sleep(1100);
 for (let i = 0; i < 5; i++) { open.push(await pic()); await sleep(170); } // face wet, eyes open again; a blink cannot be in all five
-await g.down(m[0] - X(34), m[1] - Y(88)); let live = true;
-const rub = (async () => { for (let i = 0; live; i++) await g.go([[m[0] + (i % 2 ? -1 : 1) * X(34), m[1] - Y(88)]], 330); })();
+const ends = await g.overAll([1, -1].map((q) => [m[0] + q * X(34), m[1] - Y(88)])); await g.down(...ends[1]); let live = true;
+const rub = (async () => { for (let i = 0; live; i++) await g.go([ends[i % 2]], 330); })();
 await sleep(1300); for (let i = 0; i < 7; i++) { shut.push(await pic()); await sleep(110); } live = false; await rub; await g.up();
 const m2 = (await g.st()).petMouth, [o, found] = await eye.ev(`lids(${JSON.stringify(open)}, ${JSON.stringify(shut)}, ${JSON.stringify([m2[0] * w * S, m2[1] * h * S])}, ${g.k * S})`);
 save('open', open.at(-1)); save('shut', shut.at(-1)); save('found', found);
