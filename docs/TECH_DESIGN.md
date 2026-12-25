@@ -319,6 +319,7 @@ interface StoryDef {
 // LevelDef: thay `story: string` bằng `story: StoryDef`, thêm `quests: readonly QuestDef[]`. AilmentDef: thêm `appears?: number`.
 ```
 
+- Quack nói trước, kệ lên sau: kệ mảnh ghép hay lọ thuốc nào mọc lên đúng chỗ bong bóng thì đợi câu nói tắt (`Shelf.free`, hỏi `World.talks`), bàn tay chỉ dẫn cũng đợi theo. Chạm hai cái là Quack đi, kệ lên ngay. Đo bằng `tests/qa/talk.mjs`.
 - `Care again`, `Restart`, `Try again` vào thẳng level, không bưu thiếp. Màn dọc khi có khúc ngoặt thì mở cả danh sách việc.
 - Mọi câu bỏ qua được bằng một cú chạm, và không câu nào cần đọc mới chơi được: trẻ chưa biết chữ vẫn chơi trọn game. Không câu nào khoá thao tác trong `care`.
 - `ailments` trong `state()` chỉ liệt kê vết đã hiện, mỗi vết có thêm `visit`; thêm `quests: { text: string; done: boolean }[]`.

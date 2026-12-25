@@ -149,7 +149,7 @@ export class GermHunt implements Board {
 
   /** The bottles are in the picture, or still putting themselves away. */
   get here(): boolean {
-    return this.found && this.pour < RISE + POUR + AWAY;
+    return this.found && this.pour < RISE + POUR + AWAY && this.shelf.free(this.c, this.lay.top, this.lay.step / UPRIGHT.step);
   }
 
   /** How high the board is. */
@@ -165,11 +165,11 @@ export class GermHunt implements Board {
   // ---- the question --------------------------------------------------------------------------------------------
 
   choices(): readonly Choice[] {
-    return this.found && this.pour < 0 ? this.jars.filter((j) => !j.leaving).map((j) => j.choice) : [];
+    return this.here && this.pour < 0 ? this.jars.filter((j) => !j.leaving).map((j) => j.choice) : [];
   }
 
   next(): Choice | null {
-    return this.found && this.pour < 0 ? this.jars[this.right].choice : null;
+    return this.here && this.pour < 0 ? this.jars[this.right].choice : null;
   }
 
   nudge(c: Choice): void {
@@ -207,7 +207,7 @@ export class GermHunt implements Board {
 
   /** A finger comes down. True when it is on a bottle. */
   tap(x: number, y: number): boolean {
-    if (!this.found || this.pour >= 0) return false;
+    if (!this.here || this.pour >= 0) return false;
     let best: Jar | null = null, near = Infinity;
     for (const j of this.jars) {
       if (j.leaving || j.age < 0.1) continue;

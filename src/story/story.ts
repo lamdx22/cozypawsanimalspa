@@ -1,5 +1,6 @@
 // The storyteller: listens to the level and runs everything the story shows, from Quack's first line to the letter.
 // The level knows nothing of it; game.ts only asks for a page and says where its buttons lead.
+import type { Box2 } from 'three';
 import { levelBus } from '../data/events';
 import { CHAPTERS, LEVELS } from '../data/levels';
 import type { GameAudio } from '../core/audio';
@@ -93,6 +94,10 @@ export class Story {
     this.card.close();
     this.postcard.leave();
     this.reunion.leave();
+  }
+
+  talks(over: Box2): boolean {
+    return this.quack.talks(over);
   }
 
   /** `free` is the width left of the pet, `low` of what lies at its sides down where Quack speaks. */

@@ -185,7 +185,7 @@ export class Jigsaw implements Board {
 
   /** It is their turn: other steps may come before and after, and other wounds first. */
   private get ready(): boolean {
-    return this.a.open && this.a.cure === 'glove' && this.called();
+    return this.a.open && this.a.cure === 'glove' && this.called() && this.shelves[0].free(this.c, this.lay.top, this.widest(this.lay) / this.wide);
   }
 
   /** The pieces are in the picture. */

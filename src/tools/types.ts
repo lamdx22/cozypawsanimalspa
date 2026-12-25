@@ -1,4 +1,4 @@
-import type { Vector3 } from 'three';
+import type { Box2, Vector3 } from 'three';
 import type { Stage } from '../core/stage';
 import type { GameAudio } from '../core/audio';
 import type { Water } from '../core/scenery';
@@ -72,6 +72,8 @@ export interface Care {
   finish(a: Ailment): void;
   /** A friendly reminder in the thought bubble: costs nothing. */
   remind(tool: RubberTool): void;
+  /** Quack is talking in this part of the screen, CSS pixels. */
+  talks(over: Box2): boolean;
   /** World point in CSS pixels; the same object is reused. */
   px(at: Vector3): Vector3;
 }

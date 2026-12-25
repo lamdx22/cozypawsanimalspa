@@ -115,6 +115,7 @@ const ready: Promise<Record<StationId, Group>> = (async () => {
   story = new Story({ root, hud, stage, audio, save, box, level: () => level });
   world = {
     stage, foam, drops, sprites, chips, strands, xray, glass, water, audio, tweens, box, hud, hand, wipe, save,
+    talks: (over) => story.talks(over),
     showRoom: (station) => {
       spa.visible = station === 'spa';
       clinic.visible = station === 'clinic';

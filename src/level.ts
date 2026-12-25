@@ -73,6 +73,8 @@ export interface World {
   save: Save;
   /** Puts one of the two rooms on the stage. */
   showRoom(station: StationId): void;
+  /** Quack is talking in this part of the screen, CSS pixels. */
+  talks(over: Box2): boolean;
 }
 
 export interface LevelEvents {

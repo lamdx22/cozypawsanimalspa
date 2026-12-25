@@ -28,7 +28,7 @@ const COME = 0.5, DRINK = 0.75, AWAY = 0.4;
 const TILT = 1.95, OVER = 0.1;
 /** A wrong colour waits so long for the second one, then the bowl gives it back by itself. */
 const SOUR = 5;
-/** The bottles come when Quack has said hello: held upright, he stands where they stand. */
+/** First a look at the pet, then the bottles come. */
 const HELLO = 1.8;
 
 const V = new Vector3();
@@ -161,7 +161,13 @@ export class MixUp implements Board {
 
   /** The bottles are in the picture, or still putting themselves away. */
   get here(): boolean {
-    return (this.asked && this.t > HELLO) || (this.won >= 0 && this.won < COME + DRINK + AWAY);
+    return (this.asked && this.t > HELLO && this.low.free(this.c, this.lay.top, this.stretch)) || (this.won >= 0 && this.won < COME + DRINK + AWAY);
+  }
+
+  /** Held sideways the bowl stands on the board as well. */
+  private get stretch(): number {
+    const { lay, jars } = this;
+    return this.c.stage.landscape ? (jars.length * lay.step + CUP * lay.cup + 0.1) / (jars.length * UPRIGHT.step + 0.06) : 1;
   }
 
   /** How high the lowest board is. */
@@ -262,7 +268,7 @@ export class MixUp implements Board {
     if (this.asked) this.t += dt;
     this.think();
     const { lay, here } = this, { landscape } = this.c.stage;
-    const stand = this.won < COME + DRINK, on = this.low.update(dt, here && stand, lay.top, landscape ? (this.jars.length * lay.step + CUP * lay.cup + 0.1) / (this.jars.length * UPRIGHT.step + 0.06) : 1);
+    const stand = this.won < COME + DRINK, on = this.low.update(dt, here && stand, lay.top, this.stretch);
     this.step.update(dt, here && stand && !landscape, lay.top + STEP, 1, DEEP);
     if (!(this.group.visible = on)) return;
     if (this.asked && !this.c.puzzle?.started && (this.wave -= dt) <= 0) {
