@@ -7,15 +7,12 @@ Cách đọc `id`, `part`, `dir`, `appears`, `twist`, thứ tự khay và thứ 
 
 ## 1. Bật dần theo sáu bước
 
-Dữ liệu có ba mảng:
+Dữ liệu ở đây có hai mảng:
 
-- `FINAL`: 30 level khi xong cả đợt 1.
-- `EARLIER`: nội dung tạm. Mỗi mục là một level đầy đủ, viết cho lúc chưa xong bước `before`.
-- `WAITING`: tên những **việc chưa có trong game** (loại vết hoặc loại câu đố). Chỉ nằm trong `src/data/levels.ts`, không chép ở đây.
+- `FINAL`: 30 level khi xong cả đợt 1, cũng là 30 level game đang chơi (`LEVELS = FINAL` trong `src/data/levels.ts`).
+- `EARLIER`: nội dung tạm của các bước 1 tới 5. Mỗi mục là một level đầy đủ, viết cho lúc chưa xong bước `before`. Cả sáu bước đã xong nên game không còn mang mảng này (bớt 19 KB trong bản dựng); nó chỉ còn ở đây cho các script kiểm.
 
-**Mỗi level bật riêng, không theo số bước.** Level nào mà bản cuối không cần việc nào trong `WAITING` thì chơi bản cuối. Level nào còn cần thì chơi nội dung tạm mới nhất mà không cần tới các việc đó. **Làm xong việc nào thì xoá tên việc đó khỏi `WAITING`**, không sửa gì khác trong dữ liệu; làm trước hay sau việc của bước khác đều được.
-
-`node tests/check_levels.mjs` kiểm đúng 30 level game đang chơi: in ra level nào còn tạm và chờ gì, báo lỗi khi một level cần thứ chưa có code, và báo lỗi khi `WAITING` còn giữ tên một việc đã có code.
+`node tests/check_levels.mjs` kiểm đúng 30 level game đang chơi, và báo lỗi khi một level cần thứ chưa có code.
 
 Sáu bước dưới đây là thứ tự làm, và là sáu bộ 30 level mà `tests/m10/check.mjs` kiểm sẵn (rồi kiểm thêm bộ game đang chơi, `--step now`).
 
@@ -29,7 +26,6 @@ Sáu bước dưới đây là thứ tự làm, và là sáu bộ 30 level mà `
 | 6 | `film`, `gash` | 19, 25, 26 |
 
 - **Mỗi bé giữ một loài, một màu, một phụ kiện từ bước 1 tới bước 6.** Nội dung tạm chỉ đổi việc và câu chuyện, không đổi thú. Nhờ vậy ngay bước 1 đã có đủ 13 loài, và người chơi thử từng bản không thấy một bé đổi loài.
-- Khi `WAITING` rỗng thì xoá `EARLIER` và `WAITING`, để `LEVELS = FINAL`.
 - Bước nào cũng đạt: không loài nào lặp trong bốn level liền, không việc chính nào lặp trong ba level liền, sáu level có tắm (1, 4, 7, 16, 23, 30).
 
 ## 2. Ba mươi level
@@ -2086,7 +2082,7 @@ export const EARLIER: readonly EarlierDef[] = [
 
 ### Ghép lại
 
-`LEVELS` ghép từ ba mảng ở cuối `src/data/levels.ts`, theo cách ở mục 1. Sửa `FINAL` hay `EARLIER` thì sửa ở đây rồi chạy `node tests/m10/copy.mjs`.
+`src/data/levels.ts` chỉ giữ `FINAL`, và `LEVELS = FINAL`. Sửa `FINAL` thì sửa ở đây rồi chạy `node tests/m10/copy.mjs`.
 
 ### Màu lông mới
 

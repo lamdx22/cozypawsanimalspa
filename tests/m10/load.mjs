@@ -19,15 +19,17 @@ const text = (file) => fs.readFileSync(file, 'utf8').replace(/\r/g, '');
 const code = (file) => (file.endsWith('.md') ? [...text(file).matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n') : text(file));
 
 const own = await run(code(FILE)), game = await run(code(at('src/data/levels.ts'))), coats = await run(code(at('src/data/coats.ts')));
-if (!own.FINAL || !own.EARLIER) throw new Error(`${FILE} has no FINAL and EARLIER`);
-export const { FINAL, EARLIER } = own;
+if (!own.FINAL) throw new Error(`${FILE} has no FINAL`);
+export const { FINAL } = own;
+/** What a level was before all of its steps were done: only the document still has it. */
+export const EARLIER = own.EARLIER ?? (await run(code(at('docs/M10_LEVELS.md')))).EARLIER;
 export const CHAPTERS = own.CHAPTERS ?? game.CHAPTERS;
 /** The fourth jump is the one M10_LEVELS.md section 5 changes. */
 export const FLEA_HOPS = own.FLEA_HOPS ?? game.FLEA_HOPS.map((h, n) => (n === 4 ? { part: 'body', dir: [0, -0.2, 0.98] } : h));
 export const COATS = { ...coats.COATS };
 for (const [pet, more] of Object.entries(own.NEW_COATS ?? {})) COATS[pet] = { ...more, ...COATS[pet] };
 
-/** Of a step 1 to 6, or 'now': what the game plays, with its own list of what is still WAITING. */
+/** Of a step 1 to 6, or 'now': what the game plays. */
 export const levelsAt = (step) => step === 'now' ? game.LEVELS : FINAL.map((def, i) => EARLIER.find((e) => e.level === i + 1 && step < e.before)?.def ?? def);
 /** The levels of a step with their seconds: care, think, total, the drain the formula asks for, and the main job. */
 export function timed(step) {

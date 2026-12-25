@@ -16,7 +16,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   for (const file of process.argv.slice(2).filter((a) => !a.startsWith('--'))) {
     const text = fs.readFileSync(file, 'utf8');
     const own = await run(file.endsWith('.md') ? [...text.matchAll(/```ts\r?\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n') : text);
-    const LEVELS = own.FINAL ? [...own.FINAL, ...own.EARLIER.map((e) => e.def)] : own.LEVELS; // as they stand in the text
+    const LEVELS = own.FINAL ? [...own.FINAL, ...(own.EARLIER ?? []).map((e) => e.def)] : own.LEVELS; // as they stand in the text
     const quests = LEVELS.map(questOrder);
     const orders = LEVELS.map((L, i) => ({ ...L, quests: quests[i] })).flatMap((L, i) => L.visits.map((v, n) => ({ i, n, station: v.station, was: v.tray, now: trayOrder(L, n) })));
     let k = 0, changed = 0, row = 0, moved = 0;
