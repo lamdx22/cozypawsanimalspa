@@ -1156,8 +1156,9 @@ export class Pet {
     this.eye('R', this.happyR, lid(this.lidR), lerp(il.x * far, 1.1, this.cross), lerp(il.y * far, 1.3, this.cross));
     this.browL += (brow - this.browL) * kf;
     this.browY += (raise - this.browY) * kf;
-    this.pose(b.brow_L, 0, 0, this.browL * DEG, 0, this.browY, 0);
-    this.pose(b.brow_R, 0, 0, -this.browL * DEG, 0, this.browY, 0);
+    const slope = (this.browL + (this.nature.sad?.level ?? 0)) * DEG;
+    this.pose(b.brow_L, 0, 0, slope, 0, this.browY, 0);
+    this.pose(b.brow_R, 0, 0, -slope, 0, this.browY, 0);
     if (mouth !== this.mouthNow) {
       this.mouthNow = mouth;
       this.mouthPop = 0.55;

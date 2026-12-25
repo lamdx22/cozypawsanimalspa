@@ -41,6 +41,10 @@ export class Quill implements Job {
   /** -1..1 how far it is bent over by a pull from the side. */
   private bend = 0;
   private wrong = 0;
+  /** Pulls from the side so far; one after another counts again when it lasts. */
+  private missed = 0;
+  private was = false;
+  private t = 0;
 
   constructor(a: Ailment, pet: Pet) {
     this.a = a;
@@ -95,7 +99,9 @@ export class Quill implements Job {
     pet.hold = 'pull';
     pet.pullX = clamp(-dx / (90 * k), -0.7, 0.7);
     pet.pullY = clamp(-dy / (90 * k), -0.5, 0.5);
-    this.bend += ((off ? clamp(across / (50 * k), -1, 1) : 0) - this.bend) * damp(16, dt);
+    this.bend += ((off && !this.shows ? clamp(across / (50 * k), -1, 1) : 0) - this.bend) * damp(16, dt);
+    if (off && !this.was) this.missed++;
+    this.was = off;
     if (off) {
       // From the side it only catches: the spines stand up, and nothing comes off.
       a.progress = Math.max(0, a.progress - dt * 4);
@@ -103,6 +109,7 @@ export class Quill implements Job {
       if (this.cry.tick(dt, 0.7)) {
         c.audio.bristle();
         pet.do('wriggle');
+        if (dist > B.QUILL_PX * k) this.missed++;
       }
       return false;
     }
@@ -112,6 +119,11 @@ export class Quill implements Job {
     if (a.progress < 1) return dist > 6 * k;
     this.off(c);
     return true;
+  }
+
+  /** Twice from the side: from now on it strains along its spine by itself, and the lights hurry. Nobody has to guess a third time. */
+  private get shows(): boolean {
+    return this.missed >= B.QUILL_SHOW_AFTER;
   }
 
   private off(c: Care): void {
@@ -175,7 +187,7 @@ export class Quill implements Job {
 
   release(c: Care): void {
     if (!this.holding) return;
-    this.holding = false;
+    this.holding = this.was = false;
     c.box.grip = 0;
     c.audio.wrong(true);
     this.a.nudge();
@@ -191,20 +203,24 @@ export class Quill implements Job {
       this.pet.bristle = 1;
     }
     // Little lights run off along the spine: that way.
-    if (!inHand || !this.dots.tick(dt, this.holding ? 0.12 : 0.42)) return;
+    if (!inHand || !this.dots.tick(dt, this.holding || this.shows ? 0.12 : 0.42)) return;
     const long = this.way(c, W).length();
     if (long < BLUNT) return;
     this.pet.normalToWorld(a.bone, this.dir, W);
     this.pet.toWorld(a.bone, V.copy(this.seat).addScaledVector(this.dir, MIDDLE * 2.4), V);
     V.z += 0.1;
-    c.sprites.emit('dot', V, { size: 0.036, grow: 0.5, vel: [W.x * 0.42, W.y * 0.42, W.z * 0.2], life: 0.62, color: [1, 0.78, 0.28], alpha: 0.95 });
+    const fast = this.shows ? 2 : 1;
+    c.sprites.emit('dot', V, { size: 0.036, grow: 0.5, vel: [W.x * 0.42 * fast, W.y * 0.42 * fast, W.z * 0.2], life: 0.62 / Math.sqrt(fast), color: [1, 0.78, 0.28], alpha: 0.95 });
   }
 
   update(dt: number): void {
     const { a, mesh } = this;
     if (a.done) return;
     this.glow.update(dt, Math.max(this.asked * (this.holding ? 0.5 : 1), a.flash > 0 ? 1 : 0));
-    this.up += ((this.holding ? ease.out(a.progress) : 0) - this.up) * damp(22, dt);
+    this.t += dt;
+    // One tug, a rest, one tug.
+    const tug = this.shows && this.asked ? Math.max(0, Math.sin(this.t * 7)) * (this.t % 1.8 < 0.9 ? 1.5 : 0.25) : 0;
+    this.up += (Math.max(this.holding ? ease.out(a.progress) : 0, tug) - this.up) * damp(22, dt);
     if (!this.holding) this.bend *= 1 - damp(12, dt);
     this.pet.attach(a.bone, mesh, V.copy(this.seat).addScaledVector(this.dir, this.up * SLIDE), this.dir, a.spin * 0.25);
     mesh.quaternion.premultiply(Q.setFromAxisAngle(Z, -this.bend * 0.55));
