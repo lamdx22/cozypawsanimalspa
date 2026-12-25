@@ -12,8 +12,8 @@ export interface HandPlan {
   /** Tray button to press first; null when the tool is already in hand. */
   from: [number, number] | null;
   to: [number, number];
-  /** What the gesture is about: where the ring lies. The hand itself may hold a handle beside it. */
-  spot?: [number, number];
+  /** Where the tool works while the hand is at x, y: it may hold a handle beside that. The ring lies there. */
+  aim?(x: number, y: number): [number, number];
   /** Pixels of one world unit: a tool that is held by its handle is drawn as big as the real one. */
   unit?: number;
   /** Which way to pull, -1 or 1. */
@@ -27,12 +27,15 @@ export interface HandPlan {
 const ACT: Record<HandKind, number> = {
   rub: 2, slow: 3, scrub: 1.8, pull: 1.3, tap: 0.9, taps: 2.6, carry: 0.6, spoon: 1.3, hold: 2.4, spiral: 2.8, search: 3, circle: 3, sweep: 4.2, line: 2.6, zigzag: 2.8,
 };
+/** These go along `path`. */
+const WAYS: readonly HandKind[] = ['sweep', 'line', 'zigzag'];
 /** These stay on one spot: a ring lies on it and fills. The number is where in the gesture it starts. */
 const RING: Partial<Record<HandKind, number>> = { hold: 0, search: 0.6, circle: 0.6, spoon: 0.1 };
 
-/** The icons of the tools in tools/aim.ts: the working end in parts of the picture, the width of the picture in world units, and
- * where the handle points, clockwise from up, for those that turn it towards the finger. */
-const HELD_ICON: Record<string, { x: number; y: number; size: number; handle?: number }> = {
+/** The icons of the tools in tools/aim.ts: the working end in parts of the picture (outside of it for water and air, which come
+ * down away from the tool), the width of the picture in world units, and where the handle points, clockwise from up, for those
+ * that turn it towards the finger. `grip`: always upright in the hand, and x, y is the place on the handle that lies in it. */
+const HELD_ICON: Record<string, { x: number; y: number; size: number; handle?: number; grip?: boolean }> = {
   magnifier: { x: 0.417, y: 0.625, size: 0.47, handle: 39 },
   xray: { x: 0.5, y: 0.578, size: 0.54, handle: 0 },
   cotton: { x: 0.21, y: 0.77, size: 0.29, handle: 45 },
@@ -42,6 +45,8 @@ const HELD_ICON: Record<string, { x: number; y: number; size: number; handle?: n
   ointment: { x: 0.34, y: 0.93, size: 0.29 },
   eyedrops: { x: 0.3, y: 0.88, size: 0.3 },
   treat: { x: 0.47, y: 0.5, size: 0.24 },
+  shower: { x: 0.15, y: -0.17, size: 0.435, handle: 149 },
+  dryer: { x: 0.6, y: 0.76, size: 0.38, grip: true },
 };
 
 const HAND = `<svg viewBox="0 0 64 72"><path d="M23 6c4 0 6.500 3 6.500 7v15c1-2.300 3-3.300 5.300-3.300 2.600 0 4.700 1.600 5.200 4 1-1.300 2.500-2 4.300-2 2.800 0 5 2 5.200 4.800 1-.800 2.200-1.200 3.600-1.200 3.200 0 5.400 2.400 5.400 5.800V47c0 12.500-8 20-20 20-9.500 0-15-3.700-20-12L8.300 40.500c-1.700-3-.8-6.300 1.800-7.700 2.400-1.300 5.200-.5 7 1.900V13c0-4 2.200-7 5.900-7z" fill="#fff" stroke="#7a5244" stroke-width="3.200" stroke-linejoin="round"/><path d="M29.500 28v9M40 29.500v8M49.500 31.500v7" stroke="#e9cfc4" stroke-width="2.600" stroke-linecap="round" fill="none"/></svg>`;
@@ -87,17 +92,16 @@ export class Hand {
       this.el.hidden = false;
     }
     this.plan = plan;
-    this.lay(plan);
   }
 
   /** Most tools lie beside the fingertip; one that is held by its handle lies on its spot, with the handle under the finger. */
-  private lay({ tool, to, spot, unit, k }: HandPlan): void {
+  private lay({ tool, aim, unit, k }: HandPlan, to: readonly [number, number]): void {
     const icon = HELD_ICON[tool], s = this.ghost.style;
-    if (!icon || !spot || !unit) {
+    if (!icon || !aim || !unit) {
       s.width = s.height = s.left = s.top = s.transform = s.transformOrigin = '';
       return;
     }
-    const x = spot[0] - to[0], y = spot[1] - to[1], size = (icon.size * unit) / k;
+    const spot = icon.grip ? to : aim(...to), x = spot[0] - to[0], y = spot[1] - to[1], size = (icon.size * unit) / k;
     s.width = s.height = `${size}px`;
     s.left = `${x / k - icon.x * size}px`;
     s.top = `${y / k - icon.y * size}px`;
@@ -136,6 +140,8 @@ export class Hand {
         press = 0;
       }
     }
+    // A hand on a long way turns the handle as the real one does; in small strokes it stays as it is.
+    this.lay(p, WAYS.includes(p.kind) && t >= lead ? [this.x, this.y] : p.to);
     this.el.style.transform = `translate3d(${this.x}px,${this.y}px,0) scale(${p.k})`;
     this.el.style.opacity = String(alpha);
     this.glove.style.transform = `translate(-14px,-4px) scale(${1 - press * 0.12})`;
@@ -143,7 +149,8 @@ export class Hand {
     this.ring.style.opacity = ring > 0 ? '1' : '0';
     if (ring > 0) {
       // On the spot itself: the hand moves inside it.
-      this.ring.style.transform = `translate(${((p.spot ?? p.to)[0] - this.x) / p.k}px,${((p.spot ?? p.to)[1] - this.y) / p.k}px)`;
+      const spot = p.aim?.(...p.to) ?? p.to;
+      this.ring.style.transform = `translate(${(spot[0] - this.x) / p.k}px,${(spot[1] - this.y) / p.k}px)`;
       this.ring.style.setProperty('--fill', `${(ring * 360).toFixed(0)}deg`);
     }
   }

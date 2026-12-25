@@ -14,9 +14,9 @@ const bath = async () => (await g.st()).ailments.find((a) => a.type === 'bath');
 for (const tool of ['sponge', 'shower', 'dryer']) {
   const stage = OF[tool]; await sleep(900);
   if (steps.split(',').includes(tool)) {
-    await g.tool(tool); await sleep(500); const b0 = await bath(), [cx, cy0] = b0.screen, tag = `${level}_${w}_${half}_${dy.replace(/,/g, '~')}_${tool}`, spot = (i) => [cx + ((i % 2 ? -1 : 1) * HALF) / w, cy0 + YS[Math.floor(i / 2) % YS.length] / h]; await g.shot(`zone/${tag}_0before`);
+    await g.tool(tool); await sleep(500); const b0 = await bath(), [cx, cy0] = b0.screen, tag = `${level}_${w}_${half}_${dy.replace(/,/g, '~')}_${tool}`, spots = await g.overAll(YS.flatMap((y) => [1, -1].map((q) => [cx + (q * HALF) / w, cy0 + y / h]))), spot = (i) => spots[i % spots.length]; await g.shot(`zone/${tag}_0before`);
     let live = true, done = null, at14 = null, at16 = null, prev = null, lastPic = null; const curve = [], t0 = Date.now(), t = () => (Date.now() - t0) / 1000;
-    await g.down(cx - HALF / w, cy0 + YS[0] / h);
+    await g.down(...spots[1]);
     const watch = (async () => { let k = 0; while (live) { const s = await g.st(), b = s.ailments.find((a) => a.type === 'bath'), now = t(), over = b.done || b.stage !== stage || b.progress >= 1; if (over && done === null) { done = +now.toFixed(1); live = false; break; } if (now >= 14 && at14 === null) at14 = b.progress; if (now >= 16 && at16 === null) at16 = b.progress; if (k++ % 4 === 0) curve.push(`${now.toFixed(1)}s ${b.progress.toFixed(2)}`); prev = b.progress; const p = (await g.s('Page.captureScreenshot', { format: 'jpeg', quality: 90 })).data; lastPic = [p, now, b.progress]; await sleep(60); } })();
     for (let i = 0; live && t() < SEC; i++) { const p = spot(i), q = g.touches.get(0); await g.go([p], (Math.hypot((p[0] - q[0]) * w, (p[1] - q[1]) * h) / V) * 1000); } live = false; await watch; await g.up();
     if (lastPic) fs.writeFileSync(path.join(dir, `${tag}_1last_t${lastPic[1].toFixed(1)}_p${lastPic[2].toFixed(2)}.jpg`), Buffer.from(lastPic[0], 'base64')); await sleep(700); await g.shot(`zone/${tag}_2after`);

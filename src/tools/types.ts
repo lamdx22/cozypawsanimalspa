@@ -79,5 +79,7 @@ export interface ToolAction {
   work(care: Care, touch: Touch, reach: readonly Ailment[], dt: number): boolean;
   /** Harmless fun where there is nothing to fix. */
   idle(care: Care, touch: Touch, dt: number): void;
+  /** Aimed at the air beside the pet: what comes out of the tool goes on, or it would look broken with the finger on the pet. */
+  beside?(care: Care, at: Vector3, dt: number): void;
   release?(care: Care): void;
 }

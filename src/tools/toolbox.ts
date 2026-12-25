@@ -1,6 +1,6 @@
 // The 3D tool in the player's hand: where it floats, how it leans, how it squashes. No rules here.
-import { Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import type { Ray, Scene } from 'three';
+import { Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Ray, Vector3 } from 'three';
+import type { Scene } from 'three';
 import type { ToolId } from '../data/levels';
 import type { SkinHit } from '../pet/pet';
 import { makeProp, makePropMaterial, propAnchor, propPart } from '../core/props';
@@ -12,15 +12,25 @@ import type { XRay } from '../fx/xray';
 /**
  * How a tool is held: its place relative to the touched point (x right, y up, z to the camera), what it faces, and how
  * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts.
+ * `spot` is for tools that work from afar: the finger holds the point `by` of the model at FRONT, and what comes out, `dip`
+ * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line.
  */
-interface Grip { at: [number, number, number]; face: 'skin' | 'touch' | 'camera' | 'lens'; scale: number; turn?: number }
+interface Grip {
+  at: [number, number, number];
+  face: 'skin' | 'spot' | 'camera' | 'lens';
+  scale: number;
+  turn?: number;
+  by?: [number, number, number];
+  dip?: number;
+  hang?: boolean;
+}
 
 const HOLD: Record<ToolId, Grip> = {
   tweezers: { at: [0, 0, 0.05], face: 'camera', scale: 0.95 },
   sponge: { at: [0, 0, 0.035], face: 'skin', scale: 0.7 },
   scrubber: { at: [0, 0, 0.05], face: 'skin', scale: 0.78 },
-  shower: { at: [0.16, 0.2, 0.46], face: 'touch', scale: 0.72 },
-  dryer: { at: [0.27, 0.04, 0.44], face: 'touch', scale: 0.78 },
+  shower: { at: [0, 0, 0], face: 'spot', scale: 0.72, by: [0, 0.293, 0.269], dip: 0.663, hang: true },
+  dryer: { at: [0, 0, 0], face: 'spot', scale: 0.7, by: [0, -0.121, 0.347], dip: 0.279 },
   bandage: { at: [0, 0, 0.05], face: 'skin', scale: 0.72 },
   brush: { at: [0, 0, 0.055], face: 'skin', scale: 0.85 },
   treat: { at: [0, 0, 0.1], face: 'camera', scale: 0.8 },
@@ -36,6 +46,10 @@ const HOLD: Record<ToolId, Grip> = {
   magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
 };
 const TOOLS = Object.keys(HOLD) as ToolId[];
+/** World z where a tool that works from afar is held: every pet in the tub ends at 0.51, so it never runs into one. */
+const FRONT = 0.78;
+/** A tool that stands upright in the hand leans over to the touched place: radians for each unit the finger is beside it. */
+const HANDLE_LEAN = 0.9;
 /** Radius of the glass inside the X-ray and the magnifier, before scaling. */
 const LENS = 0.15;
 
@@ -66,6 +80,8 @@ export class Toolbox {
   private off = 1;
   /** How far the handle is turned to the right from straight down. */
   swing = 0;
+  /** The finger itself: a tool that works from afar is held there. */
+  readonly hand = new Ray();
   /** 0..1 how far the tweezers are closed. */
   grip = 0;
   /** 0..1 how high the thermometer stands. */
@@ -144,7 +160,7 @@ export class Toolbox {
   }
 
   /**
-   * One frame. `ray` is the finger, `hit` the skin under it (null off the pet), `held` false lets the tool sink away.
+   * One frame. `ray` is the place it works on, `hit` the skin there (null off the pet), `held` false lets the tool sink away.
    * `rub` 0..1 is how hard it works right now.
    */
   update(dt: number, id: ToolId | null, held: boolean, ray: Ray, hit: SkinHit | null, eye: Vector3, rub: number): void {
@@ -161,11 +177,11 @@ export class Toolbox {
     this.group.visible = this.vis > 0.02;
     if (!this.id || !this.group.visible) return;
 
-    const h = HOLD[this.id], flat = h.face === 'lens';
+    const h = HOLD[this.id], flat = h.face === 'lens', far = h.face === 'spot', s = h.scale * this.vis * (2 - this.vis);
     if (want) {
       // The depth eases between skin and air; across the screen the tool stays exactly under the finger.
       const d = hit ? hit.point.distanceTo(ray.origin) : Math.min(this.depth, ray.origin.z - 0.42);
-      this.depth = fresh ? d : this.depth + (d - this.depth) * damp(hit ? 24 : 6, dt);
+      this.depth = fresh ? d : this.depth + (d - this.depth) * damp(hit && !far ? 24 : 6, dt); // from afar a step in the coat only turns the tool
       if (flat || h.face === 'camera') {
         // Lifted towards the eye, not towards +z: the middle stays on the finger.
         TOUCH.copy(ray.origin).addScaledVector(ray.direction, this.depth - h.at[2]);
@@ -174,25 +190,21 @@ export class Toolbox {
         TOUCH.copy(ray.origin).addScaledVector(ray.direction, this.depth);
         N.set(0, 0, 1);
         if (hit) N.lerp(hit.normal, 0.62).normalize();
-        if (h.face === 'touch') {
-          // Near the right edge the tool comes closer to the middle so it never leaves the screen.
-          const side = clamp(1 - Math.max(0, TOUCH.x) * 1.6, 0.1, 1) + Math.max(0, -TOUCH.x) * 0.3;
-          // On the head it comes from the side instead of from above, where the HUD is.
-          const high = this.id === 'shower' ? clamp((TOUCH.y - 0.7) / 0.45) : 0;
-          P.set(TOUCH.x + (h.at[0] + high * 0.2) * side, TOUCH.y + h.at[1] - high * 0.13, TOUCH.z + h.at[2]);
-        } else P.copy(TOUCH).addScaledVector(N, h.at[2]);
+        if (far) this.point(h, s, this.nozzles[this.id]!);
+        else P.copy(TOUCH).addScaledVector(N, h.at[2]);
       }
       if (fresh) {
         this.pos.copy(P);
         this.last.copy(P);
-      } else this.pos.lerp(P, damp(h.face === 'touch' ? 15 : 60, dt));
+      } else this.pos.lerp(P, far ? 1 : damp(60, dt));
 
-      if (h.face === 'touch') M.lookAt(this.pos, TOUCH, UP);
-      else if (flat) M.lookAt(eye, this.pos, UP);
-      else M.lookAt(ZERO, D.copy(N).negate(), UP);
-      Q.setFromRotationMatrix(M);
-      if (h.face === 'camera') Q.identity();
-      this.quat.slerp(Q, fresh ? 1 : damp(14, dt));
+      if (!far) {
+        if (flat) M.lookAt(eye, this.pos, UP);
+        else M.lookAt(ZERO, D.copy(N).negate(), UP);
+        Q.setFromRotationMatrix(M);
+        if (h.face === 'camera') Q.identity();
+        this.quat.slerp(Q, fresh ? 1 : damp(14, dt));
+      }
     } else this.pos.y -= dt * 0.7 * this.off;
 
     // Lean into the motion.
@@ -207,8 +219,7 @@ export class Toolbox {
     E.copy(eye).sub(this.pos).normalize();
     g.position.addScaledVector(E, Math.max(0, kick) * 0.6);
     g.quaternion.copy(this.quat);
-    if (!flat) g.quaternion.multiply(Q.setFromAxisAngle(FWD, -lx * (this.id === 'tweezers' ? 0.5 : 0.8))).multiply(Q.setFromAxisAngle(RIGHT, ly * 0.6));
-    const pop = this.vis * (2 - this.vis), s = h.scale * pop;
+    if (!flat && !far) g.quaternion.multiply(Q.setFromAxisAngle(FWD, -lx * (this.id === 'tweezers' ? 0.5 : 0.8))).multiply(Q.setFromAxisAngle(RIGHT, ly * 0.6));
     const m = this.meshes[this.id];
     if (this.id === 'tweezers') m.scale.set(1 - this.grip * 0.55, 1, 1);
     else if (this.id === 'sponge' || this.id === 'scrubber' || this.id === 'icepack') m.scale.set(1 + sq * 0.4, 1 + sq * 0.4, 1 - clamp(sq, -0.3, 0.6));
@@ -227,6 +238,31 @@ export class Toolbox {
     if (glass) this.lens.copy(glass).applyMatrix4(m.matrixWorld);
   }
 
+  /**
+   * A tool that works from afar: the handle stays in the finger, and the tool turns around it until water or air comes
+   * down at TOUCH. Sets the place P and the turn of the whole tool.
+   */
+  private point(h: Grip, s: number, nozzle: Vector3): void {
+    const { origin, direction } = this.hand;
+    P.copy(origin).addScaledVector(direction, (FRONT - origin.z) / direction.z);
+    const lean = clamp(P.x - TOUCH.x, -0.5, 0.5) * HANDLE_LEAN;
+    if (h.hang) N.set(0, -1, 0);
+    else N.set(-Math.sin(lean), Math.cos(lean), 0);
+    BY.fromArray(h.by!).multiplyScalar(s);
+    Q.setFromAxisAngle(RIGHT, h.dip!); // from here on what comes out goes straight ahead, along -z
+    // The nozzle sits `over` the finger, so the line from finger to TOUCH is tipped by the angle that makes up for it.
+    const over = E.copy(nozzle).multiplyScalar(s).sub(BY).applyQuaternion(Q).y;
+    D.copy(TOUCH).sub(P);
+    const far = D.length(), sin = clamp(over / far, -0.9, 0.9), cos = Math.sqrt(1 - sin * sin);
+    D.divideScalar(far);
+    N.addScaledVector(D, -N.dot(D)).normalize();
+    E.copy(D).multiplyScalar(-cos).addScaledVector(N, sin); // back to the hand
+    N.multiplyScalar(cos).addScaledVector(D, sin);
+    M.makeBasis(D.crossVectors(N, E), N, E);
+    this.quat.setFromRotationMatrix(M).multiply(Q);
+    P.sub(BY.applyQuaternion(this.quat));
+  }
+
   private parts(): void {
     if (this.id === 'thermometer' && this.mercury) this.mercury.scale.y = Math.max(0.02, 0.06 + this.level * 0.94);
     else if (this.id === 'syrup' && this.liquid) {
@@ -237,6 +273,7 @@ export class Toolbox {
 }
 
 const TOUCH = new Vector3();
+const BY = new Vector3();
 const P = new Vector3();
 const N = new Vector3();
 const D = new Vector3();
