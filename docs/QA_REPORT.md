@@ -1,5 +1,67 @@
 # QA REPORT: Cozy Paws: Animal Spa
 
+# Lượt 8b, ngày 26/12/2026: bản 12b
+
+Bản kiểm: `builds/12b-held-by-the-handle-30-level.html`, md5 `2d19c40d176b6c6b1f0461fb803f5cf1`. Khác bản 12 đúng một luật: khi xối hoặc sấy, vuốt 1,2 giây mà không phủ thêm được thì chỗ ngay dưới ngón cũng được xối, sấy.
+
+## Kết luận
+
+**Đưa bản 12b lên web: được.** Lỗi Q8-1 đã hết. Không có lỗi S1 hay S2. Có một lỗi S3 mới (Q8b-1): ngón ấn yên thì luật mới không chạy.
+
+## Lỗi
+
+**Q8-1: đã sửa.** Ngón vuốt mà không rời người bé thì xong mỗi bước trong 8,5-13,8 s (bản 12: đứng mãi ở 0,97 sau 40 s).
+
+**Q8b-1 (S3). Ấn yên lên chỗ đang sáng vàng thì không bao giờ xong** (đã tái hiện bằng tay mô phỏng)
+- Bước: level 1, bôi xà phòng xong, cầm vòi sen. Không vuốt mà ấn: đặt ngón lên người bé, giữ yên 0,5 s, nhấc, sang chỗ khác. Khi chỉ còn chỗ sáng vàng thì ấn vào đúng chỗ đó.
+- Mong đợi: xong như bản 11 (13,5 s xối, 12,6 s sấy).
+- Thực tế: sau 60 s thanh vẫn đứng ở 0,97, cả xối và sấy, ở level 1 dọc, level 1 ngang và level 23 dọc. Hai bàn chân và chân trước bên phải sáng vàng, ấn vào thì nước rơi lên bụng. Bàn tay hướng dẫn không hiện vì trẻ vẫn đang chạm.
+- Vì sao: 1,2 giây chỉ được tính khi ngón đi nhanh hơn khoảng 32 px/s. Ngón rung 2 px thì xong, nhưng mất 36-53 s mỗi bước.
+- Vì sao chỉ là S3: vuốt qua lại trên chỗ sáng khoảng 1,2 giây là xong.
+- Đề xuất: khi thanh đã đứng ở 0,97 và chỗ sót đang sáng, tính cả lúc ngón đứng yên trên người bé.
+- Ảnh: `docs/qa/Q8b-1_still_finger_on_the_glowing_feet.jpg`.
+
+## Bảng ca
+
+| Mục | Kết quả | Số đo |
+|---|---|---|
+| R-13 `missing` theo luật mới: đầu, tai, hai chân sau, một chân sau, từng chân trước, cả hai chân trước | Đạt 46/46 | Level 1, 4, 14, 23, dọc và ngang (tai chỉ ở level 23; level 4 không chạy đầu và hai chân sau). Cả nước lẫn ngón đều tránh thì bước không tự xong; phần đó sáng, làm nó là xong |
+| R-13 `wide` | Đạt 10/10 | Chà thật: xối 1,7-2,5 s, sấy 1,6-5,6 s (giới hạn 14 s) |
+| Chơi trọn level 1, 7, 11, 23, dọc và ngang | Đạt 8/8 | 3 sao, 17-35 s, đúng một `levelStart` và một `win` |
+| D-10 level 7, tay thường và tay tránh vết, dọc và ngang | Đạt 4/4 | Bước nhảy lớn nhất 0,038 (giới hạn 0,15) |
+| D-10 level 7, ngón không rời người bé, năm cỡ màn | Đạt 5/5 | Bước nhảy lớn nhất 0,040. Phần cứu chạy thật ở 360×640 (xối và sấy), 640×360 (xối), 768×1024 (sấy) |
+| Ngón không rời người bé, level 1 dọc và ngang, level 23 ngang | Đạt 3/3 | 8,5-13,8 s mỗi bước |
+| Ngón chỉ ấn, không vuốt | Hỏng 3/3 khi ngón yên | Q8b-1 |
+
+## Vì sao `missing` cũ báo hỏng
+
+Dev hiểu đúng. Ở level 1 dọc, bỏ hai chân sau, đường nước giữ cách bàn chân 66 px, nhưng ngón đi thẳng qua bàn chân (gần nhất 2 px, 80% số chỗ trên chân nằm ngay dưới ngón). Theo luật mới thì bước được phép xong. Ca bỏ một chân lúc sấy tôi chạy lại bằng đường tay cũ thì không hỏng, nên không so được đường ngón của ca đó.
+
+Bài mới ghi đường ngón và đường nước, và giữ cả hai xa phần bị bỏ hơn tầm với của dụng cụ (47-88 px tuỳ màn).
+- Bỏ riêng từng phần: mọi ca đều tới 0,97, chỉ còn phần bị bỏ, rồi đứng yên.
+- **Hình học không cho phép ở một ca: bỏ cả hai chân trước.** Bụng giữa hai chân hẹp hơn tầm với, nên tránh hẳn thì thanh chỉ lên 0,18-0,89 trong 12,5 s. Sau đó tay phải tới gần hơn, chạm mép chân trước. Ở level 1 và 23 màn dọc, bước xong sau lúc đó. Đo trên màn hình thì dụng cụ đã với tới ít nhất một nửa phần còn sót của hai chân, nên tôi coi là đúng luật. Mỗi chân trước bỏ riêng thì đều đạt.
+
+## Phần cứu trông thế nào
+
+**Không kỳ, không gây hiểu sai.** Tôi xem dải ảnh từng khung ở level 1 dọc (xối, sấy) và level 23 ngang (xối). Bọt tan ngay quanh cán vòi khi tay lướt tới, trong khoảng 0,1 giây, nên trông như vòi vừa đi qua đó. Vì chỗ sót đang sáng vàng, bọt mất đúng chỗ người chơi đang nhắm. Nước vẫn rơi lệch lên trên, bên trái như trước.
+- Ảnh: `docs/qa/R8b_foam_goes_under_the_finger.jpg`. Vòng tròn là ngón, dấu cộng xanh là chỗ nước rơi.
+
+## Chưa kiểm
+
+- Điện thoại thật và trẻ em.
+- 26 level còn lại, và các mục của lượt 8 không bị luật mới đụng tới.
+- `patch`, `feel.mjs lift` và `follow`: dev tự chạy trên bản này và báo đạt, tôi không chạy lại.
+
+## Script
+
+Ở nhánh `b12`, thư mục `tests/qa/`, chưa commit:
+- `stop97.mjs`: mặc định cả nước lẫn ngón tránh phần bị bỏ; thêm `water` ở cuối để chạy đường tay cũ. `r13c.mjs missing` dùng bản mới này.
+- `feel.mjs`: thêm `poke` (chỉ ấn, không vuốt) và `naive ... film`.
+- `light.mjs`: thêm `naive` (D-10 với ngón không rời người bé).
+- `lib.mjs`: thêm phần ghi đường ngón và chỗ nước rơi, dùng chung.
+
+---
+
 # Lượt 8, ngày 26/12/2026: bản 12
 
 Bản kiểm: `builds/12-held-by-the-handle-30-level.html`, md5 `5c70fd389176b6a013c9612cf8bfad32`. Bản này là bản 11 cộng cách cầm vòi sen và máy sấy ở cán. Chỉ kiểm phần bị đụng tới.
