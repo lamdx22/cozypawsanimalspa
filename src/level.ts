@@ -1,6 +1,6 @@
 // One run of one level: the touch, the rules of GDD sections 3 to 7, and the way from one visit to the next.
 // Reach, bath, hints and the end scenes are in play/; every tool is in tools/.
-import { Raycaster, Vector2, Vector3 } from 'three';
+import { Box2, Raycaster, Vector2, Vector3 } from 'three';
 import { BALANCE as B } from './data/balance';
 import { HURTS, WASH, type RubberTool } from './data/care';
 import { COATS, type Coat } from './data/coats';
@@ -84,6 +84,7 @@ export interface LevelEvents {
 
 const V = new Vector3();
 const W = new Vector3();
+const AREA = new Box2();
 const NDC = new Vector2();
 const RIM = new Raycaster();
 /** How high the pet is when it is out of the picture. */
@@ -126,8 +127,8 @@ export class Level {
   private readonly clip = new Clipper();
   private readonly hints: Hints;
   /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
-   * asks to be seen well. */
-  readonly view = { lo: 0, hi: 0, close: false };
+   * asks to be seen well. `board`: how high the lowest board stands whose things have to keep clear of the edge of the screen. */
+  readonly view: { lo: number; hi: number; close: boolean; board: number | null } = { lo: 0, hi: 0, close: false, board: null };
   /** The bottles of this visit, if it asks which one helps. */
   private germs: GermHunt | null = null;
   /** The pieces of this visit, if something is broken. */
@@ -253,10 +254,12 @@ export class Level {
     view.lo = -0.12;
     view.hi = pet.model.top + 0.06;
     view.close = false;
+    view.board = null;
     if (this.phase === 'won' || this.phase === 'lost' || !run) return;
     const bottles = germs?.here || this.fit?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
     if (!bottles && !(tied && land)) return; // held upright a tied up pet fills the screen from side to side as it is
     view.close = true;
+    if (bottles) view.board = this.fit?.here ? this.fit.foot : germs!.foot;
     view.lo = !bottles ? -0.06 : this.fit?.here ? this.fit.low : land ? -0.36 : -0.5; // room for the bottles in front of the table
     if (!land) return;
     let top = Math.max(pet.eyes + 0.24, this.fit?.here ? this.fit.top : bottles ? run.a.point.y + 0.2 : 0);
@@ -1026,11 +1029,11 @@ export class Level {
   }
 
   /** The puzzle of this visit for the test port: what can be touched, which is right, and where to take it. In CSS pixels. */
-  puzzle(): { kind: string; hard: number; started: boolean; solved: boolean; wrongs: number; options: { id: string; ok: boolean; at: [number, number]; to?: [number, number] }[]; next: string | null } | null {
+  puzzle(): { kind: string; hard: number; started: boolean; solved: boolean; wrongs: number; options: { id: string; ok: boolean; at: [number, number]; to?: [number, number]; area?: [[number, number], [number, number]] }[]; next: string | null } | null {
     const run = this.care.puzzle;
     if (!run || !run.a.open) return null;
     const { board: b } = run;
-    const options = b.choices().map((o) => (screenPx(this.w.stage, o.at(V), W), { id: o.id, ok: o.ok, at: [W.x, W.y] as [number, number], ...(o.to && (screenPx(this.w.stage, o.to(V), W), { to: [W.x, W.y] as [number, number] })) }));
+    const options = b.choices().map((o) => (screenPx(this.w.stage, o.at(V), W), { id: o.id, ok: o.ok, at: [W.x, W.y] as [number, number], ...(o.to && (screenPx(this.w.stage, o.to(V), W), { to: [W.x, W.y] as [number, number] })), ...(o.area && (o.area(AREA), { area: [[AREA.min.x, AREA.min.y], [AREA.max.x, AREA.max.y]] as [[number, number], [number, number]] })) }));
     return { kind: b.kind, hard: b.hard, started: run.started, solved: run.solved, wrongs: run.wrongs, options, next: b.next()?.id ?? null };
   }
 

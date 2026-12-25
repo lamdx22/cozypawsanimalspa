@@ -1,6 +1,6 @@
 // What all light puzzles share (docs/M10_DESIGN.md section 2): time stands still while the player thinks, a mistake costs next to
 // nothing, and whoever is stuck gets a hint, then a hand, then one wrong answer less. What is asked lives with the thing itself.
-import type { Vector3 } from 'three';
+import type { Box2, Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import type { Hard, PuzzleKind } from '../data/puzzles';
 import type { Ailment } from '../pet/ailments';
@@ -12,6 +12,8 @@ export interface Choice {
   ok: boolean;
   /** Where to touch it, in the world. */
   at(out: Vector3): Vector3;
+  /** The part of the screen where a finger takes it, CSS pixels: for what lies on a board. */
+  area?(out: Box2): Box2;
   /** Where to take it from there, if it has to be moved. */
   to?(out: Vector3): Vector3;
 }

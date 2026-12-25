@@ -5,6 +5,7 @@ import type { Group, Object3D } from 'three';
 import './ui/style.css';
 import './ui/story.css';
 import { createFalconEvents, type FalconGame } from './falcon-game';
+import { BALANCE as B } from './data/balance';
 import { LEVELS, type StationId, type ToolId } from './data/levels';
 import { GameAudio } from './core/audio';
 import { loadProps, makeProp } from './core/props';
@@ -24,6 +25,7 @@ import { Level, type World } from './level';
 import { loadPet } from './pet/model';
 import { loadShards } from './pet/shards';
 import { prepareQuack } from './story/photo';
+import { FRONT } from './play/shelf';
 import { Story } from './story/story';
 import { Toolbox } from './tools/toolbox';
 import { Cards } from './ui/cards';
@@ -72,7 +74,7 @@ const held = { menu: false, shell: false }; // who stops the game: the pause car
 let paused = false;
 let place = 0; // every change of place cancels loads still on the way
 let stale = false; // the tray or the room changed: frame the pet again
-const framed = { lo: 0, hi: 0 }; // the heights the camera shows, as the level asked last time
+const framed: { lo: number; hi: number; board: number | null } = { lo: 0, hi: 0, board: null }; // the heights the camera shows, as the level asked last time
 /** From the middle to the tips of the vines round a pet, or to the last bottle, world units. */
 const PUZZLE_HALF = 0.68;
 let firstTime = false; // the pet just won was never saved before
@@ -282,6 +284,19 @@ async function openGarden(): Promise<void> {
 
 // ---- layout ------------------------------------------------------------------------------------------------------
 
+/** From here a level is seen. */
+const EYE = new Vector3(0, 1.22, 4.6);
+
+/** How low the picture has to begin for the foot of a board `y` high, in front of the pet, to be on its lower edge. */
+function under(y: number, hi: number): number {
+  let lo = y;
+  for (let i = 0; i < 6; i++) {
+    const m = (lo + hi) / 2, dy = EYE.y - m, vy = y - EYE.y, vz = FRONT - EYE.z;
+    lo = m - (Math.hypot(dy, EYE.z) * (vy * EYE.z - vz * dy)) / (vy * dy + vz * EYE.z);
+  }
+  return lo;
+}
+
 function relayout(snap: boolean): void {
   if (!hud) return;
   stale = false;
@@ -301,12 +316,17 @@ function relayout(snap: boolean): void {
     );
   } else if (level) {
     const clear = hud.insets(), { half } = level.pet.model;
-    stage.setInsets(clear, snap);
     level.look();
-    const { lo, hi, close } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
-    framed.lo = lo;
-    framed.hi = hi;
-    stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: new Vector3(0, 1.22, 4.6), boxW, boxH: hi - lo }, snap ? 0 : 3);
+    Object.assign(framed, level.view);
+    const { hi, close, board } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
+    let { lo } = level.view;
+    if (board !== null) {
+      // Nothing to touch where the phone takes the finger for itself. The tray leaves that room anyway.
+      if (landscape) clear.bottom += B.BOARD_EDGE_PX + 7 * u;
+      lo = Math.min(lo, under(board, hi));
+    }
+    stage.setInsets(clear, snap);
+    stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: EYE.clone(), boxW, boxH: hi - lo }, snap ? 0 : 3);
     const px = Math.min((width - clear.left - clear.right) / boxW, (height - clear.top - clear.bottom) / (hi - lo));
     story.resize(landscape, width / 2 - half * px, width / 2 - (close ? Math.max(half, PUZZLE_HALF) : half) * px);
   }
@@ -395,7 +415,7 @@ function frame(now: number): void {
     }
     world.wipe.update(dt);
     if (stale) relayout(true);
-    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi)) relayout(false);
+    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi || level.view.board !== framed.board)) relayout(false);
     if (inGarden) garden.update(dt);
     ambience(dt);
     foam.update(dt, level?.pet ?? null);
@@ -451,7 +471,7 @@ declare global {
 
 const puzzle = () => {
   const p = level?.puzzle();
-  return p ? { ...p, options: p.options.map(({ at, to, ...o }) => ({ ...o, screen: share(at), ...(to && { to: share(to) }) })) } : null;
+  return p ? { ...p, options: p.options.map(({ at, to, area, ...o }) => ({ ...o, screen: share(at), ...(to && { to: share(to) }), ...(area && { area: area.map(share) }) })) } : null;
 };
 
 window.__COZY__ = {

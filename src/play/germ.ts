@@ -1,5 +1,5 @@
 // The germ puzzle: the magnifying glass finds who makes the pet ill, and only the medicine with its portrait on the label helps.
-import { type BufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box2, type BufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BALANCE as B } from '../data/balance';
@@ -31,6 +31,7 @@ const X = new Vector3();
 const F = new Vector3();
 const U = new Vector3();
 const M = new Matrix4();
+const AREA = new Box2();
 
 const made = new Map<string, BufferGeometry>();
 
@@ -121,7 +122,7 @@ export class GermHunt implements Board {
     this.jars = def.jars.map((germ, i) => {
       const mesh = new Mesh(jarGeometry(germ), makePropMaterial());
       this.shelf.group.add(mesh);
-      const jar: Jar = { mesh, germ, age: -i * 0.09, hop: 0, shake: 0, flash: 0, away: 0, leaving: false, choice: { id: key(germ).slice(5), ok: i === def.sick, at: (out) => this.middle(jar, out) } };
+      const jar: Jar = { mesh, germ, age: -i * 0.09, hop: 0, shake: 0, flash: 0, away: 0, leaving: false, choice: { id: key(germ).slice(5), ok: i === def.sick, at: (out) => this.middle(jar, out), area: (out) => this.area(jar, out) } };
       return jar;
     });
     this.spoon = makeProp(`tool_${this.medicine}`);
@@ -149,6 +150,11 @@ export class GermHunt implements Board {
   /** The bottles are in the picture, or still putting themselves away. */
   get here(): boolean {
     return this.found && this.pour < RISE + POUR + AWAY;
+  }
+
+  /** How high the board is. */
+  get foot(): number {
+    return this.lay.top;
   }
 
   // ---- the question --------------------------------------------------------------------------------------------
@@ -197,13 +203,11 @@ export class GermHunt implements Board {
   /** A finger comes down. True when it is on a bottle. */
   tap(x: number, y: number): boolean {
     if (!this.found || this.pour >= 0) return false;
-    const { c } = this;
     let best: Jar | null = null, near = Infinity;
     for (const j of this.jars) {
       if (j.leaving || j.age < 0.1) continue;
-      const at = this.middle(j, V), u = c.stage.pxPerUnit(at) * j.mesh.scale.y, p = c.px(at), dx = Math.abs(p.x - x), dy = y - p.y, half = (u * TALL) / 2;
-      // Room for a finger beside and below; above the cap a paw may be waiting for a plaster.
-      if (dx > (u * WIDE) / 2 + 10 * c.k || dy < -half || dy > half + 12 * c.k || dx >= near) continue;
+      const { min, max } = this.area(j, AREA), dx = Math.abs((min.x + max.x) / 2 - x);
+      if (x < min.x || x > max.x || y < min.y || y > max.y || dx >= near) continue;
       near = dx;
       best = j;
     }
@@ -352,6 +356,14 @@ export class GermHunt implements Board {
     this.c.pet.toWorld(this.a.bone, this.home, out);
     out.z += this.found ? 0.1 : 0.03;
     if (this.found && this.a.type === 'tummy') out.y += this.lay.climb;
+    return out;
+  }
+
+  /** Where a finger touches it, CSS pixels: room for it beside and below; above the cap a paw may be waiting for a plaster. */
+  private area(j: Jar, out: Box2): Box2 {
+    const { c } = this, at = this.middle(j, V), u = c.stage.pxPerUnit(at) * j.mesh.scale.y, p = c.px(at);
+    out.min.set(p.x - (u * WIDE) / 2 - 10 * c.k, p.y - (u * TALL) / 2);
+    out.max.set(p.x + (u * WIDE) / 2 + 10 * c.k, p.y + (u * TALL) / 2 + 12 * c.k);
     return out;
   }
 
