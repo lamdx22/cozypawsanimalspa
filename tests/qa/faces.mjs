@@ -28,7 +28,7 @@ for (const pet of pets) {
   const g = await b.page(`${srv.url}?level=${ALL.indexOf(pet) + 1}`, W, H, { scale: 2 });
   await g.care();
   await g.ev(`void document.head.insertAdjacentHTML('beforeend', '<style>[data-ui=hand]{display:none!important}</style>')`);
-  await g.ev(`(() => { const p = __PET__; window.__face = {}; Object.assign(p.idleLook, { next: 1e9, tx: 0, ty: 0 }); p.blinkAt = p.twitchAt = 1e9;
+  await g.ev(`(() => { const p = __PET__; window.__face = ${JSON.stringify(REST)}; Object.assign(p.idleLook, { next: 1e9, tx: 0, ty: 0 }); p.blinkAt = p.twitchAt = 1e9;
     for (const k of ${JSON.stringify(Object.keys(REST))}) Object.defineProperty(p, k, { configurable: true, get: () => window.__face[k], set() {} }); })()`);
   let at;
   const coats = process.env.COATS ? await g.ev(`Object.keys(__COATS__.${pet})`) : [''];
