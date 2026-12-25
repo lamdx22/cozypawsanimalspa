@@ -363,6 +363,10 @@ void paint(inout vec3 col, inout vec3 nt, inout float ao, inout float h, vec3 co
   float plate = vMask.r, pebble = smoothstep(0.02, 0.4, hair.r);
   col = coat * mix(mix(0.9, 1.02, pebble) * (0.92 + 0.16 * tuft.a), 0.86 + 0.18 * smoothstep(0.3, 0.7, tuft.b) + 0.1 * tuft.a, plate);
   nt = normalize(n + (vec3(tuft.b, tuft.a, tuft.r) - 0.5) * mix(0.3, 0.08, plate));
+#ifdef LINING
+  col = coat; // what is under a shell: soft and smooth
+  nt = n;
+#endif
 #endif
 #ifdef TRIM
 #ifndef SKIN
