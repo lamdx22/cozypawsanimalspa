@@ -143,9 +143,6 @@ export function propGeometry(name: string): BufferGeometry {
   return g;
 }
 
-/** The crown is low and open: without a lift the fur swallows its rim. */
-export const HAT_LIFT: Partial<Record<string, number>> = { acc_crown: 0.045 };
-
 export function makeProp(name: string): Mesh {
   const m = new Mesh(propGeometry(name), propMaterial);
   m.name = name;

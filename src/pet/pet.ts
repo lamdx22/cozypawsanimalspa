@@ -11,9 +11,12 @@ import { BALANCE as B } from '../data/balance';
 import { clamp, damp, lerp, rand, Spring } from '../core/tween';
 import { BathField, bathAttribute } from './bath';
 import { makeDetailMaterial, type DetailUniforms } from './details';
+import { shellsFor } from './hide';
 import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
-import { BONES, freeShells, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
+import { BONES, freeShells, LIDS, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
 import { Nap } from './nap';
+import { Spines } from './spines';
+import { Trim } from './trim';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
 
 /** What is being done to it right now. The first four react to the part under the finger. */
@@ -51,6 +54,9 @@ const BOW_SEC = 2.5;
 const ACT_SEC: Record<Act, number> = {
   relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8,
 };
+
+/** From the middle of the head to where the left ear would be. Straight ahead of an ear is the middle of the face. */
+const TEMPLE: readonly [number, number, number] = [0.62, 0.62, 0.48];
 
 /** "No": one swing of the head to each side of straight ahead, this far. Both eyes show all the time. */
 const NO_YAW = 22 * DEG;
@@ -121,6 +127,12 @@ export class Pet {
   private readonly rest: Matrix4[];
   private readonly home = new Map<Object3D, { p: Vector3; q: Quaternion }>();
   private readonly earUp: boolean;
+  /** How the left ear hangs when it is saddest, radians; null for ears that hang anyway. */
+  private readonly earSad: readonly [x: number, y: number, z: number] | null;
+  /** The head is not always in the middle. */
+  private readonly headX: number;
+  /** How much steeper its sad brows are than those of a soft toy. */
+  private readonly slant: number;
   /** How far the eyes sit above the head's pivot. */
   private readonly eyeUp: number;
   private mood = 1;
@@ -163,6 +175,8 @@ export class Pet {
   private readonly bathAttr: BufferAttribute;
   /** How the hair lies: pressed flat, combed, where foam may stand. */
   readonly nap: Nap;
+  private readonly spines: Spines | null;
+  private trim: Trim | null = null;
   private field: BathField | null = null;
   private readonly wounds: WoundSheet;
   /** Hair over the left and the right eye. */
@@ -176,18 +190,20 @@ export class Pet {
     this.skel = model.skeleton();
     this.group.add(this.skel.root);
     this.rest = model.invRest.map((m) => m.clone().invert());
+    this.slant = nature.sad ? nature.sad.brow / MOODS[0].brow : nature.brow;
     this.eyeUp = this.rest[BONES.indexOf('eye_L')].elements[13] - this.rest[BONES.indexOf('head')].elements[13];
     for (const name of BONES) {
       const o = this.skel.bones[name];
       this.home.set(o, { p: o.position.clone(), q: o.quaternion.clone() });
     }
     this.wounds = new WoundSheet(model.fur);
-    const furMat = makeFurMaterial(this.wounds.map, this.wounds.left);
+    const furMat = makeFurMaterial(this.wounds.map, this.wounds.left, model.fur);
     const faceMat = makeDetailMaterial();
     this.furU = furMat.uniforms;
     this.faceU = faceMat.uniforms;
     this.bathAttr = bathAttribute(model.fur);
     this.nap = new Nap(model);
+    shells = shellsFor(model.hide, shells);
     this.fur = new Mesh(shellGeometry(model.fur, shells, this.own()), furMat);
     this.face = new Mesh(model.detail, faceMat);
     this.fur.frustumCulled = this.face.frustumCulled = false;
@@ -196,12 +212,19 @@ export class Pet {
     // The drawn meshes follow the bones, not their own place in the tree.
     this.fur.matrixAutoUpdate = this.face.matrixAutoUpdate = false;
     this.group.add(this.fur, this.face);
+    this.spines = model.spines ? new Spines(model.spines, this.furU, this.bathAttr) : null;
+    if (this.spines) this.group.add(this.spines.mesh);
     this.setCoat(coat);
     const ear = this.skel.skin.ear_L?.[0];
     if (ear) {
       ear.geometry.computeBoundingBox();
       this.earUp = ear.geometry.boundingBox!.getCenter(V).y > 0;
     } else this.earUp = true;
+    const face = nature.sad;
+    this.earSad = face?.ear.some((v) => v !== 0) ? [face.ear[0] * DEG, face.ear[1] * DEG, face.ear[2] * DEG] : this.earUp ? [0.12, 0, -0.42] : null;
+    this.headX = this.rest[BONES.indexOf('head')].elements[12];
+    this.faceU.uEyeL.value.y = (this.rest[BONES.indexOf('eye_L')].elements[12] + this.rest[BONES.indexOf('eye_R')].elements[12]) / 2;
+    if (face) for (const name of ['lid', 'brow', 'ear'] as const) this.skel.bones[`${name}_L`].rotation.order = this.skel.bones[`${name}_R`].rotation.order = 'YZX';
     this.belly = this.place('body', [0, -0.1, 1]).point;
     this.update(0.0001);
   }
@@ -219,14 +242,20 @@ export class Pet {
     // Brows: a dark take on the coat, always readable against it.
     const dark = new Color(c.second).lerp(new Color('#4a2c20'), 0.72);
     this.faceU.uBrow.value.copy(dark);
+    this.faceU.uBase.value.set(c.base);
+    this.faceU.uSecond.value.set(c.second);
+    this.faceU.uAccent.value.set(c.accent);
+    // A tuft of hair instead of a drawn line: hardly darker than the coat around it.
+    if (this.nature.sad) this.faceU.uBrow.value.set(c.base).lerp(new Color(c.second), this.model.brow[0]).lerp(new Color(c.accent), this.model.brow[1]).lerp(dark, 0.35);
   }
 
   /** What only this pet has on its coat; the rest of the mesh is shared by its kind. */
   private own(): Record<string, BufferAttribute> {
-    return { aBath: this.bathAttr, aNap: this.nap.attr, aWound: this.wounds.near };
+    return { aBath: this.bathAttr, aNap: this.nap.attr, aWound: this.wounds.near, ...(this.trim && { aTrim: this.trim.attr }) };
   }
 
-  setShells(n: number): void {
+  setShells(most: number): void {
+    const n = shellsFor(this.model.hide, most);
     const old = this.fur.geometry;
     this.fur.geometry = shellGeometry(this.model.fur, n, this.own());
     freeShells(old, this.fur.geometry);
@@ -249,6 +278,7 @@ export class Pet {
     if (KEPT.has(kind)) this.fur.material.dispose();
     else KEPT.set(kind, this.fur.material);
     this.wounds.dispose();
+    this.spines?.dispose();
     (this.face.material as ShaderMaterial).dispose();
   }
 
@@ -256,6 +286,16 @@ export class Pet {
   get bath(): BathField {
     if (!this.field) this.use('DIRT');
     return (this.field ??= new BathField(this.model.fur, this.bathAttr, this.nap, this.rest[BONES.indexOf('eye_L')].elements[13]));
+  }
+
+  /** How much of the hair has been cut, corner by corner; made on first use. */
+  get shear(): Trim {
+    if (!this.trim) {
+      this.use('TRIM');
+      this.trim = new Trim(this.model.fur);
+      this.fur.geometry.setAttribute('aTrim', this.trim.attr);
+    }
+    return this.trim;
   }
 
   /** The lids are as dusty and as wet as the hair next to them. */
@@ -314,8 +354,16 @@ export class Pet {
     };
   }
 
+  /** The part itself, or the one it would sit on: a turtle has no ears, but a level may still name them. */
+  part(id: PartId): PartId {
+    return id.startsWith('eye') || this.skel.skin[id] ? id : id.startsWith('ear') ? 'head' : 'body';
+  }
+
   /** Where a direction from the middle of a part leaves the skin, in the rest pose (LEVELS.md, "Cach doc du lieu"). */
   place(part: PartId, dir: readonly [number, number, number]): { point: Vector3; normal: Vector3; missed: boolean } {
+    const on = this.part(part);
+    if (on === 'head' && part !== on) dir = part === 'ear_L' ? TEMPLE : [-TEMPLE[0], TEMPLE[1], TEMPLE[2]];
+    part = on;
     const pos = this.model.fur.getAttribute('position'), bone = this.model.fur.getAttribute('aBone');
     const nor = this.model.fur.getAttribute('normal');
     const index = this.model.fur.index!;
@@ -402,7 +450,7 @@ export class Pet {
     let best = 0.5;
     for (let i = 0; i < index.count; i += 3) {
       const ia = index.getX(i);
-      if (bone.getX(ia) === tail) continue;
+      if (bone.getX(ia) === tail || bone.getX(ia) >= LIDS) continue;
       A.fromBufferAttribute(pos, ia);
       if (A.distanceToSquared(at) > 0.09) continue;
       B.fromBufferAttribute(pos, index.getX(i + 1));
@@ -572,7 +620,7 @@ export class Pet {
 
     // Targets start from the mood; what happens right now writes over them.
     let lidL: number = mix.lid, lidR: number = mix.lid;
-    let brow: number = mix.brow * (mix.brow < 0 ? this.nature.brow : 1), raise: number = mix.raise;
+    let brow: number = mix.brow * (mix.brow < 0 ? this.slant : 1), raise: number = mix.raise;
     let mouth: 'smile' | 'open' | 'sad' = m.mouth;
     let smileEyes = false, wink = 0;
     let pitch = mix.pitch * DEG, yaw = 0, roll = Math.sin(t * 0.7) * 0.02 * (0.4 + mix.sway);
@@ -618,7 +666,7 @@ export class Pet {
 
     const calmly = this.hurting ? 'sad' : 'smile';
     // Side of the finger, -1..1 across the pet.
-    const side = clamp((this.holdAt.x - this.group.position.x) / 0.35, -1, 1);
+    const side = clamp((this.holdAt.x - this.group.position.x - this.headX) / 0.35, -1, 1);
     switch (this.hold) {
       case 'pet':
       case 'scrub':
@@ -905,7 +953,7 @@ export class Pet {
         if (c.paws !== 'none') {
           const left = c.paws === 'both' || cast === 'arm_R', right = c.paws === 'both' || !left;
           if (left && cast !== 'arm_L') armL = c.lift + beat * c.swing;
-          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing;
+          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing * (this.nature.wings ? -1 : 1);
         }
         roll += beat * c.sway + clamp(beat * 2.5, -1, 1) * c.tilt * go;
         const rump = Math.sin(this.wagPhase) * c.rump * go;
@@ -987,8 +1035,9 @@ export class Pet {
     sp.leanZ.to(leanZ * (this.hold === 'pull' ? 1 : lerp(0.4, 1, calm)), dt);
     sp.squash.to(0, dt);
     sp.hop.to(0, dt);
-    sp.armL.to(armL, dt);
-    sp.armR.to(armR, dt);
+    const most = this.nature.paw ?? 9;
+    sp.armL.to(Math.min(armL, most), dt);
+    sp.armR.to(Math.min(armR, most), dt);
 
     const breathe = Math.sin(t * 2.1 * mix.breath) * 0.5 + 0.5;
     const tremble = this.mood === 0 && this.stage === 'normal' ? Math.sin(t * 46) * 0.0025 : 0;
@@ -1011,10 +1060,10 @@ export class Pet {
     const er = sp.earR.to(clamp(dRoll * drag, -0.7, 0.7) + earBlow * 0.35 - flutter, dt);
     const fl = sp.earFL.to(clamp(dYaw * 0.06, -0.5, 0.5) - (sp.hop.v + rise) * 0.25, dt);
     const fr = sp.earFR.to(clamp(-dYaw * 0.06, -0.5, 0.5) - (sp.hop.v + rise) * 0.25, dt);
-    if (this.earUp) {
-      const droop = ears * 0.42;
-      this.pose(b.ear_L, fl + Math.max(0, ears) * 0.12, 0, -droop + el + (this.twitchSide > 0 ? twitch : 0));
-      this.pose(b.ear_R, fr + Math.max(0, ears) * 0.12, 0, droop + er - (this.twitchSide < 0 ? twitch : 0));
+    if (this.earSad) {
+      const [ex, ey, ez] = this.earSad, down = Math.max(0, ears);
+      this.pose(b.ear_L, fl + down * ex, down * ey, ears * ez + el + (this.twitchSide > 0 ? twitch : 0));
+      this.pose(b.ear_R, fr + down * ex, down * -ey, -ears * ez + er - (this.twitchSide < 0 ? twitch : 0));
     } else {
       const out = -ears * 0.12 + 0.02;
       this.pose(b.ear_L, fl * 0.7, 0, out + el + (this.twitchSide > 0 ? Math.abs(twitch) : 0) + Math.max(0, sp.hop.v) * 0.2);
@@ -1023,14 +1072,17 @@ export class Pet {
 
     this.wagPhase += dt * wagHz * Math.PI * 2;
     this.tailUp += (tailUp - this.tailUp) * damp(5, dt);
-    this.pose(b.tail, this.tailUp, sp.tail.to(Math.sin(this.wagPhase) * wag, dt), Math.cos(this.wagPhase) * wag * 0.2);
+    const reach = this.nature.tail ?? 9;
+    wag = Math.min(wag, reach);
+    this.pose(b.tail, this.tailUp, clamp(sp.tail.to(Math.sin(this.wagPhase) * wag, dt), -reach, reach), Math.cos(this.wagPhase) * wag * 0.2);
     // A sore leg is pulled up, and barely moves with the rest.
     this.spare += ((this.sparing ? 1 : 0) - this.spare) * damp(6, dt);
     if (this.sparing) this.spared = this.sparing;
     const hurt = (name: BoneId) => (this.spared === name ? this.spare : 0);
     const hl = hurt('arm_L'), hr = hurt('arm_R');
-    this.pose(b.arm_L, lerp(-sp.armL.x * 1.15, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * 0.75 + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
-    this.pose(b.arm_R, lerp(-sp.armR.x * 1.15, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * 0.75 - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
+    const out = this.nature.wings ? 1.3 : 0.75, up = this.nature.wings ? 0.2 : 1.15;
+    this.pose(b.arm_L, lerp(-sp.armL.x * up, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * out + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
+    this.pose(b.arm_R, lerp(-sp.armR.x * up, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * out - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
     const kick = 0.02 + mix.sway * 0.035;
     const beat = Math.sin(t * 1.7), ll = hurt('leg_L'), lr = hurt('leg_R');
     this.pose(b.leg_L, lerp(Math.max(0, beat) * -kick - kickL, -SORE.up, ll), 0, Math.sin(t * 1.1) * 0.015 * (1 - ll));
@@ -1076,11 +1128,12 @@ export class Pet {
     const fu = this.furU.uBones.value, du = this.faceU.uBones.value;
     for (let i = 0; i < BONES.length; i++) {
       const name = BONES[i];
-      if (i < FUR_BONES || this.shown.has(name)) du[i].multiplyMatrices(b[name].matrixWorld, this.model.invRest[i]);
+      if (i < LIDS || this.shown.has(name)) du[i].multiplyMatrices(b[name].matrixWorld, this.model.invRest[i]);
       else du[i].copy(ZERO);
       if (i < FUR_BONES) fu[i].copy(du[i]);
     }
     turnWounds(this.furU, fu, this.wounds.count);
+    this.spines?.update();
     this.furU.uTime.value = t % 1000;
   }
 
@@ -1160,11 +1213,23 @@ export class Pet {
     this.show(`lid_${side}`, !closed);
     this.show(`eyeHappy_${side}`, closed);
     this.pose(b[`eye_${side}`], -lookY * 0.13, lookX * 0.13, 0);
-    this.pose(b[`lid_${side}`], lerp(lid, 76, clamp(happy * 2)) * DEG, 0, 0);
+    this.pose(b[`lid_${side}`], this.lidAngle(lerp(lid, 76, clamp(happy * 2))) * DEG, 0, this.lidTilt(lid, happy) * (side === 'L' ? DEG : -DEG));
     if (closed) {
       const s = clamp((happy - 0.5) * 2.4, 0.15, 1);
       b[`eyeHappy_${side}`].scale.set(1, s, 1);
     }
+  }
+
+  /** The moods are written for the round eyes of a soft toy. A real lid is sad much sooner. */
+  private lidAngle(v: number): number {
+    const s = this.nature.sad?.lid[0];
+    return s === undefined ? v : v < 28 ? (v / 28) * (s - 4) : v < 40 ? s - 4 + (v - 28) / 3 : lerp(s, 75, (v - 40) / 36);
+  }
+
+  /** Sad brows pull the outer corner of the lid down with them; a shut eye lies straight. */
+  private lidTilt(v: number, happy: number): number {
+    const s = this.nature.sad;
+    return s ? s.lid[1] * clamp(this.browL / s.brow) * (1 - Math.max(smooth((v - 40) / 30), clamp(happy * 2))) : 0;
   }
 
   private pose(o: Object3D, rx: number, ry: number, rz: number, x = 0, y = 0, z = 0): void {

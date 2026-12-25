@@ -32,6 +32,13 @@ const VOICE: Record<PetId, { f: number; q: number; type: OscillatorType }> = {
   kitten: { f: 640, q: 1700, type: 'sawtooth' },
   bunny: { f: 1050, q: 2600, type: 'triangle' },
   panda: { f: 210, q: 650, type: 'sawtooth' },
+  golden: { f: 275, q: 840, type: 'sawtooth' },
+  tabby: { f: 700, q: 1850, type: 'sawtooth' },
+  lamb: { f: 430, q: 1150, type: 'sawtooth' },
+  hedgehog: { f: 960, q: 2300, type: 'triangle' },
+  turtle: { f: 330, q: 760, type: 'triangle' },
+  penguin: { f: 580, q: 1350, type: 'sawtooth' },
+  shihtzu: { f: 410, q: 1200, type: 'sawtooth' },
 };
 
 interface Loop { gain: GainNode; want: number; last: number }

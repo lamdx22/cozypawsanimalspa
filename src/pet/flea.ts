@@ -23,7 +23,7 @@ export class FleaRoute {
     this.stop = no * 3 - 1;
     this.seats = FLEA_HOPS.map((h) => {
       const { point, normal } = pet.place(h.part, h.dir);
-      return { bone: h.part, point, normal };
+      return { bone: pet.part(h.part), point, normal };
     });
   }
 

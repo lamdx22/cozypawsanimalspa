@@ -4,7 +4,7 @@ import { BufferAttribute, DynamicDrawUsage, Vector3 } from 'three';
 import type { BufferGeometry, Matrix4 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import { clamp } from '../core/tween';
-import { BONES, type BoneId } from './model';
+import { BONES, coated, type BoneId } from './model';
 import type { Nap } from './nap';
 import { EYE, seenNow, sightOf } from './sight';
 
@@ -397,11 +397,11 @@ function ease(out: Uint8Array, i: number, to: number, step: number): void {
 
 /** Hair the camera sees in the rest pose, thinned to an even spread. */
 function coverPoints(fur: BufferGeometry): Int32Array {
-  const pos = fur.getAttribute('position'), mask = fur.getAttribute('aMask'), sight = sightOf(fur), n = pos.count;
+  const pos = fur.getAttribute('position'), hair = coated(fur), sight = sightOf(fur), n = pos.count;
   const seen: number[] = [];
   const p = new Vector3();
   for (let i = 0; i < n; i++) {
-    if (mask.getW(i) < 0.25 || !sight.seen[i] || sight.facing[i] < B.BATH_FACING || pos.getY(i) < SHORE) continue;
+    if (!hair(i) || !sight.seen[i] || sight.facing[i] < B.BATH_FACING || pos.getY(i) < SHORE) continue;
     p.fromBufferAttribute(pos, i);
     const over = p.y + ((EYE.y - p.y) * (RIM.z - p.z)) / (EYE.z - p.z);
     if (p.z < RIM.z && over < RIM.y) continue;

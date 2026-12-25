@@ -229,7 +229,8 @@ export class BathRun {
       this.pickedFrom = field.counted;
       this.over = buried.map((o) => field.around(o.point, o.bone, B.LIGHT_RADIUS));
     }
-    for (let i = 0; i < buried.length; i++) buried[i].lit = Math.max(buried[i].lit, field.light(this.over[i], stage, B.LIGHT_WET));
+    const half = this.c.pet.model.hide === 'skin' ? B.LIGHT_BARE : B.LIGHT_WET;
+    for (let i = 0; i < buried.length; i++) buried[i].lit = Math.max(buried[i].lit, field.light(this.over[i], stage, half));
   }
 
   private glow(dt: number, on: boolean): void {
