@@ -204,13 +204,15 @@ Góc mặt buồn tính bằng độ, bên trái; bên phải lấy đối xứn
 | `lamb` | `curly` | [19, -11], -30, [6, 0, -26] | 0 | - | 0.3 | beat 1.8, hop 0.13, twist 0.12, wag 0.5, wagHz 6 | nhảy cẫng cả bốn chân |
 | `hedgehog` | `spines` | [20, -10], -26, [8, 0, -14] | 0 | - | - | beat 1.5, paws both, lift 0.7, swing 0.25, sway 0.13 | lắc lư như quả bóng, hai tay giơ |
 | `turtle` | `skin` | [21, -8], -22, [0, 0, 0] | 1 | - | 0.35 | beat 0.6, sway 0.07, tilt 0.2, wag 0.3, wagHz 1.4 | chậm rãi nghiêng hai bên |
-| `penguin` | `down` | chưa đặt | 0 | - | - | beat 2.6, paws both, lift 0.8, swing 0.45, sway 0.05, hop 0.07 | vỗ cánh, nhún |
-| `shihtzu` | `long` | chưa đặt | 0 | - | - | beat 1.2, sway 0.09, tilt 0.16, rump 0.08, wag 0.6, wagHz 3.4 | cả tấm rèm lông đung đưa |
+| `penguin` | `down` | [21, -9], -22, [0, 0, 0] | 0 | - | - | beat 2.6, paws both, lift 0.75, swing 0.9, sway 0.05, hop 0.07; `wings`: hai chi trước dang sang bên và vỗ cùng lúc | vỗ cánh, nhún |
+| `shihtzu` | `long` | [17, -13], -30, [6, 0, 5] | 0 | - | - | beat 1.2, sway 0.09, tilt 0.16, rump 0.08, wag 0.6, wagHz 3.4 | cả tấm rèm lông đung đưa |
+| `pug` | `velvet` | [19, -9], -16, [10, 0, -6] | 0 | - | - | beat 0.8, tilt 0.24, rump 0.16, wag 0.5, wagHz 3.2 | lắc mông, ngả đầu hai bên |
+| `fox` | `groomed` | [10, -17], -36, [8, 20, -30] | 0 | 0.17 | - | bow 0.6, rump 0.05, wag 0.17, wagHz 2.6 | rạp ngực xuống, vểnh mông |
 
 - `puppy`, `kitten`, `bunny`, `panda` là `plush`, vẫn có mặt: cún ở level 1, 24, 30, mèo ở 2, 14, thỏ ở 3, 13, 23, gấu trúc ở 4, 28.
-- `pug` là `velvet`, `fox` là `groomed`, nay dùng model thật, bỏ `BORROWS`. Động tác mừng giữ như đang có.
-- "Chưa đặt": góc mặt buồn của `penguin`, `shihtzu`, và cả `pug`, `fox` thật. Dev đặt khi thay con thế tạm, xem ảnh `*_sad.png` trong `art/pets_v3/renders/`, rồi ghi lại vào bảng này.
-- **`shihtzu` vẽ với mái đã cắt** (`_SHORN` của đầu = 1) cho tới khi có việc cắt mái ở đợt 2. Mái dài che gần hết mắt, người chơi sẽ không đọc được bé vui hay buồn. Túm tóc giữ nguyên.
+- `pug`, `fox` nay dùng model thật, `BORROWS` đã bỏ. Đuôi cáo nằm vòng bên hông: chỉ quét được 10 độ mỗi bên, quá nữa thì chui xuống sàn hoặc đâm vào chân, nên lúc mừng dựa vào cú rạp ngực.
+- Góc mặt buồn của `penguin`, `shihtzu`, `pug`, `fox` lấy từ script dựng model (`pet.sad`), đã so với ảnh `*_sad.png` trong `art/pets_v3/renders/`.
+- **`shihtzu` vẽ với mái đã cắt** (`_SHORN` của đầu = 1) cho tới khi có việc cắt mái ở đợt 2. Mái dài che gần hết mắt, người chơi sẽ không đọc được bé vui hay buồn. Túm tóc giữ nguyên. Bật mái dài lại: bỏ `cropped` của loài này trong `src/data/species.ts`.
 
 ### Màu lông mới
 
@@ -224,8 +226,10 @@ Mã màu ở khối `NEW_COATS`, mục 10: thêm vào `COATS`, sau `fox`. Khối
 - **Nhím:** Domino và Juniper đội `acc_crown`. Không `acc_collar`, không `acc_leafhat`. Số gai xuyên qua mũ, đo trên GLB, trong 147 gai ở đầu: vương miện 6, hoa 7, nơ 9, mũ tiệc 22, mũ lá 67.
 - **Rùa:** cổ khuất sau đầu nên không đeo `acc_collar`. Brownie `acc_bow`, Olive `acc_leafhat`.
 - **Bobo** (level 21) đội `acc_leafhat`, để hai bé liền nhau không cùng đội vương miện.
-- **Momo** (level 18, `shihtzu`) cài `acc_flower` ngay gốc túm tóc: đo trên GLB thì thấy 98% bông hoa, che bớt cái nơ hồng có sẵn. `acc_collar` chỉ thấy 56% vì râu che, đừng dùng cho loài này.
-- **Truffle** (level 27, `penguin`) đeo `acc_collar`, thấy trọn.
+- **Momo** (level 18, `shihtzu`) cài `acc_flower` ngay gốc túm tóc: đo trên GLB thì thấy 98% bông hoa, che bớt cái nơ hồng có sẵn. `acc_collar` chỉ thấy 56% vì râu che, `acc_partyhat` và `acc_leafhat` bị túm tóc đâm xuyên: đừng dùng ba món này. `acc_bow` che trọn nơ hồng và gốc túm tóc, `acc_crown` ôm quanh túm tóc: dùng được.
+- **Truffle** (level 27, `penguin`) đeo `acc_collar`, thấy trọn. Cánh cụt và cáo hợp cả sáu món.
+- **Pug:** hợp cả năm món đội đầu. Không `acc_collar`: cổ ngắn, vòng cổ nằm ngang miệng.
+- **Vương miện** của mọi loài lông thật được hạ theo độ dài lông quanh vành (`rim` trong `src/pet/model.ts`), không còn lơ lửng trên đầu lông ngắn.
 - **Cừu cạo len xong thì mũ bay lơ lửng** (level 10 nơ, level 25 mũ tiệc): `a_hat` ở độ cao 0.935, đỉnh đầu có len 0.974, cạo rồi còn 0.879. Hạ mũ khoảng 0.09 theo phần len đã cạo trên đầu.
 
 ### Màu của vết
@@ -2139,17 +2143,17 @@ export const NEW_COATS = {
     sea:       { base: '#8FC7B4', second: '#4F7F7A', accent: '#CFE0B4', iris: '#3F3A5A' },
     sand:      { base: '#D8C48E', second: '#A8743F', accent: '#F0DDA6', iris: '#5A3A22' },
   },
-  // Cánh cụt con: base = lưng, cánh; second = bụng, mặt trắng; accent = mũ sẫm trên đầu.
+  // Cánh cụt con: base = lưng, cánh; second = mũ sẫm trên đầu; accent = bụng, mặt trắng.
   penguin: {
-    gray:      { base: '#A9B0BA', second: '#F8F6F1', accent: '#3B3E47', iris: '#4A3324' },
-    slate:     { base: '#5E6A7C', second: '#F4F4F2', accent: '#2A2E38', iris: '#5A3A26' },
-    cocoa:     { base: '#A88A70', second: '#F6EADA', accent: '#5C4434', iris: '#4A3020' },
+    gray:      { base: '#A3AABB', second: '#25232E', accent: '#FFFCF5', iris: '#7A5230' },
+    slate:     { base: '#5E6A7C', second: '#2A2E38', accent: '#F4F4F2', iris: '#5A3A26' },
+    cocoa:     { base: '#A88A70', second: '#5C4434', accent: '#F6EADA', iris: '#4A3020' },
   },
-  // Chó lông dài: second = mảng vá và tai sẫm; accent = mõm, túm tóc.
+  // Chó lông dài: second = mảng vá và tai sẫm; accent = chót tai, viền mắt.
   shihtzu: {
-    gold:      { base: '#F6EEDF', second: '#CFA066', accent: '#FFFAF2', iris: '#4A3020' },
-    gray:      { base: '#EDEAE6', second: '#8C8A90', accent: '#FFFFFF', iris: '#3F2C22' },
-    caramel:   { base: '#D9A871', second: '#8A5A36', accent: '#F3DDBC', iris: '#4A3020' },
+    gold:      { base: '#FCF5EA', second: '#9E6539', accent: '#54362A', iris: '#7A4622' },
+    gray:      { base: '#EDEAE6', second: '#77757C', accent: '#3C3A42', iris: '#3F2C22' },
+    caramel:   { base: '#E3BC8C', second: '#8A5A36', accent: '#4A2E20', iris: '#4A3020' },
   },
 } as const;
 ```

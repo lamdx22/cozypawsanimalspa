@@ -1,7 +1,7 @@
 // Eight kinds of coat out of one fur shader. pet/fur.ts draws the plush one by itself; every other kind sets a few numbers
 // and fills in the hooks below: how a hair leaves the skin, what the strands look like, how they catch the light. Dirt, soap,
 // water, tangles and wounds stay the business of fur.ts, so every kind can have all of them.
-import { BufferAttribute, type BufferGeometry, Data3DTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3 } from 'three';
+import { Box3, BufferAttribute, type BufferGeometry, Data3DTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3 } from 'three';
 
 /** PLUSH   a soft toy                 GROOMED  hair that lies along the body      CURLY  wool in round curls
  * LONG     straight locks that hang   VELVET   short and sleek, folds show        DOWN   fluff without strands
@@ -36,7 +36,7 @@ export const MAKES: Record<Hide, Make> = {
   plush: { defines: {}, shells: 1, bare: 0.25, groomed: false, depth: 1 },
   groomed: make('GROOMED', 1, 1.15, 0.8, { TUFTS: '2.4', HAIRS: 'vec3(12.0, 7.4, 12.0)' }),
   curly: make('CURLY', 0.75, 0.85, 1, { TUFTS: '2.1', HAIRS: '2.15', STRANDS: 'uCurls', EDGE: '0.10', LOCKED: WETTER(0.2) }),
-  long: make('LONG', 0.86, 1.75, 0.9, { EDGE: '0.34', TUFTS: 'vec3(2.9, 0.34, 2.9)', HAIRS: 'vec3(10.5, 1.15, 10.5)' }),
+  long: make('LONG', 0.78, 1.35, 0.9, { EDGE: '0.34', TUFTS: '2.9', HAIRS: '10.5', STRAND: 'vStrand', STRAND_X: 'dFdx(vStrand)', STRAND_Y: 'dFdy(vStrand)', WET_LOCKS: 'vec3(0.62)' }),
   velvet: make('VELVET', 0.5, 0.42, 0.3, { TUFTS: '2.1', HAIRS: '17.0', LOCKED: WETTER(0.3) }),
   down: make('DOWN', 0.72, 1.0, 0.95, { TUFTS: '2.7', HAIRS: '11.0', SOFT: '0.27', EDGE: '0.30' }),
   spines: make('VELVET', 0.5, 0.5, 0.3, { TUFTS: '2.1', HAIRS: '15.0', SPINY: '', LOCKED: WETTER(0.3) }, 0.1, false),
@@ -47,6 +47,7 @@ export const MAKES: Record<Hide, Make> = {
 export function hideFor(wanted: Hide, fur: BufferGeometry): Hide {
   const lies = !!fur.getAttribute('aGroom'), hide = MAKES[wanted].groomed && !lies ? 'plush' : wanted;
   if (hide !== 'plush' && !lies) fur.setAttribute('aGroom', hanging(fur));
+  if (hide === 'long') fur.setAttribute('aStrand', combed(fur));
   KIND.set(fur, hide);
   return hide;
 }
@@ -66,6 +67,13 @@ export function definesOf(fur: BufferGeometry): Record<string, string> {
   };
 }
 
+/** The locks long hair hangs over the eyes, by corner: 1 to 6 on the left, 7 to 12 on the right, from the middle outwards; 0 is
+ * other hair. The model numbers them in sixteenths. */
+export function locksOf(fur: BufferGeometry): Uint8Array | null {
+  const curl = KIND.get(fur) === 'long' && fur.getAttribute('aCurl');
+  return curl ? Uint8Array.from({ length: curl.count }, (_, i) => Math.round(curl.getZ(i) * 16)) : null;
+}
+
 export const shellsFor = (hide: Hide, shells: number): number => Math.round(shells * MAKES[hide].shells);
 
 /** Straight down over the skin, for models without a word on it. */
@@ -76,6 +84,28 @@ function hanging(fur: BufferGeometry): BufferAttribute {
     d.set(0, -1, 0).addScaledVector(n, n.y);
     if (d.lengthSq() < 1e-4) d.set(0, 0, -1).addScaledVector(n, n.z);
     d.normalize().toArray(out, i * 3);
+  }
+  return new BufferAttribute(out, 3);
+}
+
+/** How much longer than wide the pattern of long hair is. */
+const STRETCH = 9;
+
+/** Where the strands of long hair are looked up: the rest pose with its height pressed together. The coat of the body falls like
+ * a bell: there a strand stays on its own side all the way down, or the slope would cut the pattern across, into scales. */
+function combed(fur: BufferGeometry): BufferAttribute {
+  const pos = fur.getAttribute('position'), tag = fur.getAttribute('aBone'), out = new Float32Array(pos.count * 3), p = new Vector3(), mid = new Vector3(), box = new Box3();
+  for (let i = 0; i < pos.count; i++) if (tag.getX(i) === 0) box.expandByPoint(p.fromBufferAttribute(pos, i));
+  box.getCenter(mid);
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    if (tag.getX(i) === 0) {
+      const wide = (0.4 * (box.max.x - box.min.x)) / Math.max(0.02, Math.hypot(p.x - mid.x, p.z - mid.z));
+      p.x = (p.x - mid.x) * wide;
+      p.z = (p.z - mid.z) * wide;
+    }
+    p.y /= STRETCH;
+    p.toArray(out, i * 3);
   }
   return new BufferAttribute(out, 3);
 }
@@ -140,6 +170,10 @@ export const HIDE_VERTEX = /* glsl */ `
 attribute vec3 aCurl;          // where in its curl this is, halved; the phase of the curl
 varying vec3 vCurl;
 #endif
+#ifdef LONG
+attribute vec3 aStrand;        // where to look its strands up
+varying vec3 vStrand;
+#endif
 #ifdef HIDE
 attribute vec3 aGroom;         // the way the hair lies, along the skin
 varying vec4 vFlow;            // the same in the world, after gravity had its say; how much of the spot can get dirty
@@ -155,6 +189,7 @@ void grow_(vec3 p, vec3 n, vec3 swirl, float wet, inout vec3 bend, out vec3 lean
   bend = flow * 0.62 + swirl * 0.16 - vec3(0.0, 0.10 + 0.5 * wet, 0.0);
 #endif
 #ifdef LONG
+  vStrand = aStrand;
   // What lies on top follows the parting, the rest hangs. A breath of air moves the ends.
   flow = normalize(aGroom * 0.6 + vec3(0.0, -1.0, 0.0) + n * n.y);
   rise = 0.42 - 0.2 * wet;
@@ -198,6 +233,9 @@ varying float vTrim;
 // ---- hooks in the fragment shader ------------------------------------------------------------------------------
 
 export const HIDE_FRAGMENT = /* glsl */ `
+#ifdef LONG
+varying vec3 vStrand;
+#endif
 #ifdef HIDE
 varying vec4 vFlow;
 #ifdef CURLY
@@ -223,7 +261,7 @@ void weave(inout vec4 hair, vec4 tuft, vec3 dx, vec3 dy) {
 #endif
 #ifdef LONG
   // Hairs gather into locks: only the middle of a lock reaches its end.
-  hair.r = clamp(hair.r * 0.62 + tuft.r * 0.52 - 0.04, 0.0, 1.0);
+  hair.r = clamp(hair.r * 0.7 + tuft.r * 0.36 + 0.06, 0.0, 1.0);
 #endif
 #ifdef LOCKS
   // A ridge that winds round the middle of its lock, with fine frizz on it.
@@ -316,7 +354,7 @@ void paint(inout vec3 col, inout vec3 nt, inout float ao, inout float h, vec3 co
   h = mix(h, 0.46, vState.y * 0.75); // wet it lies flat: no single hair catches the light
 #endif
 #ifdef DOWN
-  col = mix(coat * mix(vec3(0.74), coat, 0.4), coat * 1.07, shell * 0.75 + 0.25 * tuft.a);
+  col = mix(coat * mix(vec3(0.80), coat, 0.5), coat * 1.05, shell * 0.75 + 0.25 * tuft.a);
   nt = normalize(n + (vec3(tuft.b, tuft.a, tuft.r) - 0.5) * 0.55 * soft);
 #endif
 #ifdef SKIN

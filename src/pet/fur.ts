@@ -41,6 +41,9 @@ const PLUSH = /* glsl */ `
 #define FOAM_TO 0.52
 #define FOAM_UP 2.0
 #endif
+#ifndef WET_LOCKS
+#define WET_LOCKS vec3(0.62, 0.17, 0.62)
+#endif
 #ifndef EDGE
 #define EDGE 0.22
 #endif
@@ -52,6 +55,11 @@ const PLUSH = /* glsl */ `
 #endif
 #ifndef STRANDS
 #define STRANDS uNoise
+#endif
+#ifndef STRAND
+#define STRAND vRest
+#define STRAND_X dx
+#define STRAND_Y dy
 #endif
 `;
 
@@ -174,8 +182,10 @@ void main() {
 #ifdef SHORN
   // Wool is most of the body: cut, the skin goes in to where the animal really is.
   root += aShorn * aTrim;
+#ifdef CURLY
   float sunk = length(aShorn);
   n = normalize(mix(n, -aShorn / max(sunk, 1e-4), smoothstep(0.0, 0.01, sunk) * smoothstep(0.2, 0.9, aTrim)));
+#endif
 #endif
 #endif
   float grow = len * (1.0 - muddy) * (1.0 - 0.56 * wet) * (1.0 - 0.45 * tangle) * (1.0 + 0.6 * aBath.w) * (1.0 - 0.1 * aBath.x);
@@ -352,7 +362,7 @@ vec3 lightUp(vec3 lit, float miss, float wet, float rim) {
 
 void main() {
   float t = vState.w;
-  vec3 dx = dFdx(vRest), dy = dFdy(vRest); // taken here: inside a branch they are undefined, and the noise would lose its mip level
+  vec3 dx = dFdx(vRest), dy = dFdy(vRest), sx = STRAND_X, sy = STRAND_Y; // taken here: inside a branch they are undefined, and the noise would lose its mip level
 #ifdef DIRT
   // Measured here and not at the corners of the mesh, whose straight edges would show.
   float mudAt = vState.x, crustAt = vBath.z;
@@ -375,8 +385,8 @@ void main() {
   if (t > 0.0 && vLen < 0.04) discard;
 #endif
 
-  vec4 tuft = textureGrad(uNoise, vRest * TUFTS, dx * TUFTS, dy * TUFTS);
-  vec4 hair = textureGrad(STRANDS, vRest * HAIRS, dx * HAIRS, dy * HAIRS);
+  vec4 tuft = textureGrad(uNoise, STRAND * TUFTS, sx * TUFTS, sy * TUFTS);
+  vec4 hair = textureGrad(STRANDS, STRAND * HAIRS, sx * HAIRS, sy * HAIRS);
 #ifdef HIDE
   weave(hair, tuft, dx, dy);
 #endif
@@ -453,8 +463,8 @@ void main() {
   float h = hair.r;
   if (lock > 0.01) {
     // Water draws the locks out into long runs; mud and tangles leave them in clumps.
-    vec3 s = uDensity * mix(vec3(0.42), vec3(0.62, 0.17, 0.62), wet * (1.0 - max(mud, tangle)));
-    h = mix(h, textureGrad(uNoise, vRest * s + 0.37, dx * s, dy * s).r, lock * LOCKED);
+    vec3 s = uDensity * mix(vec3(0.42), WET_LOCKS, wet * (1.0 - max(mud, tangle)));
+    h = mix(h, textureGrad(uNoise, STRAND * s + 0.37, sx * s, sy * s).r, lock * LOCKED);
   }
   h = clamp(h + (tuft.a - 0.5) * TUFTY, 0.0, 1.0);
 #ifdef SKIN
