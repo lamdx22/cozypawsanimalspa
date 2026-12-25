@@ -5,7 +5,7 @@ import { rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
 import { screenColor } from '../pet/dye';
 import { doJobs } from '../play/jobs/job';
-import { Beat, Pulse, resting } from './common';
+import { Beat, fingerPx, Pulse, pxTo, resting } from './common';
 import type { Care, ToolAction, Touch } from './types';
 
 const V = new Vector3();
@@ -150,24 +150,41 @@ export class Shower implements ToolAction {
   private readonly jets = new Pulse();
   private readonly splash = new Pulse();
   private readonly drips = new Beat();
+  /** Seconds the finger itself has been on candy, with the water beside it. */
+  private vain = 0;
 
   work(c: Care, t: Touch, reach: readonly Ailment[], dt: number): boolean {
     if (c.bath?.stage === 'soapy') c.bath.sweep(t, dt);
     c.pet.hold = 'rinse';
     if (t.hit) this.effect(c, t, dt, 1);
     doJobs(c, t, reach, dt);
-    for (const a of reach) {
-      if (a.job) continue;
-      a.progress = Math.min(1, a.progress + dt / B.GOO_SEC);
-      a.redraw();
-      if (this.drips.tick(dt, 0.12)) {
-        const at = a.world(c.pet, V);
-        c.sprites.emit('dot', at, { size: rand(0.025, 0.045), vel: [rand(-0.05, 0.05), -0.05, 0.1], gravity: 0.9, life: 0.7, color: screenColor(a.color, 0.15), alpha: 0.85 });
-        c.audio.goo(a.progress);
-      }
-      if (a.progress >= 1) c.finish(a);
-    }
+    for (const a of reach) if (!a.job) this.soften(c, a, dt);
     return true;
+  }
+
+  private soften(c: Care, a: Ailment, dt: number): void {
+    a.progress = Math.min(1, a.progress + dt / B.GOO_SEC);
+    a.redraw();
+    if (this.drips.tick(dt, 0.12)) {
+      const at = a.world(c.pet, V);
+      c.sprites.emit('dot', at, { size: rand(0.025, 0.045), vel: [rand(-0.05, 0.05), -0.05, 0.1], gravity: 0.9, life: 0.7, color: screenColor(a.color, 0.15), alpha: 0.85 });
+      c.audio.goo(a.progress);
+    }
+    if (a.progress >= 1) c.finish(a);
+  }
+
+  /** The water never gets to the candy a finger presses on: after a while the finger does it as well. */
+  help(c: Care, t: Touch, dt: number): boolean {
+    for (const a of c.all) {
+      if (a.type !== 'goo' || !a.open || a.verdict('shower') !== 'V') continue;
+      const at = a.world(c.pet, V), near = B.GOO_PX * c.k;
+      if (fingerPx(c, t, at) >= near || pxTo(c, t, at) < near) continue;
+      this.vain += dt;
+      if (this.vain < B.BATH_UNDER_SEC) return false;
+      this.soften(c, a, dt);
+      return true;
+    }
+    return false;
   }
 
   idle(c: Care, t: Touch, dt: number): void {

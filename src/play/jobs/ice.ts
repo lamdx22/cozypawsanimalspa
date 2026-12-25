@@ -4,7 +4,7 @@ import { BALANCE as B } from '../../data/balance';
 import { propPart } from '../../core/props';
 import { clamp, damp, ease, lerp, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
-import type { Pet } from '../../pet/pet';
+import type { Pet, SkinHit } from '../../pet/pet';
 import { Beat, Pulse } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
 import type { HandKind } from '../../ui/hand';
@@ -35,6 +35,8 @@ export class Ice implements Job {
   /** The one the air is on; the next one to be shown starts there. */
   private near = 1;
   private warm = 0;
+  /** Seconds the finger itself has been on the ice, with the air beside it. */
+  private vain = 0;
   private asked = 0;
   private chatter = 1.4;
   private after = 0;
@@ -101,12 +103,12 @@ export class Ice implements Job {
     return out;
   }
 
-  /** The lump under the tool: the closest one, unless that has melted and the tool is still over its place. */
-  private pick(c: Care, t: Touch): { lump: Lump; px: number } | null {
+  /** The lump under the tool at x, y: the closest one, unless that has melted and the tool is still over its place. */
+  private pick(c: Care, x: number, y: number): { lump: Lump; px: number } | null {
     let lump: Lump | null = null, px = Infinity;
     for (const l of this.lumps) {
       if (l.melt >= 1) continue;
-      const p = c.px(this.middle(l, V)), d = Math.hypot(p.x - t.x, p.y - t.y);
+      const p = c.px(this.middle(l, V)), d = Math.hypot(p.x - x, p.y - y);
       if (d < px) {
         px = d;
         lump = l;
@@ -116,13 +118,24 @@ export class Ice implements Job {
   }
 
   reach(c: Care, t: Touch): number | null {
-    return this.pick(c, t)?.px ?? null;
+    return this.pick(c, t.x, t.y)?.px ?? null;
   }
 
   work(c: Care, t: Touch, dt: number): boolean {
-    const hit = this.pick(c, t);
-    if (!hit) return false;
-    const { a, lumps } = this, { lump } = hit;
+    const hit = this.pick(c, t.x, t.y);
+    return hit !== null && this.thaw(c, hit.lump, dt);
+  }
+
+  /** The air never gets to the lump a finger presses on: after a while the finger melts it as well. */
+  help(c: Care, t: Touch, _skin: () => SkinHit | null, dt: number): boolean {
+    const hit = this.pick(c, t.fx, t.fy);
+    if (!hit || this.pick(c, t.x, t.y)) return false;
+    this.vain += dt;
+    return this.vain >= B.BATH_UNDER_SEC && this.thaw(c, hit.lump, dt);
+  }
+
+  private thaw(c: Care, lump: Lump, dt: number): boolean {
+    const { a, lumps } = this;
     this.near = lumps.indexOf(lump);
     this.warm = 0.25;
     c.pet.hold = 'soothe';

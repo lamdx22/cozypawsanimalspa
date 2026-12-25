@@ -839,6 +839,7 @@ export class Level {
   /** The water, or the air, falls beside the finger: a finger that never leaves the pet gets done as well (`help` in play/bath.ts). */
   private help(t: Touch, tool: RubberTool, dt: number): boolean {
     const c = this.care;
+    if (this.actions[tool].help?.(c, t, dt)) return true;
     if (c.bath?.a.verdict(tool) === 'V') return c.bath.help(t, this.skin, dt);
     for (const a of this.ailments) if (a.open && a.job?.help && a.verdict(tool) === 'V') return a.job.help(c, t, this.skin, dt);
     return false;
