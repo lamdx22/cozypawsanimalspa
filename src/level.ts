@@ -117,6 +117,9 @@ export class Level {
   private readonly thermo = new Thermometer();
   private readonly lens = new Magnifier();
   private readonly hints: Hints;
+  /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
+   * asks to be seen well. */
+  readonly view = { lo: 0, hi: 0, close: false };
   /** The bottles of this visit, if it asks which one helps. */
   private germs: GermHunt | null = null;
   private readonly ending: Ending;
@@ -223,10 +226,6 @@ export class Level {
     return this.table.station;
   }
 
-  /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
-   * asks to be seen well. */
-  readonly view = { lo: 0, hi: 0, close: false };
-
   /** Brings `view` up to date. */
   look(): void {
     const { view, pet, germs } = this, run = this.care.puzzle, land = this.w.stage.landscape;
@@ -234,20 +233,15 @@ export class Level {
     view.hi = pet.model.top + 0.06;
     view.close = false;
     if (this.phase === 'won' || this.phase === 'lost' || !run) return;
-    if (germs?.here) {
-      // Room for the bottles in front of the table.
-      view.lo = land ? -0.36 : -0.5;
-      if (land) view.hi = Math.min(view.hi, Math.max(pet.eyes + 0.24, run.a.point.y + 0.2));
-      view.close = true;
-    } else if (land && run.board.kind === 'vines' && !run.solved && run.a.open) {
-      // Nearer. Held upright the pet fills the screen from side to side as it is.
-      let top = pet.eyes + 0.24;
-      // What can be cared for in the meantime has to be seen as well; the tweezers have the vines to do first.
-      for (const a of this.ailments) if (a !== run.a && a.open && a.cure !== 'tweezers') top = Math.max(top, a.point.y + 0.16);
-      view.lo = -0.06;
-      view.hi = Math.min(pet.model.top, top);
-      view.close = true;
-    }
+    const bottles = germs?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
+    if (!bottles && !(tied && land)) return; // held upright a tied up pet fills the screen from side to side as it is
+    view.close = true;
+    view.lo = !bottles ? -0.06 : land ? -0.36 : -0.5; // room for the bottles in front of the table
+    if (!land) return;
+    let top = Math.max(pet.eyes + 0.24, bottles ? run.a.point.y + 0.2 : 0);
+    // What can be cared for in the meantime has to be seen as well; of a tied up pet not what the tweezers do, they have the vines first.
+    for (const a of this.ailments) if (a !== run.a && a.open && (bottles || a.cure !== 'tweezers')) top = Math.max(top, a.point.y + 0.16);
+    view.hi = Math.min(pet.model.top + (bottles ? 0.06 : 0), top);
   }
 
   private get table(): VisitDef {

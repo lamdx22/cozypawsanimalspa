@@ -1,5 +1,5 @@
 // Levels to try the light puzzles on, every kind and grade on a pale and on a dark coat. Not part of the game: see vite.config.mjs.
-import type { AilmentDef, LevelDef, PetId, QuestDef, StationId, ToolId } from '../../src/data/levels';
+import type { AilmentDef, LevelDef, PetId, QuestDef, StationId, ToolId, VisitDef } from '../../src/data/levels';
 import type { Hard } from '../../src/data/puzzles';
 
 const vines = (hard: Hard): AilmentDef => ({ type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard } });
@@ -8,17 +8,17 @@ const germ = (type: 'fever' | 'tummy' | 'rash', hard: Hard): AilmentDef => ({
   type, part: type === 'fever' ? 'head' : 'body', dir: type === 'fever' ? [0, 0.8, 0.6] : [0.15, -0.1, 1], puzzle: { kind: 'germ', hard },
 });
 
-function level(i: number, pet: PetId, coat: string, name: string, call: string, hello: string, station: StationId, tray: ToolId[], ailments: AilmentDef[], quests: QuestDef[]): LevelDef {
+function level(i: number, pet: PetId, coat: string, name: string, call: string, hello: string, station: StationId, tray: ToolId[], ailments: AilmentDef[], quests: QuestDef[], then: VisitDef[] = []): LevelDef {
   return {
     pet, name, coat, accessory: (['acc_bow', 'acc_collar', 'acc_flower', 'acc_leafhat', 'acc_crown', 'acc_partyhat'] as const)[i % 6], drain: 0.004,
     story: { chapter: i < 6 ? 0 : 1, call, hello, ending: `Hooray! ${name} feels fine again.` },
-    quests, visits: [{ station, tray, ailments }],
+    quests, visits: [{ station, tray, ailments }, ...then],
   };
 }
 
 const free = (name: string): QuestDef[] => [{ text: `Set ${name} free`, icon: 'vines', ids: [0] }];
 
-// The two kinds take turns. With other jobs in the same visit, as docs/M10_LEVELS.md has them: 7 (its level 9), 14 (18), 12 (24)
+// The two kinds take turns. With other jobs in the same visit, as docs/M10_LEVELS.md has them: 7 (its level 9), 10 (12), 14 (18), 12 (24)
 export const TRIAL: readonly LevelDef[] = [
   level(0, 'puppy', 'gold', 'Biscuit', 'Biscuit hid in the ivy. Now the ivy holds him tight!', 'Which vine is on top? Pull that one!', 'clinic', ['tweezers'], [vines(1)], free('Biscuit')),
   level(1, 'panda', 'classic', 'Poppy', 'Poppy sneezed so hard that her hat flew off!', 'Oh dear, she feels hot!', 'clinic', ['thermometer', 'magnifier', 'syrup'], [germ('fever', 1)], [{ text: 'Bring down her fever', icon: 'fever', ids: [0] }]),
@@ -38,9 +38,20 @@ export const TRIAL: readonly LevelDef[] = [
     { text: 'Cover the scratches', icon: 'scratch', ids: [2, 3] },
     { text: 'One more flea!', icon: 'flea', ids: [4] },
   ]),
-  level(7, 'puppy', 'cream', 'Truffle', 'Truffle played in the snow all day long.', 'Which germ is it? Count the dots!', 'clinic', ['thermometer', 'magnifier', 'syrup'], [germ('fever', 2)], [{ text: 'Bring down his fever', icon: 'fever', ids: [0] }]),
+  level(7, 'puppy', 'cream', 'Truffle', 'Truffle played in the snow all day long.', 'Which germ is it? Count the dots!', 'clinic', ['icepack', 'thermometer', 'magnifier', 'syrup', 'bandage'], [
+    germ('fever', 2),
+    { type: 'bump', part: 'arm_L', dir: [0, 0.1, 1] },
+    { type: 'scratch', part: 'leg_R', dir: [-0.35, 0.4, 0.85] },
+  ], [
+    { text: 'Bring down his fever', icon: 'fever', ids: [0] },
+    { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
+    { text: 'Cover the scratch', icon: 'scratch', ids: [2] },
+  ]),
   level(8, 'panda', 'cocoa', 'Bamboo', 'Bamboo climbed the lamp post and took the lights along.', 'So many! Find the top one first.', 'clinic', ['tweezers'], [vines(3)], free('Bamboo')),
-  level(9, 'puppy', 'gold', 'Waffle', 'Waffle hid in the berry patch. Then he ate the berry patch.', 'His tummy makes funny sounds!', 'clinic', ['stethoscope', 'magnifier', 'syrup'], [germ('tummy', 1)], [{ text: 'Help his sore tummy', icon: 'tummy', ids: [0] }]),
+  level(9, 'puppy', 'gold', 'Waffle', 'Waffle hid in the berry patch. Then he ate the berry patch.', 'His tummy makes funny sounds!', 'clinic', ['stethoscope', 'magnifier', 'syrup'], [germ('tummy', 1)], [
+    { text: 'Help his sore tummy', icon: 'tummy', ids: [0] },
+    { text: 'Pick out the leaves', icon: 'leaf', ids: [1, 2] },
+  ], [{ station: 'spa', tray: ['tweezers'], ailments: [{ type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }] }]),
   level(10, 'panda', 'classic', 'Momo', 'Momo rolled in the reeds and cannot get out!', 'Look which one lies on top.', 'spa', ['tweezers'], [vines(2)], free('Momo')),
   level(11, 'puppy', 'cream', 'Sunny', 'Sunny pulled the parade cart. Downhill. Very, very fast!', 'Is that Sunny or a string of lights?', 'clinic', ['tweezers', 'icepack', 'cotton', 'ointment', 'bandage'], [
     vines(3),

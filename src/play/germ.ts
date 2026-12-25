@@ -208,8 +208,9 @@ export class GermHunt implements Board {
     let best: Jar | null = null, near = Infinity;
     for (const j of this.jars) {
       if (j.leaving || j.age < 0.1) continue;
-      const at = this.middle(j, V), u = c.stage.pxPerUnit(at) * j.mesh.scale.y, p = c.px(at), dx = Math.abs(p.x - x), dy = Math.abs(p.y - y);
-      if (dx > (u * WIDE) / 2 + 10 * c.k || dy > (u * TALL) / 2 + 8 * c.k || dx >= near) continue;
+      const at = this.middle(j, V), u = c.stage.pxPerUnit(at) * j.mesh.scale.y, p = c.px(at), dx = Math.abs(p.x - x), dy = y - p.y, half = (u * TALL) / 2;
+      // Room for a finger beside and below; above the cap a paw may be waiting for a plaster.
+      if (dx > (u * WIDE) / 2 + 10 * c.k || dy < -half || dy > half + 12 * c.k || dx >= near) continue;
       near = dx;
       best = j;
     }
