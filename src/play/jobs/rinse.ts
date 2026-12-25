@@ -5,7 +5,7 @@ import { clamp, damp, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import { screenColor } from '../../pet/dye';
 import type { BoneId } from '../../pet/model';
-import type { Pet } from '../../pet/pet';
+import type { Pet, SkinHit } from '../../pet/pet';
 import type { Stain } from '../../pet/stain';
 import { Beat, Pulse, pxTo, resting } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
@@ -31,6 +31,12 @@ export class Rinse implements Job {
   private seen = -1;
   private age = 9;
   private readonly last = new Vector3();
+  /** Progress when it last went up by a step worth seeing, and seconds of strokes of the finger itself over the spot since then. */
+  private from = 0;
+  private vain = 0;
+  /** Where the finger itself was on it a frame ago, in the rest pose. */
+  private readonly under = new Vector3();
+  private onIt = false;
   private readonly drops = new Pulse();
   private readonly falls = new Pulse();
   private readonly patter = new Beat();
@@ -86,17 +92,44 @@ export class Rinse implements Job {
   }
 
   work(c: Care, t: Touch, dt: number): boolean {
-    const { a, stain, drying } = this;
     if (!t.hit) return false;
-    stain.sweep(drying, t.prev, t.rest, dt * (resting(c, t) ? 0.7 : 1));
-    this.last.copy(t.rest);
     this.spent += dt;
+    this.stain.sweep(this.drying, t.prev, t.rest, dt * (resting(c, t) ? 0.7 : 1));
+    this.last.copy(t.rest);
+    return this.gain(c, t.hit.point, dt);
+  }
+
+  /** As in the bath (play/bath.ts), but from the start: here the spot is all there is, and the finger may be on it all the time. */
+  help(c: Care, t: Touch, skin: () => SkinHit | null, dt: number): boolean {
+    if (this.vain < B.BATH_UNDER_SEC && t.speed <= B.MOVE_PX_PER_SEC * c.k) return false;
+    const hit = skin(), was = this.onIt && t.age > dt;
+    this.onIt = hit !== null && this.stain.near(c.pet.toRest(hit.bone, hit.point, V)) < TOUCH;
+    if (!hit || !this.onIt) return false;
+    if (this.vain < B.BATH_UNDER_SEC) {
+      this.vain += dt;
+      return false;
+    }
+    if (!was) this.under.copy(V);
+    this.stain.sweep(this.drying, this.under, V, dt);
+    this.under.copy(V);
+    this.last.copy(V);
+    if (this.reach(c, t) === null) this.spent += dt; // else work() has counted this frame
+    return this.gain(c, hit.point, dt);
+  }
+
+  /** What came of it. `on`: where the water, or the air, is. */
+  private gain(c: Care, on: Vector3, dt: number): boolean {
+    const { a, stain, drying } = this;
     const left = stain.left(drying), enough = this.spent > B.STAIN_SURE_SEC ? B.STAIN_ENOUGH_LEAST : B.STAIN_ENOUGH;
     a.progress = Math.max(a.progress, clamp((1 - left) / enough));
+    if (a.progress >= this.from + B.BATH_MISSED_STEP) {
+      this.from = a.progress;
+      if (this.vain < B.BATH_UNDER_SEC) this.vain = 0;
+    }
     if (!drying) {
       // The water carries the colour away.
       for (let n = this.drops.tick(dt, left > 0.02 ? 22 : 0); n > 0; n--) {
-        W.copy(t.hit.point).add(V.set(rand(-0.12, 0.12), rand(-0.12, 0.02), 0.07));
+        W.copy(on).add(V.set(rand(-0.12, 0.12), rand(-0.12, 0.02), 0.07));
         c.sprites.emit('dot', W, { size: rand(0.02, 0.045), vel: [rand(-0.12, 0.12), rand(-0.25, 0.05), 0.12], gravity: 1.7, life: rand(0.45, 0.8), color: this.color, alpha: 0.85 });
       }
       if (this.patter.tick(dt, 0.17)) c.audio.drip(a.progress * 0.6);
@@ -112,7 +145,7 @@ export class Rinse implements Job {
       }
     }
     if (a.progress < 1) return true;
-    this.spent = 0;
+    this.spent = this.from = this.vain = 0;
     if (drying || !this.hairy) this.fresh(c);
     else this.clean(c);
     return true;

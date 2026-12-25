@@ -823,6 +823,17 @@ export class Level {
     return this.pet.raycast(RIM);
   }
 
+  /** RIM is the finger's own ray by the time this is asked. */
+  private readonly skin = (): SkinHit | null => this.pet.raycast(RIM);
+
+  /** The water, or the air, falls beside the finger: a finger that never leaves the pet gets done as well (`help` in play/bath.ts). */
+  private help(t: Touch, tool: RubberTool, dt: number): boolean {
+    const c = this.care;
+    if (c.bath?.a.verdict(tool) === 'V') return c.bath.help(t, this.skin, dt);
+    for (const a of this.ailments) if (a.open && a.job?.help && a.verdict(tool) === 'V') return a.job.help(c, t, this.skin, dt);
+    return false;
+  }
+
   /** What the finger does this frame. True while a tool is out in the hand. */
   private follow(t: Touch, dt: number): boolean {
     const { stage, hud } = this.w, pet = this.pet;
@@ -853,7 +864,14 @@ export class Level {
     if (this.phase === 'treat') this.feed(t);
     else if (this.phase === 'care') {
       if (this.tool === null) this.stroking(t, dt);
-      else if (this.tool !== 'treat') this.useTool(t, this.tool, dt);
+      else if (this.tool !== 'treat') {
+        this.useTool(t, this.tool, dt);
+        if (this.touch === t && isHeld(this.tool) && this.help(t, this.tool, dt)) {
+          this.busy = t.worked = true;
+          t.dwell = 0;
+          this.hints.worked();
+        }
+      }
     }
     return this.tool !== null && !hud.overTray(t.x, t.y);
   }

@@ -3,6 +3,7 @@
 import type { Vector3 } from 'three';
 import type { Ailment } from '../../pet/ailments';
 import type { Look } from '../../pet/looks';
+import type { SkinHit } from '../../pet/pet';
 import type { Care, ToolAction, Touch } from '../../tools/types';
 import type { HandKind } from '../../ui/hand';
 
@@ -13,6 +14,9 @@ export interface Job extends Look {
   reach(c: Care, t: Touch): number | null;
   /** The right tool is there. True when it did some good this frame. */
   work(c: Care, t: Touch, dt: number): boolean;
+  /** For a tool held by its handle, which works beside the finger, not under it: whoever rubs the very spot with the finger and gets
+   * nowhere has the place under the finger done as well. True when that did some good. */
+  help?(c: Care, t: Touch, skin: () => SkinHit | null, dt: number): boolean;
   /** The finger has hold of it: the rest of this touch is for the job, wherever it goes. */
   readonly holding?: boolean;
   /** The finger is gone. */

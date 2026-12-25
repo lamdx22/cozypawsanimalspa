@@ -95,8 +95,10 @@ export class Ice implements Job {
     return best;
   }
 
+  /** On the front of the lump: in the middle of it the ice itself is in the way. */
   at(out: Vector3): Vector3 {
-    return this.middle(this.next(), out);
+    this.middle(this.next(), out).z += MADE.deep * this.size * 0.8;
+    return out;
   }
 
   /** The lump under the tool: the closest one, unless that has melted and the tool is still over its place. */

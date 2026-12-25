@@ -4,7 +4,7 @@
 //   node "<falcon-browser skill>/tools/falcon-browser.mjs" cdp -- node tests/puzzle_edges.mjs <built.html> [levels: 12,17-20] [sizes: 640x360,...]
 // Exit code 1 when something lies wrong. EDGE_SHOTS=<folder> keeps a picture of each.
 import fs from 'node:fs';
-import { connect, serve, sleep } from './qa/lib.mjs';
+import { connect, serve, sleep, LEVELS } from './qa/lib.mjs';
 
 /** CSS pixels over the bottom edge, or over the safe area there: nothing to touch below, no middle of anything below. */
 const EDGE = 32, MIDDLE = 48;
@@ -21,8 +21,21 @@ const wanted = levels.split(',').flatMap((r) => { const [a, b = a] = r.split('-'
 const c = await connect(), srv = await serve(file);
 let bad = 0, seen = 0;
 
+/** Plays the first room of a level that has its puzzle in the second. */
+async function next(g) {
+  for (const t0 = Date.now(); Date.now() - t0 < 90e3;) {
+    const s = await g.st();
+    if (s.puzzle || s.phase === 'won') return;
+    const open = s.phase === 'care' ? s.ailments.filter((a) => !a.done && a.visit === s.visit && a.stage !== 'covered') : [], bath = open.find((a) => a.type === 'bath'), a = open.find((x) => x !== bath);
+    if (a) await g.job(a.id);
+    else if (bath) await g.sweep({ dirty: 'sponge', soapy: 'shower', wet: 'dryer' }[bath.stage]);
+    await sleep(120);
+  }
+}
+
 /** Until the things to choose from are there: some puzzles come after a step of care. */
-async function ask(g) {
+async function ask(g, L) {
+  if (!(await g.st()).puzzle && LEVELS[L - 1]?.visits[1]?.ailments.some((a) => a.puzzle)) { await next(g); await sleep(1500); }
   for (let i = 0; i < 12; i++) {
     const s = await g.st(), p = s.puzzle;
     if (!p) return null;
@@ -44,7 +57,7 @@ for (const size of sizes.split(',')) for (const safe of [false, true]) {
     try {
       await g.until(`__COZY__.state().level === ${L} && __COZY__.state().phase === "care"`, 20000);
       await sleep(300);
-      const p = await ask(g);
+      const p = await ask(g, L);
       if (!p?.options.some((o) => o.area)) continue;
       seen++;
       const tray = await g.ev(`(() => { const r = document.querySelector('.tray').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`), out = [];

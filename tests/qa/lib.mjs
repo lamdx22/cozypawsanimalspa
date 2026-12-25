@@ -148,7 +148,7 @@ export class Game {
   pts() { return [...this.touches].map(([id, [x, y]]) => ({ id, x: x * this.w, y: y * this.h })); }
   async down(x, y, id = 0) { this.touches.set(id, [x, y]); await this.s('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: this.pts() }); }
   async move(x, y, id = 0) { this.touches.set(id, [x, y]); await this.s('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: this.pts() }); }
-  async up(id = 0) { this.touches.delete(id); await this.s('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: this.pts() }); }
+  async up(id = 0) { const own = this.pts().filter((q) => q.id === id); this.touches.delete(id); await this.s('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: this.touches.size ? own : [] }); } // with more fingers down, the browser lifts the ones that are listed
   async cancel() { this.touches.clear(); await this.s('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); }
   async tap(x, y, ms = 60) { await this.down(x, y); await sleep(ms); await this.up(); }
   /** Finger already down: along the points at an even speed, `ms` in all. */

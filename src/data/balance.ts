@@ -45,6 +45,7 @@ export const BALANCE = {
   BATH_MISSED_FROM: 0.25,
   BATH_MISSED_SEC: 0.9, // chừng này mà phủ thêm chưa được BATH_MISSED_STEP thì chỗ sót sáng lên
   BATH_MISSED_STEP: 0.04,
+  BATH_UNDER_SEC: 1.2, // vuốt chừng này mà không phủ thêm được: chỗ ngay dưới ngón cũng được xối, sấy, vì nước và gió rơi lệch khỏi ngón
   BATH_LAST_FROM: 0.7, // phủ tới đây thì phần còn lại sáng luôn, khỏi đợi: chỉ còn mép và góc, dễ tưởng là đã xong
   FOAM_CLEAR: 0.1, // bọt mỏng quanh vết khác
 
