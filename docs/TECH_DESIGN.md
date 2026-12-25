@@ -153,7 +153,7 @@ ui/                HUD, khay dụng cụ, popup, hướng dẫn bàn tay, style.
 ## 9. Chất lượng
 
 Chọn `high` / `mid` / `low` lúc mở theo thiết bị, sau đó đo 2 giây: dưới 40 fps thì hạ một bậc (vỏ lông, pixel ratio, bóng). Ép bằng `?q=high|mid|low`.
-Ngân sách: dưới 120 draw call, HTML dưới 11 MB, vào level dưới 3 giây.
+Ngân sách: dưới 120 draw call, cả game (một file `dist/index.html`) dưới 8 MB, vào level dưới 3 giây.
 
 ## 10. Cổng test (chỉ đọc, trừ `debug`)
 
@@ -514,3 +514,37 @@ Hiện trạng: sáu loài nhưng chỉ có bốn model (`pug` mượn `puppy`, 
 - Bảy trạng thái đang có (bụi, bùn, bọt, ướt, khô dần, rối, vết thương vẽ trong da) phải đọc được trên **cả tám** kiểu.
 - Phần tắm: bộ phận không có mesh thì không đòi. Tai, chân bị lông dài che thì tính theo chỗ nhìn thấy.
 - GLB không có `_GROOM` thì giữ đúng cách vẽ cũ.
+
+## 22. Nén model lúc build (M10, 26-12-2026)
+
+Mười ba loài làm bản build phình lên 11,5 MB. Mọi `.glb` nay được nén khi vào `dist/index.html`: 8,66 MB thành 3,35 MB, cả game còn 6,4 MB.
+File trong `src/assets/` giữ nguyên bản artist xuất ra. Không nén tay, không đổi bước xuất trong Blender.
+
+### Cách chạy
+
+- `npm run build` tự nén, không có bước nào phải nhớ. `npm run dev` đọc thẳng file `.glb` gốc.
+- `build/pack.mjs` (plugin Vite `pack-models`) nén; `src/core/unpack.ts` mở ra lại đúng một file `.glb` trong bộ nhớ: cùng JSON, cùng bố cục, cùng kiểu số.
+  Chỉ giá trị bị làm tròn, nên `GLTFLoader` và mọi chỗ đọc model không cần biết gì.
+- Mỗi loại số được làm tròn vừa đủ, đổi thành hiệu với số đứng trước, tách byte thấp và byte cao, rồi deflate cả file một lần. Ảnh JPEG giữ nguyên từng byte.
+- Mở nén bằng JavaScript thuần (`fflate` có sẵn trong three): WebView của app có thể không có WebAssembly hay `DecompressionStream`. Mỗi con mất vài mili giây trên máy bàn; chưa đo trên điện thoại.
+
+### Chỗ sửa
+
+| Muốn | Sửa |
+|---|---|
+| Làm tròn mịn hơn hay thô hơn | `GRID`, `NORMAL`, `GROOM`, `COLOR`, `LENGTH`, `UV` ở đầu `build/pack.mjs` |
+| Thêm một loại thuộc tính cần làm tròn riêng | nhánh `if` theo tên trong `pack()`; bên kia `as` trong `unpack.ts` |
+| Thêm file `.glb` mới | chỉ thêm tên vào `src/core/assets.ts`. Thuộc tính lạ kiểu số nguyên vẫn được nén, kiểu số thực thì đi kèm nguyên vẹn |
+
+### Cách kiểm
+
+- `node tests/pack.mjs`: nén rồi mở từng model, so với bản gốc, in sai số lớn nhất và số byte. Phải kết thúc bằng `all good`. Chạy lại mỗi khi có model mới hoặc sửa một trong hai file trên.
+- Nhìn bằng mắt: `COATS_PACK=1 node tests/qa/coats.mjs shot <tên> "<query>"` chụp bảng lông bằng model đã nén, so với ảnh không có `COATS_PACK` (script này chạy bên trong `falcon-browser cdp --`).
+
+### Bẫy
+
+- **Độ dài lông (`COLOR_0.a`).** Code hỏi "lông ngắn hơn 0,1 không", "0,25 không". Làm tròn không được đẩy đỉnh nào qua mốc như vậy: `pack.mjs` giữ nguyên bên của mọi mốc 0,05. Đặt mốc mới không chia hết cho 0,05 thì thêm vào `STEPS`.
+- **Khe giữa hai bộ phận.** Vị trí được làm tròn theo toạ độ cả con, không theo node, nên cổ và vai vẫn khít. Node có xoay hoặc phóng to thì không cộng được vị trí, mép của nó có thể hở: xuất model với xoay và tỉ lệ đã áp vào lưới.
+- **Vector bằng 0** trong `_GROOM` và `NORMAL` có mã riêng, mở ra vẫn là 0. Đừng dùng vector 0 để đánh dấu điều gì khác.
+- Số trong `.glb` đã mở không trùng từng bit với bản gốc. Đừng so đỉnh bằng `===`; hai đỉnh trùng nhau trong bản gốc thì vẫn trùng nhau sau khi mở.
+- Thứ còn nặng nhất trong bản build là ảnh JPEG của phòng, nén model không làm nhỏ thêm. Hiện để nguyên.

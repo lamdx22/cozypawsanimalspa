@@ -36,7 +36,7 @@ export const MAKES: Record<Hide, Make> = {
   plush: { defines: {}, shells: 1, bare: 0.25, groomed: false, depth: 1 },
   groomed: make('GROOMED', 1, 1.15, 0.8, { TUFTS: '2.4', HAIRS: 'vec3(12.0, 7.4, 12.0)' }),
   curly: make('CURLY', 0.75, 0.85, 1, { TUFTS: '2.1', HAIRS: '2.15', STRANDS: 'uCurls', EDGE: '0.10', LOCKED: WETTER(0.2), SOAKS: 'mix(0.4, 1.0, woolly)' }),
-  long: make('LONG', 0.78, 1.35, 0.9, { EDGE: '0.34', TUFTS: '2.9', HAIRS: '10.5', STRAND: 'vStrand', STRAND_X: 'dFdx(vStrand)', STRAND_Y: 'dFdy(vStrand)', WET_LOCKS: 'vec3(0.62)' }),
+  long: make('LONG', 0.71, 1.35, 0.9, { EDGE: '0.34', TUFTS: '2.9', HAIRS: '10.5', STRAND: 'vStrand', STRAND_X: 'dFdx(vStrand)', STRAND_Y: 'dFdy(vStrand)', WET_LOCKS: 'vec3(0.62)' }),
   velvet: make('VELVET', 0.5, 0.42, 0.3, { TUFTS: '2.1', HAIRS: '17.0', LOCKED: WETTER(0.3) }),
   down: make('DOWN', 0.72, 1.0, 0.95, { TUFTS: '2.7', HAIRS: '11.0', SOFT: '0.27', EDGE: '0.30' }),
   spines: make('VELVET', 0.5, 0.5, 0.3, { TUFTS: '2.1', HAIRS: '15.0', SPINY: '', LOCKED: WETTER(0.3) }, 0.1, false),
