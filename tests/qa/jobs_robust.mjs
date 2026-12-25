@@ -37,7 +37,7 @@ for (const n of levels) {
   let parted = false;
   const t1 = Date.now();
   await g.chore(id, { pace: 0.8, onBit: (x) => { if (Date.now() - t1 > 1200 || x.progress > 0.35) throw new Error('enough'); } }).catch((e) => { if (e.message !== 'enough') throw e; });
-  await g.cancel();
+  if (g.touches.size) await g.cancel();
   a = await g.a(id);
   const before = a.done ? 'done' : `${a.stage} ${a.progress.toFixed(2)} ${a.job.missing.length}`;
   if (!a.done) {

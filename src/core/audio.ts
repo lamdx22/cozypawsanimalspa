@@ -557,6 +557,26 @@ export class GameAudio {
     for (let i = 0; i < Math.min(n, 4); i++) this.hiss(rand(5200, 7600), 2.4, 0.07, 0.14, { at: i * rand(0.05, 0.08) });
   }
 
+  /** Meltwater: higher the less ice there is. */
+  drip(k: number): void {
+    if (!this.ready) return;
+    const f = 900 + k * 700 + rand(-90, 90);
+    this.tone(f, 0.06, 0.16, { to: f * 1.5 });
+  }
+
+  /** The n-th lump of ice is gone. */
+  thaw(n: number): void {
+    if (!this.ready) return;
+    this.hiss(3000, 2.5, 0.06, 0.25);
+    [84, 88, 91].slice(0, n).forEach((m, i) => this.bell(m + n * 2, 0.8, 0.15, 0.03 + i * 0.07));
+  }
+
+  /** Teeth in the cold. */
+  chatter(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 6; i++) this.tone(1500 + (i % 2) * 260, 0.022, 0.07, { type: 'square', at: i * 0.062 });
+  }
+
   /** A heavy ear drops back. */
   flop(): void {
     if (!this.ready) return;

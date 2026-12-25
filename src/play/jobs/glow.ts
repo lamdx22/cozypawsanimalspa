@@ -18,7 +18,7 @@ export class Glow {
       s.uniforms.uGlow = this.amount;
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uGlow;')
-        .replace('#include <emissivemap_fragment>', 'float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));\ntotalEmissiveRadiance += vec3(1.0, 0.5, 0.09) * uGlow * (0.1 + 1.5 * edge * edge);');
+        .replace('#include <emissivemap_fragment>', 'float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));\ntotalEmissiveRadiance += vec3(1.0, 0.5, 0.09) * uGlow * (0.1 + 1.5 * edge * edge);' + (kind === 'clear' ? '\ndiffuseColor.a = min(1.0, diffuseColor.a + 1.1 * uGlow * edge * edge);' : ''));
       if (kind !== 'sand') return;
       // Every grain has its own tone and its own tilt; they stay where they are when the heap is scaled or carried about.
       s.vertexShader = s.vertexShader

@@ -4,6 +4,7 @@ import { BALANCE as B } from '../data/balance';
 import { rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
 import { screenColor } from '../pet/dye';
+import { doJobs } from '../play/jobs/job';
 import { Beat, Pulse, resting } from './common';
 import type { Care, ToolAction, Touch } from './types';
 
@@ -200,9 +201,10 @@ export class Dryer implements ToolAction {
   private readonly air = new Pulse();
   private readonly fluff = new Pulse();
 
-  work(c: Care, t: Touch, _reach: readonly Ailment[], dt: number): boolean {
+  work(c: Care, t: Touch, reach: readonly Ailment[], dt: number): boolean {
     c.bath?.sweep(t, dt);
     c.pet.hold = 'dry';
+    doJobs(c, t, reach, dt);
     if (t.hit) this.effect(c, t, dt, 1);
     return true;
   }

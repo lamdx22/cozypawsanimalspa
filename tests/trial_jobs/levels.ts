@@ -18,6 +18,8 @@ const bucket: AilmentDef = { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] };
 
 const sand = (part: 'ear_L' | 'ear_R'): AilmentDef => ({ type: 'sand_ear', part, dir: [0, 0.2, 0.98] });
 
+const ice: AilmentDef = { type: 'ice', part: 'body', dir: [0, 0, 1] };
+
 export const TRIAL: readonly LevelDef[] = [
   // 1-3: the bucket
   level('kitten', 'gray_tabby', 'Smokey', 'spa', ['tweezers', 'glove'], [
@@ -30,4 +32,7 @@ export const TRIAL: readonly LevelDef[] = [
   level('bunny', 'agouti', 'Clover', 'clinic', ['glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
   level('puppy', 'cream', 'Sunny', 'clinic', ['glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
   level('golden', 'red', 'Biscuit', 'clinic', ['glove'], one('Pour the sand out', sand('ear_R'))),
+  // 7-8: ice around the paws
+  level('golden', 'cream', 'Biscuit', 'clinic', ['dryer'], one('Free his frozen feet', ice)),
+  level('panda', 'classic', 'Bao', 'clinic', ['dryer'], one('Free his frozen feet', ice)),
 ].map((make, i) => make(i));

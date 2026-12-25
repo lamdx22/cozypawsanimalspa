@@ -295,6 +295,9 @@ export class Game {
         case 'tip': await this.down(...path[0]); await this.go(path.slice(1), 450 / pace);
           for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done) break; await onBit?.(n, bit++); }
           await this.up(); break;
+        case 'hold': await this.down(...path[0]);
+          for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done || n.job.path[0].some((v, j) => Math.abs(v - path[0][j]) > 0.04)) break; await onBit?.(n, bit++); }
+          await this.up(); break;
         default: throw new Error('no gesture ' + how);
       }
       await sleep(250);

@@ -21,7 +21,7 @@ import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wou
 
 /** What is being done to it right now. The first four react to the part under the finger. */
 export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince' | 'pour';
-export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle';
+export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle' | 'stamp';
 export type Stage = 'normal' | 'treat' | 'glad' | 'win' | 'lose';
 
 export interface SkinHit {
@@ -52,7 +52,7 @@ const SORE = { up: 0.35, in: 0.08 };
 /** One bow and the sitting up after it. */
 const BOW_SEC = 2.5;
 const ACT_SEC: Record<Act, number> = {
-  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8,
+  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8, stamp: 1,
 };
 
 /** "No": one swing of the head to each side of straight ahead, this far. Both eyes show all the time. */
@@ -110,6 +110,10 @@ export class Pet {
   blind = false;
   /** The front legs may feel about in the dark: not one that is being cared for. */
   readonly feels = { left: true, right: true };
+  /** 0..1 it is cold and shivers all the time. */
+  cold = 0;
+  /** These two paws are held fast. */
+  fixed: 'arm' | 'leg' | null = null;
   /** An ear in somebody's hand: `on` 0..1, turned round z by `turn` and forward by `lean`, radians. */
   readonly lugs = { ear_L: { on: 0, turn: 0, lean: 0 }, ear_R: { on: 0, turn: 0, lean: 0 } };
   /** Things in front of the coat a finger or a stream of water meets first: a bucket, a block of ice. */
@@ -466,6 +470,13 @@ export class Pet {
   bounds(bone: BoneId): Box3 {
     const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
     for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b) out.expandByPoint(V.fromBufferAttribute(pos, i));
+    return out;
+  }
+
+  /** The same of what lies lower than `y`: empty when it does not reach down that far. */
+  lowest(bone: BoneId, y: number): Box3 {
+    const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
+    for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b && pos.getY(i) < y) out.expandByPoint(V.fromBufferAttribute(pos, i));
     return out;
   }
 
@@ -903,6 +914,17 @@ export class Pet {
           brow = p < 0.3 ? 16 : 5;
           roll += p < 0.3 ? 0.08 : 0;
           break;
+        case 'stamp': { // one front paw after the other, and the feet along
+          const beat = Math.sin(this.actT * 19), up = fade * 0.9 + 0.1;
+          armL = Math.max(0, beat) * 0.55 * up;
+          armR = Math.max(0, -beat) * 0.55 * up;
+          kickL = Math.max(0, beat) * 0.22 * up;
+          kickR = Math.max(0, -beat) * 0.22 * up;
+          jiggle = fade;
+          mouth = 'open';
+          smileEyes = p > 0.3;
+          break;
+        }
         case 'wriggle':
           sp.leanZ.x += Math.sin(this.actT * 16) * 0.008 * fade;
           roll += Math.sin(this.actT * 13) * 0.05 * fade;
@@ -1051,12 +1073,12 @@ export class Pet {
     sp.leanZ.to(leanZ * (this.hold === 'pull' ? 1 : lerp(0.4, 1, calm)), dt);
     sp.squash.to(0, dt);
     sp.hop.to(0, dt);
-    const most = this.nature.paw ?? 9;
+    const most = this.fixed === 'arm' ? 0 : this.nature.paw ?? 9;
     sp.armL.to(Math.min(armL, most), dt);
     sp.armR.to(Math.min(armR, most), dt);
 
     const breathe = Math.sin(t * 2.1 * mix.breath) * 0.5 + 0.5;
-    const tremble = this.mood === 0 && this.stage === 'normal' ? Math.sin(t * 46) * 0.0025 : 0;
+    const tremble = Math.sin(t * 46) * (this.stage !== 'normal' ? 0 : Math.max(this.mood === 0 ? 0.0025 : 0, this.cold * 0.0042));
     const root = this.skel.root;
     root.position.set(tremble + Math.sin(t * 25) * 0.0035 * jiggle, this.air + jump + Math.max(-0.01, sp.hop.x), 0);
     const sq = clamp(sp.squash.x, -0.2, 0.2) + sp.hop.v * 0.02 + stretch + Math.sin(t * 21) * 0.008 * jiggle;
@@ -1098,7 +1120,8 @@ export class Pet {
     const hl = hurt('arm_L'), hr = hurt('arm_R');
     this.pose(b.arm_L, lerp(-sp.armL.x * 1.15, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * 0.75 + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
     this.pose(b.arm_R, lerp(-sp.armR.x * 1.15, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * 0.75 - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
-    const kick = 0.02 + mix.sway * 0.035;
+    const kick = this.fixed === 'leg' ? 0 : 0.02 + mix.sway * 0.035;
+    if (this.fixed === 'leg') kickL = kickR = 0;
     const beat = Math.sin(t * 1.7), ll = hurt('leg_L'), lr = hurt('leg_R');
     this.pose(b.leg_L, lerp(Math.max(0, beat) * -kick - kickL, -SORE.up, ll), 0, Math.sin(t * 1.1) * 0.015 * (1 - ll));
     this.pose(b.leg_R, lerp(Math.max(0, -beat) * -kick - kickR, -SORE.up, lr), 0, Math.sin(t * 1.3) * 0.015 * (1 - lr));
