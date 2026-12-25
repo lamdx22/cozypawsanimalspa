@@ -100,8 +100,9 @@ Producer giữ file này. Trạng thái: `todo`, `đang làm`, `QA`, `xong`.
 | Việc | Ai | Trạng thái |
 |---|---|---|
 | **Người dùng:** level 7 sấy xong vết thương mới "đùng cái xuất hiện". Vết có `appears` trỏ vào bath lộ dần khi xối và sấy, không nảy ra | gameplay-dev, game-designer | xong ở bản 11 |
-| **Người dùng:** cầm vòi sen và máy sấy ở cán, không phải ở chỗ nước và gió | gameplay-dev (nhánh `held-handles`), game-designer | xong ở bản 12 (nhánh `b12`), chờ QA |
-| QA lượt 7 bản 11, lên web; rồi QA lượt 8 bản 12, lên web | producer, qa-tester | lượt 7 đang chạy |
+| **Người dùng:** cầm vòi sen và máy sấy ở cán, không phải ở chỗ nước và gió | gameplay-dev (nhánh `held-handles`), game-designer | xong ở bản 12 (nhánh `b12`) |
+| Q8-1: ngón chỉ vuốt trên người thú thì nước, gió không tới bàn chân, tai phải. Thanh đứng yên thì chỗ dưới ngón cũng được tính (`BathRun.help`) | producer | xong ở bản 12b (`b12` 39a27fb), QA lượt 8b đang kiểm |
+| QA lượt 7 bản 11, lên web; rồi QA lượt 8 bản 12, lên web | producer, qa-tester | bản 11 đang trên web; bản 12 đạt lượt 8, hoãn để sửa Q8-1 |
 
 ## M10: Bớt lặp, thêm thú, thêm giải đố (người dùng chơi tới level 20 thấy chán, 26-12-2026)
 
@@ -115,21 +116,25 @@ Số liệu: vết mới cuối cùng xuất hiện ở level 18 (`burr`); 12 le
 | Bảy thú mới trong Blender (`art/pets_v3/`) | artist-3d | xong cả bảy, đã commit |
 | Tám kiểu lông, 13 loài bằng model thật, nén model lúc build (cả game 6,4 MB) | gameplay-dev | xong, nhánh `coats` |
 | Dụng cụ, đồ vật, icon đợt 1 (`art/m10/`) | artist-3d | xong, đã commit |
-| Dữ liệu 30 level đợt 1: `docs/M10_LEVELS.md`, script `tests/m10/` | game-designer | xong; giây còn là ước lượng |
-| Bước 1: lắp 30 level, 13 loài, tắm còn 6 level (nhánh `levels`) | gameplay-dev | đang làm |
-| Bước 2: việc nhỏ (nhánh `jobs`): `stuck`, `sand_ear`, `ice`, `quill`, `shed` xong; `rinse`, `cough`, `dull_shell` | gameplay-dev | đang làm |
+| Dữ liệu 30 level đợt 1: `docs/M10_LEVELS.md`, script `tests/m10/` | game-designer | xong; `drain` tính theo giây đo thật, trừ `fleece`, `rinse` trên rùa, `shell`, `bones`, `locket`, `mix` còn ước lượng |
+| Bước 1: lắp 30 level, 13 loài, tắm còn 6 level (nhánh `levels`) | gameplay-dev | xong |
+| Bước 2: việc nhỏ (nhánh `jobs`): `stuck`, `sand_ear`, `ice`, `quill`, `shed` xong; `rinse`, `cough`, `dull_shell` | gameplay-dev | xong |
 | Bước 3: câu đố `vines`, `germ` (nhánh `puzzles`), bản chơi thử `builds/m10-puzzles-demo.html` | gameplay-dev | xong, chờ người dùng chơi |
-| Bước 4: `fleece` với tông đơ; rồi `shell` (nhánh `puzzles`) | gameplay-dev | đang làm |
-| Bước 5: `bones`, `locket`, `mix` | gameplay-dev | chưa bắt đầu |
-| Bước 6: `gash`, `film` (nhánh `wounds`) | gameplay-dev | đang làm |
-| Gộp thứ tự: `b12` vào `main`, rồi `levels`, `jobs`, `puzzles`, `wounds` | producer | chờ từng nhánh |
+| Bước 4: `fleece` với tông đơ; rồi `shell` (nhánh `puzzles`) | gameplay-dev | xong |
+| Bước 5: `bones`, `locket`, `mix` | gameplay-dev | xong |
+| Bước 6: `gash`, `film` (nhánh `wounds`) | gameplay-dev | xong |
+| Gộp tất cả vào nhánh `m10`, chơi trọn 30 level dọc và ngang trên một tệp, giao `builds/m10-demo.html` | gameplay-dev | đã gộp đủ, đang chơi lượt cuối |
+| QA lượt 9 theo `docs/M10_TESTS.md`, rồi gộp `b12` và `m10` vào `main`, lên web | qa-tester, producer | chờ bản cuối |
+| Vườn đủ 30 bé: ba cách ở `docs/M10_DESIGN.md` mục 8 | người dùng chọn | đang hỏi |
+| Máy chậm: nối các nhát vuốt nhanh giữa hai khung hình (nhánh `levels`) | gameplay-dev | đang làm, vào đợt sau |
+| `mix` mức 2 và 3, `germ` mức 3, đảo thứ tự lọ | gameplay-dev | để sau |
 
 Nhớ khi gộp:
 - Level 14: `leaf` id 0 trên `arm_L` bị vành xô che, dời sang `leg_L` [0.35, 0.4, 0.85].
 - Giây đo thật: `ice` 8,5 (đang giảm), `shed` 10,4, `sand_ear` 3,5 mỗi tai, `stuck` 6,1, `quill` 1,7-2,0. Sửa `WORK` trong `tests/m10/rules.mjs`, chạy `tables.mjs --write`.
 - `germ` chỉ cho `tummy`, `fever`; không xếp vết ở chân cùng lượt với `germ`, không xếp vết trên đầu cùng lượt với `fever` có `germ`.
 - QA sửa ca F-04, F-06 (dựa vào việc ngồi chờ) khi có `DRAIN_IDLE_SEC`.
-- Đo trên điện thoại thật: chưa ai làm.
+- Đo trên điện thoại thật: chưa ai làm. Mở game với `?fps=1`, chơi một level có `fleece`, chụp màn hình bảng số.
 
 ## Để sau, chờ người dùng quyết
 - Quảng cáo, shop phụ kiện, mạng chơi (SDK Falcon có sẵn, đang tắt).
