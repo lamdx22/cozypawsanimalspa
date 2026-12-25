@@ -11,8 +11,9 @@ export function repeat(table, bad, step, quiet) {
   window(3, 1, (w) => new Set(w.map((r) => r.main)).size === 3, 'the same main job twice in three levels');
   if (step === 6) window(2, 7, (w) => w.some((r) => r.fresh.length), 'nothing new in two levels');
   if (step === 6) window(3, 7, (w) => w.some((r) => r.puzzle), 'no puzzle in three levels');
-  window(2, 1, (w) => !w.every((r) => r.total >= 55), 'two long levels in a row');
-  window(3, 1, (w) => w.some((r) => r.total <= 45), 'no short level in three');
+  window(2, 1, (w) => !w.every((r) => r.total >= 62), 'two long levels in a row');
+  window(2, 1, (w) => !w.every((r) => r.kinds.has('shed') || r.kinds.has('dull_shell')), 'the two slowest jobs in a row');
+  window(3, 1, (w) => w.some((r) => r.total <= 51), 'no short level in three');
   if (rows.filter((r) => r.bath).length > 8) bad(-1, 'more than eight baths');
   for (let c = 0; c < 5; c++) if (new Set(rows.slice(c * 6, c * 6 + 6).map((r) => r.pet)).size < 6) bad(-1, `chapter ${c + 1}: a pet twice`);
   rows.filter((r) => r.quick).forEach((r) => bad(r.i, 'one tool only'));

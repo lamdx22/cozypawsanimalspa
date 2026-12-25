@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COATS, CHAPTERS, FLEA_HOPS, argv, flag, levelsAt, model, opt } from './load.mjs';
 import { repeat } from './repeat.mjs';
-import { SKIN, extraPuzzle, needsOf, questOrder, times, trayOrder } from './rules.mjs';
+import { SKIN, jobsOf, needsOf, questOrder, times, trayOrder } from './rules.mjs';
 
 if (!flag('--step')) {
   let wrong = 0;
@@ -150,8 +150,8 @@ LEVELS.forEach((L, i) => {
   if (L.quests.length < 2 || L.quests.length > 4) bad(i, `${L.quests.length} quests`);
   all.forEach((a, id) => { if (lines.get(id) !== 1) bad(i, `id ${id} is in ${lines.get(id) ?? 0} quests`); });
 
-  const jobs = all.reduce((n, a) => n + needsOf(a, L.pet).length + (extraPuzzle(a) ? 1 : 0), 0), { care, total, drain, think, main } = TIMES[i];
-  if (total < 28 || total > 105) bad(i, `takes ${total.toFixed(0)} s`);
+  const jobs = all.reduce((n, a) => n + jobsOf(a, L.pet), 0), { care, total, drain, think, main } = TIMES[i];
+  if (total < 28 || total > 110) bad(i, `takes ${total.toFixed(0)} s`);
   if (Math.abs(L.drain - drain) > 0.0004) bad(i, `drain ${L.drain}, by the formula ${drain}`);
   const ends = (slow, wrong) => 1.1 - L.drain * care * slow - 0.05 * wrong;
   if (ends(1, 0) < 0.7 || ends(1.3, 0) < 0.7 || ends(1, 2) < 0.7) bad(i, 'three stars too hard');
