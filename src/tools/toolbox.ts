@@ -37,6 +37,7 @@ const HOLD: Record<ToolId, Grip> = {
   glove: { at: [0, 0, 0.06], face: 'camera', scale: 0.85 },
   polish: { at: [0, 0, 0.05], face: 'skin', scale: 0.8 },
   mist: { at: [0, 0, 0.03], face: 'camera', scale: 0.85 },
+  ribbon: { at: [0, 0, 0.05], face: 'camera', scale: 0.65, turn: Math.PI },
 };
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** Radius of the glass inside the X-ray and the magnifier, before scaling. */

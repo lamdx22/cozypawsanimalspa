@@ -6,7 +6,7 @@ export type StageId =
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
   | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found'
-  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull';
+  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -39,6 +39,8 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   ice: [['frozen', 'dryer']],
   cough: [['wheezy', 'mist']],
   dull_shell: [['dull', 'polish']],
+  film: [['dried', 'tweezers']],
+  gash: [['gaping', 'ribbon'], ['laced', 'ribbon']],
 };
 
 /** The steps of one ailment of a level. `bare`: skin without hair has nothing to dry. */
@@ -51,11 +53,11 @@ export function stepsOf(def: AilmentDef, bare = false): readonly Step[] {
 export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier'];
 
 /** These hurt until they are healed: no smile before that. */
-export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter'];
+export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'gash'];
 
 /** What has a body to be seen: when it waits for the bath, foam and water bring it to light bit by bit as they go. The rest shows
  * nothing on the coat, or hops out of it. */
-export const SEEN: readonly AilmentType[] = ['cut', 'scratch', 'rash', 'bump', 'sting', 'splinter', 'thorn', 'red_eye'];
+export const SEEN: readonly AilmentType[] = ['cut', 'scratch', 'rash', 'bump', 'sting', 'splinter', 'thorn', 'red_eye', 'film', 'gash'];
 
 /** The tools of the bath. While the bath is not done, it alone decides whether one of them is wrong. */
 export const WASH: readonly RubberTool[] = ['sponge', 'scrubber', 'shower', 'dryer'];

@@ -5,11 +5,11 @@ export type PartId = 'head' | 'body' | 'arm_L' | 'arm_R' | 'leg_L' | 'leg_R' | '
 export type ToolId =
   | 'tweezers' | 'sponge' | 'scrubber' | 'shower' | 'dryer' | 'bandage' | 'brush' | 'treat'
   | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier'
-  | 'glove' | 'polish' | 'mist';
+  | 'glove' | 'polish' | 'mist' | 'ribbon';
 export type AilmentType =
   | 'bath' | 'mud' | 'grime' | 'goo' | 'leaf' | 'thorn' | 'burr' | 'scratch' | 'tangle' | 'flea'
   | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter'
-  | 'rinse' | 'stuck' | 'sand_ear' | 'quill' | 'shed' | 'ice' | 'cough' | 'dull_shell';
+  | 'rinse' | 'stuck' | 'sand_ear' | 'quill' | 'shed' | 'ice' | 'cough' | 'dull_shell' | 'film' | 'gash';
 export type StationId = 'spa' | 'clinic';
 /** Tên node trong props.glb. acc_collar gắn vào a_collar, còn lại gắn vào a_hat. */
 export type AccessoryId = 'acc_bow' | 'acc_flower' | 'acc_crown' | 'acc_partyhat' | 'acc_leafhat' | 'acc_collar';

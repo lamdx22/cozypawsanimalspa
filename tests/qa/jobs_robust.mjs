@@ -21,7 +21,7 @@ for (const n of levels) {
   // A tap and a careless wipe across it cost nothing.
   const other = (await g.st()).tools.map((t) => t.id);
   const c0 = (await g.st()).comfort;
-  const use = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish' }[a.type];
+  const use = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish', film: 'tweezers', gash: 'ribbon' }[a.type];
   await g.tool(use);
   a = await g.a(id);
   if (!a.job) throw new Error('job gone');

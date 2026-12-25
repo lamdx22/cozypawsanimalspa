@@ -142,6 +142,12 @@ export const BALANCE = {
   SHED_PX: 150, // mỗi nhát từ trên xuống ít nhất chừng này, không quá chiều cao thân bé trên màn hình
   SHED_BACK_PX: 60, // không nhấc tay: đưa lược ngược lên chừng này thì được nhát kế
   MELT_SEC: 1.2, // ice: gió ấm trên mỗi mặt băng, cộng dồn
+  LACE_HIT_PX: 22, // gash: đầu ruy băng cách lỗ dưới chừng này thì xỏ qua
+  LACE_PULL_PX: 50, // xỏ đủ lỗ rồi thì rút dây chừng này, hai mép khép lại
+  PEEL_WIDE: 0.3, // film: bề ngang miếng khô trên da, đơn vị thế giới; trên màn dọc 360 px là khoảng 70 px
+  PEEL_GRAB_PX: 26, // nắm được khi cách góc vênh dưới chừng này
+  PEEL_OFF_DEG: 60, // kéo lệch quá chừng này thì miếng chỉ căng ra
+  PEEL_TEAR_PX_PER_SEC: 900, // nhanh hơn thế thì rách, phần chưa bóc vẫn còn đó
 
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
   HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này

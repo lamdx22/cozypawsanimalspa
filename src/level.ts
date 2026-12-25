@@ -145,6 +145,7 @@ export class Level {
       cotton: new Cotton(), ointment: new Ointment(), icepack: new IcePack(), xray: new XRayScan(), wrap: new Wrap(), thermometer: this.thermo, syrup: this.syrup,
       stethoscope: new Stethoscope(), eyedrops: new EyeDrops(), magnifier: this.lens,
       glove: new JobTool((c) => { c.pet.hold = 'pet'; }), polish: new JobTool((c) => { c.pet.hold = 'pet'; }), mist: new JobTool((c) => { c.pet.hold = 'watch'; }),
+      ribbon: new JobTool((c) => { c.pet.hold = 'watch'; }),
     };
     const { stage } = world;
     this.care = {

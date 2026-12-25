@@ -14,7 +14,7 @@ const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const TOOL_NOTE: Record<ToolId, number> = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
-  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, glove: 75, polish: 87, mist: 90,
+  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, glove: 75, polish: 87, mist: 90, ribbon: 85,
 };
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
@@ -589,6 +589,35 @@ export class GameAudio {
     if (!this.ready) return;
     this.hiss(1500 + n * 260, 1.4, 0.06, 0.16);
     this.tone(420 + n * 60, 0.05, 0.1, { to: 560 + n * 80 });
+  }
+
+  /** A dry layer lets go bit by bit: a small crackle, higher the less is left. */
+  peel(k: number): void {
+    if (!this.ready) return;
+    this.hiss(2100 + k * 1500 + rand(-200, 200), 1.6, 0.045, 0.2);
+    if (rand(0, 1) < 0.5) this.hiss(5200, 3, 0.02, 0.12, { at: 0.03 });
+  }
+
+  /** The ribbon slips through the n-th hole: one step up the scale each time. */
+  lace(n: number): void {
+    if (!this.ready) return;
+    this.hiss(2300 + n * 220, 1.8, 0.07, 0.2, { to: 3600 + n * 260 });
+    this.bell(PENTA[Math.min(n, PENTA.length - 1)] + 7, 0.55, 0.2, 0.03);
+  }
+
+  /** Both loops of a bow, drawn tight. */
+  bow(): void {
+    if (!this.ready) return;
+    this.hiss(1900, 1.2, 0.09, 0.26, { to: 4200 });
+    this.hiss(2300, 1.2, 0.1, 0.28, { to: 5200, at: 0.12 });
+    [79, 84, 88, 91].forEach((m, i) => this.bell(m, 0.8, 0.17, 0.16 + i * 0.06));
+  }
+
+  /** It comes off, or tears across. */
+  rip(): void {
+    if (!this.ready) return;
+    this.hiss(1700, 0.9, 0.17, 0.32, { to: 5600 });
+    this.hiss(4800, 2, 0.05, 0.14, { at: 0.05 });
   }
 
   /** Something soft lands and springs. */

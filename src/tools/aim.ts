@@ -18,6 +18,7 @@ const HELD: Partial<Record<ToolId, { end: number; hold?: number; lean?: number }
   ointment: { end: 0.03 },
   eyedrops: { end: 0.1 },
   treat: { end: 0.09 },
+  ribbon: { end: 0.05, hold: 0.25, lean: 1.15 }, // well to the side: the next hole is mostly right below the end of the ribbon
 };
 /** About where the pet sits: the distance must not change with what is under the tool. */
 const PET = new Vector3(0, 0.5, 0.5);

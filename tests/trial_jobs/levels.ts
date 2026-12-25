@@ -4,7 +4,7 @@ import type { AilmentDef, LevelDef, PetId, QuestDef, StationId, ToolId } from '.
 
 type Made = [ailments: AilmentDef[], quests: QuestDef[]];
 
-function level(pet: PetId, coat: string, name: string, station: StationId, tray: ToolId[], [ailments, quests]: Made): (i: number) => LevelDef {
+export function level(pet: PetId, coat: string, name: string, station: StationId, tray: ToolId[], [ailments, quests]: Made): (i: number) => LevelDef {
   return (i) => ({
     pet, name, coat, accessory: (['acc_bow', 'acc_collar', 'acc_flower', 'acc_leafhat', 'acc_crown', 'acc_partyhat'] as const)[i % 6], drain: 0.004,
     story: { chapter: 0, call: `${name} needs you!`, hello: `Poor ${name}! Can you help?`, ending: `Hooray! ${name} feels fine again.` },
@@ -12,7 +12,7 @@ function level(pet: PetId, coat: string, name: string, station: StationId, tray:
   });
 }
 
-const one = (text: string, ...ailments: AilmentDef[]): Made => [ailments, [{ text, icon: ailments[0].type, ids: ailments.map((_, i) => i) }]];
+export const one = (text: string, ...ailments: AilmentDef[]): Made => [ailments, [{ text, icon: ailments[0].type, ids: ailments.map((_, i) => i) }]];
 
 const bucket: AilmentDef = { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] };
 

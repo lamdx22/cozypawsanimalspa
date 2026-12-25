@@ -20,11 +20,11 @@ import { settle } from './seat';
 const LIFT: Record<AilmentType, number> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
-  rinse: 0.03, stuck: 0, sand_ear: 0.03, quill: 0.1, shed: 0, ice: 0, cough: 0, dull_shell: 0,
+  rinse: 0.03, stuck: 0, sand_ear: 0.03, quill: 0.1, shed: 0, ice: 0, cough: 0, dull_shell: 0, film: 0.01, gash: 0.02,
 };
 
 /** Wounds that lie flat on the skin need room, as half widths: they move to where the player sees them whole. */
-const ROOM: Partial<Record<AilmentType, number>> = { cut: 0.1, scratch: 0.09, rash: 0.11, bump: 0.1, sting: 0.09, tangle: 0.1 };
+const ROOM: Partial<Record<AilmentType, number>> = { cut: 0.1, scratch: 0.09, rash: 0.11, bump: 0.1, sting: 0.09, tangle: 0.1, film: 0.13, gash: 0.14 };
 
 /** A place a tool must reach inside one ailment: a dot of cream, a light on the X-ray. */
 export interface Mark extends SkinSpot { done: boolean; t: number }

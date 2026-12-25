@@ -136,6 +136,19 @@ class Painter {
     });
   }
 
+  /** A tear with toothed edges that would fit together again, like the seam of a plush toy; a smooth one looks like a mouth.
+   * `rx` half its length, `tooth` how far its line jumps up and down, `gap` half of how far it stands open. */
+  tear(rx: number, tooth: number, teeth: number, gap: number, sore: number): void {
+    const jump = Array.from({ length: teeth + 1 }, (_, i) => (i % 2 ? 1 : -1) * tooth * (0.7 + 0.6 * this.rnd())), edge = wave(this.rnd, 12);
+    this.each(0, 0, rx + sore, (px, pz, o) => {
+      const s = Math.max(-1, Math.min(1, px / rx)), at = (s * 0.5 + 0.5) * (teeth - 0.001), i = Math.floor(at), line = jump[i] + (jump[i + 1] - jump[i]) * (at - i);
+      const out = Math.max(0, Math.abs(px) - rx), full = Math.sqrt(1 - s * s), soft = Math.hypot(out, pz - line * 0.45) / (sore * (0.55 + 0.45 * full) * (0.85 + 0.3 * edge(s * 0.5 + 0.5)));
+      this.raise(o, SORE, smooth(1.25, 0.45, soft));
+      this.raise(o, BARE, smooth(1.1, 0.6, soft));
+      if (!out) this.raise(o, RED, 0.8 * smooth(1.15, 0.8, Math.abs(pz - line) / (gap * full + 0.001)));
+    });
+  }
+
   /** No stroke and no other grain within `r` of this place. */
   clear(x: number, z: number, r: number): boolean {
     let free = true;
@@ -228,6 +241,13 @@ export function claws(seed: number, fit: number): Uint8Array {
     const x = k * 0.012 + (rnd() - 0.5) * 0.008, z = k * 0.036;
     p.stroke({ path: arc(x - long / 2, z, x + long / 2, z + 0.004 * k, 0.017), wide: k ? 0.0078 : 0.0088, red: 1, torn: 0.1 }, 0.019, 0.026);
   }
+  return p.out;
+}
+
+/** A long rip across the coat, before the ribbon draws it together. To the shader it is a graze. */
+export function rip(seed: number, fit: number): Uint8Array {
+  const p = new Painter(dice(seed + 91), fit);
+  p.tear(0.142, 0.017, 7, 0.0135, 0.036);
   return p.out;
 }
 
@@ -414,6 +434,12 @@ export class Wound {
     u.uWoundN.value[no].w = on;
     u.uWoundX.value[no].w = this.unit / size;
     u.uWoundIs.value[no].y = clean;
+  }
+
+  /** Draws it together until it is so many times narrower. The map is laid out along the normal's own length. */
+  close(tight: number): void {
+    const { normal: n } = this, u = this.u.uWoundN.value[this.no];
+    u.set(n.x * tight, n.y * tight, n.z * tight, u.w);
   }
 
   /** Takes off what `done` 0..1 of the cotton's work is worth: the smears first, then one grain after the other, the small
