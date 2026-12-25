@@ -44,6 +44,10 @@ const HOLD = {
   stethoscope: { at: [0, 0, 0.045], face: 'skin', scale: 0.82 },
   eyedrops: { at: [0, 0.1, 0.12], face: 'camera', scale: 0.8 },
   magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
+  glove: { at: [0, 0, 0.06], face: 'camera', scale: 0.85 },
+  polish: { at: [0, 0, 0.05], face: 'skin', scale: 0.8 },
+  mist: { at: [0, 0, 0.03], face: 'camera', scale: 0.85 },
+  ribbon: { at: [0, 0, 0.05], face: 'camera', scale: 0.65, turn: Math.PI },
 } as Record<ToolId, Grip>;
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** World z where a tool that works from afar is held: every pet in the tub ends at 0.51, so it never runs into one. */

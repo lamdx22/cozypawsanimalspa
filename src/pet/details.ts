@@ -20,6 +20,7 @@ uniform vec3 uIris, uLid, uLid2, uBrow;
 uniform vec3 uBase, uSecond, uAccent;
 uniform vec2 uSoreEye;  // left, right
 uniform vec4 uLidCoat;  // dust and water in the hair around the left eye, around the right one
+uniform vec4 uLidDust;  // what the dust is, and how much of it a lid takes on
 uniform vec2 uEyeL;     // bone of the left eye; the middle between both
 varying vec3 vN, vV, vC;
 varying vec2 vKind;
@@ -39,7 +40,7 @@ void main() {
   if ((aKind.y > 1.5 && aKind.y < 2.5) || (aKind.y > 4.5 && aKind.y < 5.5) || aKind.y > 7.5) {
     // A lid has no hair, but it goes with the coat around it: the same dust and the same dark water as in fur.ts.
     vec2 c = position.x > uEyeL.y ? uLidCoat.xy : uLidCoat.zw;
-    vC = mix(vC, vec3(0.215, 0.135, 0.075), c.x * 0.42);
+    vC = mix(vC, uLidDust.rgb, c.x * uLidDust.a);
     vC = mix(vC, vC * mix(vC, vec3(1.0), 0.36) * vec3(0.66, 0.72, 0.82) * 0.86, c.y);
   }
   vKind = aKind;
@@ -79,6 +80,7 @@ export interface DetailUniforms {
   uAccent: { value: Color };
   uSoreEye: { value: Vector2 };
   uLidCoat: { value: Vector4 };
+  uLidDust: { value: Vector4 };
   uEyeL: { value: Vector2 };
 }
 
@@ -96,6 +98,7 @@ export function makeDetailMaterial(): ShaderMaterial & { uniforms: DetailUniform
       uAccent: { value: new Color('#ffffff') },
       uSoreEye: { value: new Vector2() },
       uLidCoat: { value: new Vector4(0, 0, 0, 0) },
+      uLidDust: { value: new Vector4(0.215, 0.135, 0.075, 0.42) },
       uEyeL: { value: new Vector2(EYE_L, 0) },
     },
     vertexShader: vertex,

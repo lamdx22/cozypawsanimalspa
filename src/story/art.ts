@@ -28,7 +28,7 @@ export function sceneSrc(chapter: number): string {
 
 /** The icons that take on the colour of what is really in the fur: their middle tone, and the least light they keep (candy
  * is clear and never looks as dark as its tint). */
-const TONE: Partial<Record<string, { tone: string; least: number }>> = { leaf: { tone: '#67B748', least: 0 }, goo: { tone: '#FE4FA3', least: 0.74 } };
+const TONE: Partial<Record<string, { tone: string; least: number }>> = { leaf: { tone: '#67B748', least: 0 }, goo: { tone: '#FE4FA3', least: 0.74 }, film: { tone: '#25b8d9', least: 0 } };
 
 /** Turns the leaf or the candy of a quest icon into the colour the level gives it; none for all other icons. */
 export function iconFilter(icon: string, color: string | undefined): string {

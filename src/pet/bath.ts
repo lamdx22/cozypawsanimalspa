@@ -56,6 +56,11 @@ const REACH: Record<BathStage, { radius: number; sec: number }> = {
  * the first of the others on and dry under the second. In step with what pet/fur.ts draws. */
 const FOAM = { thick: 0.5, gone: 0.15 }, WATER = { soaked: 0.9, gone: 0.3 };
 
+/** The front of the tub hides a rest-pose point from the camera. */
+export function behindTub(p: Vector3): boolean {
+  return p.z < RIM.z && p.y + ((EYE.y - p.y) * (RIM.z - p.z)) / (EYE.z - p.z) < RIM.y;
+}
+
 /** The attribute the fur shader reads. Every pet has its own, all zero while it is clean and dry. */
 export function bathAttribute(fur: BufferGeometry): BufferAttribute {
   return new BufferAttribute(new Uint8Array(fur.getAttribute('position').count * 4), 4, true).setUsage(DynamicDrawUsage) as BufferAttribute;
@@ -403,8 +408,7 @@ function coverPoints(fur: BufferGeometry): Int32Array {
   for (let i = 0; i < n; i++) {
     if (!hair(i) || !sight.seen[i] || sight.facing[i] < B.BATH_FACING || pos.getY(i) < SHORE) continue;
     p.fromBufferAttribute(pos, i);
-    const over = p.y + ((EYE.y - p.y) * (RIM.z - p.z)) / (EYE.z - p.z);
-    if (p.z < RIM.z && over < RIM.y) continue;
+    if (behindTub(p)) continue;
     seen.push(i);
   }
   // Farthest-point picks give an even cover whatever the mesh density.

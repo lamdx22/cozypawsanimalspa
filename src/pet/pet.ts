@@ -10,18 +10,19 @@ import type { Species } from '../data/species';
 import { BALANCE as B } from '../data/balance';
 import { clamp, damp, lerp, rand, Spring } from '../core/tween';
 import { BathField, bathAttribute } from './bath';
+import { Stain } from './stain';
 import { makeDetailMaterial, type DetailUniforms } from './details';
 import { shellsFor } from './hide';
 import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
 import { BONES, LIDS, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
 import { Nap } from './nap';
-import { Spines } from './spines';
+import { Spines, spineNear } from './spines';
 import { Trim } from './trim';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
 
 /** What is being done to it right now. The first four react to the part under the finger. */
-export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince';
-export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle';
+export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince' | 'pour';
+export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle' | 'stamp';
 export type Stage = 'normal' | 'treat' | 'glad' | 'win' | 'lose';
 
 export interface SkinHit {
@@ -52,7 +53,7 @@ const SORE = { up: 0.35, in: 0.08 };
 /** One bow and the sitting up after it. */
 const BOW_SEC = 2.5;
 const ACT_SEC: Record<Act, number> = {
-  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8,
+  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8, stamp: 1,
 };
 
 /** From the middle of the head to where the left ear would be. Straight ahead of an ear is the middle of the face. */
@@ -74,6 +75,8 @@ const BRAVE = [
   { lid: 16, brow: -10, raise: 0, mouth: 'sad', pitch: 3, ears: 0.35, wag: 0.08, wagHz: 1.2, sway: 0.3, down: 0.15, breath: 0.9 },
   { lid: 8, brow: -7, raise: 0.004, mouth: 'sad', pitch: 0, ears: 0.15, wag: 0.16, wagHz: 1.6, sway: 0.5, down: 0.05, breath: 1 },
 ] as const;
+
+const FACE = BONES.filter((name) => /^(eye|lid|brow|nose|mouth)/.test(name));
 
 const V = new Vector3();
 const V2 = new Vector3();
@@ -107,6 +110,20 @@ export class Pet {
   air = 0;
   /** 0..1 how wide the mouth opens for a spoon. */
   gape = 0;
+  /** Something sits over its head: there is no face to see, and it feels its way about. */
+  blind = false;
+  /** The front legs may feel about in the dark: not one that is being cared for. */
+  readonly feels = { left: true, right: true };
+  /** 0..1 it is cold and shivers all the time. */
+  cold = 0;
+  /** 0..1 its spines stand on end; sinks by itself. */
+  bristle = 0;
+  /** These two paws are held fast. */
+  fixed: 'arm' | 'leg' | null = null;
+  /** An ear in somebody's hand: `on` 0..1, turned round z by `turn` and forward by `lean`, radians. */
+  readonly lugs = { ear_L: { on: 0, turn: 0, lean: 0 }, ear_R: { on: 0, turn: 0, lean: 0 } };
+  /** Things in front of the coat a finger or a stream of water meets first: a bucket, a block of ice. */
+  readonly solids: Mesh[] = [];
   /** Sore eyes keep shutting, in a steady beat so a drop can be timed. */
   soreEyes = false;
   /** Seconds the eyes stay shut after a drop went in. */
@@ -178,6 +195,8 @@ export class Pet {
   private field: BathField | null = null;
   private readonly wounds: WoundSheet;
   /** Hair over the left and the right eye. */
+  /** There is dust or water on the coat, or will be. */
+  private lidsGo = false;
   private lidHair: [number[], number[]] | null = null;
   private readonly shown = new Set<BoneId>();
 
@@ -280,7 +299,19 @@ export class Pet {
   /** Dirt, soap and water on the coat; made on first use, most pets never need it. */
   get bath(): BathField {
     if (!this.field) this.use('DIRT');
+    this.lidsGo = true;
     return (this.field ??= new BathField(this.model.fur, this.bathAttr, this.nap, this.rest[BONES.indexOf('eye_L')].elements[13]));
+  }
+
+  /** One part is dirty, the rest is not. A pet has no more than one of these, and none that also gets a bath: they share the
+   * same dust and the same water. */
+  stain(part: BoneId, from: Vector3, color: string): Stain {
+    this.use('DIRT');
+    const c = new Color(color);
+    this.furU.uStain.value.set(c.r, c.g, c.b, 1);
+    this.faceU.uLidDust.value.set(c.r, c.g, c.b, 0.8);
+    this.lidsGo = true;
+    return new Stain(this.model.fur, this.bathAttr, part, from);
   }
 
   /** How much of the hair has been cut, corner by corner; made on first use. */
@@ -336,6 +367,7 @@ export class Pet {
       const list = this.skel.skin[name];
       if (list) for (const m of list) m.raycast(ray, this.hits);
     }
+    if (!part) for (const m of this.solids) if (m.visible) m.raycast(ray, this.hits);
     let best: Intersection | null = null;
     for (const h of this.hits) if (!best || h.distance < best.distance) best = h;
     if (!best) return null;
@@ -403,6 +435,11 @@ export class Pet {
     return { point, normal, missed: true };
   }
 
+  /** The spine nearest to a rest-pose place, or null on a pet that has none there. */
+  spine(bone: BoneId, at: Vector3): { root: Vector3; tip: Vector3 } | null {
+    return this.model.spines && spineNear(this.model.spines, BONES.indexOf(bone), at);
+  }
+
   /** Rest-pose point to where it is now, in the world. */
   toWorld(bone: BoneId, rest: Vector3, out = new Vector3()): Vector3 {
     const i = BONES.indexOf(bone);
@@ -460,6 +497,13 @@ export class Pet {
   bounds(bone: BoneId): Box3 {
     const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
     for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b) out.expandByPoint(V.fromBufferAttribute(pos, i));
+    return out;
+  }
+
+  /** The same of what lies lower than `y`: empty when it does not reach down that far. */
+  lowest(bone: BoneId, y: number): Box3 {
+    const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
+    for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b && pos.getY(i) < y) out.expandByPoint(V.fromBufferAttribute(pos, i));
     return out;
   }
 
@@ -551,6 +595,11 @@ export class Pet {
     this.sp.squash.v -= 3.4;
     this.sp.earFL.v += 5;
     this.sp.earFR.v += 5;
+  }
+
+  /** A free ear twitches: 1 the left one, -1 the right one. */
+  flick(side: number): void {
+    (side > 0 ? this.sp.earL : this.sp.earR).v += 9;
   }
 
   /** Sore or not, the eyes are open right now. */
@@ -743,6 +792,16 @@ export class Pet {
         leanX += clamp(-this.pullY, -1, 1) * -0.05;
         mouth = 'sad';
         break;
+      case 'pour': // tips its head like after a swim, one eye shut, and looks where it all goes
+        wink = side >= 0 ? 1 : -1;
+        roll += -side * 0.17 + Math.sin(t * 11) * 0.01;
+        leanZ += -side * 0.03;
+        pitch += 0.04;
+        lookX = side * 0.4;
+        brow = 6;
+        raise = 0.008;
+        mouth = this.mood >= 1 ? 'open' : 'smile';
+        break;
     }
 
     const f = this.feel;
@@ -885,6 +944,17 @@ export class Pet {
           brow = p < 0.3 ? 16 : 5;
           roll += p < 0.3 ? 0.08 : 0;
           break;
+        case 'stamp': { // one front paw after the other, and the feet along
+          const beat = Math.sin(this.actT * 19), up = fade * 0.9 + 0.1;
+          armL = Math.max(0, beat) * 0.55 * up;
+          armR = Math.max(0, -beat) * 0.55 * up;
+          kickL = Math.max(0, beat) * 0.22 * up;
+          kickR = Math.max(0, -beat) * 0.22 * up;
+          jiggle = fade;
+          mouth = 'open';
+          smileEyes = p > 0.3;
+          break;
+        }
         case 'wriggle':
           sp.leanZ.x += Math.sin(this.actT * 16) * 0.008 * fade;
           roll += Math.sin(this.actT * 13) * 0.05 * fade;
@@ -903,6 +973,18 @@ export class Pet {
         this.happyL = this.happyR = Math.max(this.happyL, 0.9);
       }
       if (p >= 1) this.act = null;
+    }
+
+    if (this.blind) {
+      // The head turns this way and that, and one paw after the other reaches out into the dark.
+      const reach = Math.sin(t * 1.6), far = this.nature.cheer.paws === 'both' ? 0.9 : 0.5, free = this.hold === 'none' ? 1 : 0.25;
+      yaw = Math.sin(t * 0.8) * 0.3 * free;
+      roll += Math.sin(t * 1.1 + 1) * 0.06 * free;
+      pitch = (0.05 + Math.sin(t * 1.4) * 0.05) * free;
+      leanX = 0.03 * Math.abs(reach) * free;
+      if (this.feels.left) armL = Math.max(armL, reach * far * free);
+      if (this.feels.right) armR = Math.max(armR, -reach * far * free);
+      ears = 0.35;
     }
 
     if (this.stage === 'treat') {
@@ -1021,12 +1103,12 @@ export class Pet {
     sp.leanZ.to(leanZ * (this.hold === 'pull' ? 1 : lerp(0.4, 1, calm)), dt);
     sp.squash.to(0, dt);
     sp.hop.to(0, dt);
-    const most = this.nature.paw ?? 9;
+    const most = this.fixed === 'arm' ? 0 : this.nature.paw ?? 9;
     sp.armL.to(Math.min(armL, most), dt);
     sp.armR.to(Math.min(armR, most), dt);
 
     const breathe = Math.sin(t * 2.1 * mix.breath) * 0.5 + 0.5;
-    const tremble = this.mood === 0 && this.stage === 'normal' ? Math.sin(t * 46) * 0.0025 : 0;
+    const tremble = Math.sin(t * 46) * (this.stage !== 'normal' ? 0 : Math.max(this.mood === 0 ? 0.0025 : 0, this.cold * 0.0042));
     const root = this.skel.root;
     root.position.set(tremble + Math.sin(t * 25) * 0.0035 * jiggle, this.air + jump + Math.max(-0.01, sp.hop.x), 0);
     const sq = clamp(sp.squash.x, -0.2, 0.2) + sp.hop.v * 0.02 + stretch + Math.sin(t * 21) * 0.008 * jiggle;
@@ -1048,12 +1130,12 @@ export class Pet {
     const fr = sp.earFR.to(clamp(-dYaw * 0.06, -0.5, 0.5) - (sp.hop.v + rise) * 0.25, dt);
     if (this.earSad) {
       const [ex, ey, ez] = this.earSad, down = Math.max(0, ears);
-      this.pose(b.ear_L, fl + down * ex, down * ey, ears * ez + el + (this.twitchSide > 0 ? twitch : 0));
-      this.pose(b.ear_R, fr + down * ex, down * -ey, -ears * ez + er - (this.twitchSide < 0 ? twitch : 0));
+      this.poseEar('ear_L', fl + down * ex, down * ey, ears * ez + el + (this.twitchSide > 0 ? twitch : 0));
+      this.poseEar('ear_R', fr + down * ex, down * -ey, -ears * ez + er - (this.twitchSide < 0 ? twitch : 0));
     } else {
       const out = -ears * 0.12 + 0.02;
-      this.pose(b.ear_L, fl * 0.7, 0, out + el + (this.twitchSide > 0 ? Math.abs(twitch) : 0) + Math.max(0, sp.hop.v) * 0.2);
-      this.pose(b.ear_R, fr * 0.7, 0, -out + er - (this.twitchSide < 0 ? Math.abs(twitch) : 0) - Math.max(0, sp.hop.v) * 0.2);
+      this.poseEar('ear_L', fl * 0.7, 0, out + el + (this.twitchSide > 0 ? Math.abs(twitch) : 0) + Math.max(0, sp.hop.v) * 0.2);
+      this.poseEar('ear_R', fr * 0.7, 0, -out + er - (this.twitchSide < 0 ? Math.abs(twitch) : 0) - Math.max(0, sp.hop.v) * 0.2);
     }
 
     this.wagPhase += dt * wagHz * Math.PI * 2;
@@ -1069,7 +1151,8 @@ export class Pet {
     const out = this.nature.wings ? 1.3 : 0.75, up = this.nature.wings ? 0.2 : 1.15;
     this.pose(b.arm_L, lerp(-sp.armL.x * up, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * out + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
     this.pose(b.arm_R, lerp(-sp.armR.x * up, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * out - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
-    const kick = 0.02 + mix.sway * 0.035;
+    const kick = this.fixed === 'leg' ? 0 : 0.02 + mix.sway * 0.035;
+    if (this.fixed === 'leg') kickL = kickR = 0;
     const beat = Math.sin(t * 1.7), ll = hurt('leg_L'), lr = hurt('leg_R');
     this.pose(b.leg_L, lerp(Math.max(0, beat) * -kick - kickL, -SORE.up, ll), 0, Math.sin(t * 1.1) * 0.015 * (1 - ll));
     this.pose(b.leg_R, lerp(Math.max(0, -beat) * -kick - kickR, -SORE.up, lr), 0, Math.sin(t * 1.3) * 0.015 * (1 - lr));
@@ -1091,8 +1174,9 @@ export class Pet {
     this.eye('R', this.happyR, lid(this.lidR), lerp(il.x * far, 1.1, this.cross), lerp(il.y * far, 1.3, this.cross));
     this.browL += (brow - this.browL) * kf;
     this.browY += (raise - this.browY) * kf;
-    this.pose(b.brow_L, 0, 0, this.browL * DEG, 0, this.browY, 0);
-    this.pose(b.brow_R, 0, 0, -this.browL * DEG, 0, this.browY, 0);
+    const slope = (this.browL + (this.nature.sad?.level ?? 0)) * DEG;
+    this.pose(b.brow_L, 0, 0, slope, 0, this.browY, 0);
+    this.pose(b.brow_R, 0, 0, -slope, 0, this.browY, 0);
     if (mouth !== this.mouthNow) {
       this.mouthNow = mouth;
       this.mouthPop = 0.55;
@@ -1108,9 +1192,10 @@ export class Pet {
     this.show('nose', true);
     this.show('brow_L', true);
     this.show('brow_R', true);
+    if (this.blind) for (const name of FACE) this.show(name, false);
 
     this.group.updateMatrixWorld(true);
-    if (this.field) this.wetLids();
+    if (this.lidsGo) this.wetLids();
     const fu = this.furU.uBones.value, du = this.faceU.uBones.value;
     for (let i = 0; i < BONES.length; i++) {
       const name = BONES[i];
@@ -1119,7 +1204,12 @@ export class Pet {
       if (i < FUR_BONES) fu[i].copy(du[i]);
     }
     turnWounds(this.furU, fu, this.wounds.count);
-    this.spines?.update();
+    if (this.spines) {
+      const up = this.spines.bristle;
+      up.value += (this.bristle - up.value) * damp(14, dt);
+      this.bristle = Math.max(0, this.bristle - dt * 3);
+      this.spines.update();
+    }
     this.furU.uTime.value = t % 1000;
   }
 
@@ -1224,6 +1314,11 @@ export class Pet {
     Q.copy(h.q);
     o.quaternion.premultiply(Q);
     o.position.set(h.p.x + x, h.p.y + y, h.p.z + z);
+  }
+
+  private poseEar(name: 'ear_L' | 'ear_R', rx: number, ry: number, rz: number): void {
+    const { on, turn, lean } = this.lugs[name];
+    this.pose(this.skel.bones[name], lerp(rx, lean, on), ry * (1 - on), lerp(rz, turn, on));
   }
 
   /** Look at something for a moment, then back at the player. `deep`: with the whole head, 0..1. */

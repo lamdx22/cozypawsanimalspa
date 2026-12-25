@@ -58,11 +58,16 @@ export class Nap {
 
   /** Something lies on these rest-pose points of one part and flattens the hair; returns the setter, 0..1. */
   press(bone: BoneId, points: Float32Array): (amount: number) => void {
+    return this.pressAt(bone, (p) => 1 - smooth(FLAT, STANDS, nearest(points, p.x, p.y, p.z)));
+  }
+
+  /** The same by a rule: how flat the hair at a rest-pose point of that part lies, 0..1. */
+  pressAt(bone: BoneId, share: (at: Vector3) => number): (amount: number) => void {
     const pos = this.fur.getAttribute('position'), tag = this.fur.getAttribute('aBone'), b = BONES.indexOf(bone);
     const at: number[] = [], weight: number[] = [];
     for (let i = 0; i < pos.count; i++) {
       if (tag.getX(i) !== b) continue;
-      const w = 1 - smooth(FLAT, STANDS, nearest(points, pos.getX(i), pos.getY(i), pos.getZ(i)));
+      const w = share(P.fromBufferAttribute(pos, i));
       if (w <= 0) continue;
       at.push(i);
       weight.push(w);

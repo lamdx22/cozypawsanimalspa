@@ -175,14 +175,15 @@ export class Hug {
     return geo;
   }
 
-  /** The same into a geometry `bend` made before; `width` shrinks it along the skin. */
-  lay(source: BufferGeometry, into: BufferGeometry, size: number, flat: number, lift = 0, stiff = 0, width = 1): void {
+  /** The same into a geometry `bend` made before; `width` shrinks it along the skin, `only` names the corners that have moved. */
+  lay(source: BufferGeometry, into: BufferGeometry, size: number, flat: number, lift = 0, stiff = 0, width = 1, only?: readonly number[]): void {
     const from = source.getAttribute('position'), turned = source.getAttribute('normal');
     const pos = into.getAttribute('position') as BufferAttribute, nor = into.getAttribute('normal') as BufferAttribute;
     const wide = size * this.fit * width, high = size * this.fit * flat;
     this.at(0, 0);
     MID.copy(N);
-    for (let v = 0; v < from.count; v++) {
+    for (let i = 0, n = only ? only.length : from.count; i < n; i++) {
+      const v = only ? only[i] : i;
       this.at(from.getX(v) * wide, from.getZ(v) * wide);
       const h = from.getY(v) * high;
       Z.crossVectors(X, N);

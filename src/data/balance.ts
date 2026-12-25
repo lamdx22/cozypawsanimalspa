@@ -130,6 +130,34 @@ export const BALANCE = {
   LENS_RADIUS: 0.1,
   LENS_SEC: 0.7,
 
+  // Việc chăm sóc nhỏ (M10_DESIGN mục 1), mã ở src/play/jobs. Mọi *_PX nhân k
+  WIGGLE_COUNT: 6, // stuck: đổi bên chừng này lần thì xô lỏng
+  WIGGLE_PX: 36, // mỗi lần sang bên ít nhất chừng này
+  BUCKET_SLIP_PX: 50, // xô còn chặt mà nhấc quá chừng này thì tuột tay, rơi lại
+  BUCKET_LIFT_PX: 80,
+  EAR_TILT_DEG: 70, // sand_ear: nghiêng tai khỏi đầu chừng này thì cát chảy hết cỡ
+  EAR_SOFT_DEG: 45, // từ đây cát đã rỉ, chảy chậm
+  EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
+  STAIN_RADIUS: 0.16, // rinse: vòi và máy sấy rửa rộng chừng này trên bộ phận đang bẩn, đơn vị 3D
+  STAIN_RINSE_SEC: 0.7, // để một điểm ngay dưới vòi sạch hẳn
+  STAIN_DRY_SEC: 0.5,
+  STAIN_ENOUGH: 0.9, // sạch (hoặc khô) chừng này phần thấy được thì phần còn lại tự xong
+  STAIN_ENOUGH_LEAST: 0.72, // làm quá STAIN_SURE_SEC giây thì chừng này là đủ: không ai bị kẹt
+  STAIN_SURE_SEC: 7,
+  QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
+  QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
+  QUILL_SHOW_AFTER: 2, // sau chừng này lần kéo lệch thì món đồ tự rướn dọc theo gai, chấm sáng chạy nhanh
+  SHED_STROKES: 5, // shed: số nhát chải
+  SHED_PX: 150, // mỗi hàng lông cần chừng này px chải xuống, nhát ngắn thì cộng dồn; không quá chiều cao thân bé trên màn hình
+  SHED_BACK_PX: 60, // không nhấc tay: đưa lược ngược lên chừng này thì được nhát kế
+  MELT_SEC: 1.0, // ice: gió ấm trên mỗi mặt băng, cộng dồn
+  LACE_HIT_PX: 22, // gash: đầu ruy băng cách lỗ dưới chừng này thì xỏ qua
+  LACE_PULL_PX: 50, // xỏ đủ lỗ rồi thì rút dây chừng này, hai mép khép lại
+  PEEL_WIDE: 0.3, // film: bề ngang miếng khô trên da, đơn vị thế giới; trên màn dọc 360 px là khoảng 70 px
+  PEEL_GRAB_PX: 26, // nắm được khi cách góc vênh dưới chừng này
+  PEEL_OFF_DEG: 60, // kéo lệch quá chừng này thì miếng chỉ căng ra
+  PEEL_TEAR_PX_PER_SEC: 900, // nhanh hơn thế thì rách, phần chưa bóc vẫn còn đó
+
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
   HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ; vòi sen, máy sấy: cách mép phải chừng này thì chỗ nước, gió đã tới tận mép

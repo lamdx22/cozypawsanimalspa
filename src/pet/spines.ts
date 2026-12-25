@@ -29,6 +29,39 @@ export function spinesOf(shape: BufferGeometry, fur: BufferGeometry): SpineModel
   return { shape, beside };
 }
 
+/** The spine whose point comes closest to a place, on one bone: both ends in the rest pose. */
+export function spineNear({ shape }: SpineModel, bone: number, at: Vector3): { root: Vector3; tip: Vector3 } | null {
+  const pos = shape.getAttribute('position'), mask = shape.getAttribute('aMask'), tag = shape.getAttribute('aBone'), index = shape.index!, p = new Vector3();
+  let tip = -1, best = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    if (tag.getX(i) !== bone || mask.getW(i) < 0.95) continue;
+    const d = p.fromBufferAttribute(pos, i).distanceToSquared(at);
+    if (d < best) {
+      best = d;
+      tip = i;
+    }
+  }
+  if (tip < 0) return null;
+  // All corners that hang together with that point are its cone; those at the bottom are its root.
+  const mine = new Set([tip]);
+  for (let grown = true; grown;) {
+    grown = false;
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2), n = (mine.has(a) ? 1 : 0) + (mine.has(b) ? 1 : 0) + (mine.has(c) ? 1 : 0);
+      if (n === 0 || n === 3) continue;
+      mine.add(a).add(b).add(c);
+      grown = true;
+    }
+  }
+  const root = new Vector3();
+  let n = 0;
+  for (const i of mine) if (mask.getW(i) < 0.05) {
+    root.add(p.fromBufferAttribute(pos, i));
+    n++;
+  }
+  return n ? { root: root.divideScalar(n), tip: new Vector3().fromBufferAttribute(pos, tip) } : null;
+}
+
 const vertex = /* glsl */ `
 #define SPOTS ${MAX_SPOTS}
 attribute float aBone;
@@ -38,6 +71,7 @@ uniform mat4 uBones[${FUR_BONES}];
 uniform vec4 uSpot[SPOTS], uSpotAmt[SPOTS], uSpotCol[SPOTS];
 uniform int uSpotCount;
 uniform vec3 uSecond;
+uniform float uBristle, uTime;
 uniform vec4 uHat;             // rest place of a closed hat, its radius, 0 without one
 uniform vec3 uHatIs;           // how high it is inside: in the middle, at the rim; how far it has come down
 varying vec3 vRest, vN, vToEye, vCoat, vMudCol;
@@ -60,6 +94,8 @@ void main() {
   float foam = smoothstep(0.2, 0.75, aBath.y);
   // Foam sticks to them in a thick sleeve and leaves the points free.
   p += normal * (foam * 0.011 * smoothstep(1.0, 0.55, aMask.a) + smoothstep(-0.1, 0.2, mud) * 0.007);
+  // On end: every point stands out further from the middle of the animal, and trembles.
+  p += normalize(p - vec3(0.0, 0.52, 0.0)) * (uBristle * aMask.a * (0.055 + 0.012 * sin(uTime * 55.0 + p.x * 40.0 + p.y * 31.0)));
   // Under a hat they are pressed flat, or they would come out through it.
   if (uHatIs.z > 0.0) {
     float r = length(p.xz - uHat.xz) / uHat.w;
@@ -79,7 +115,7 @@ void main() {
 const fragment = /* glsl */ `
 precision highp sampler3D;
 uniform sampler3D uNoise;
-uniform vec4 uMiss;
+uniform vec4 uMiss, uStain;
 uniform float uTime;
 varying vec3 vRest, vN, vToEye, vCoat, vMudCol;
 varying vec4 vBath;
@@ -92,7 +128,7 @@ void main() {
   // Dark between the roots.
   float ao = mix(0.5, 1.0, smoothstep(0.0, 0.45, tip));
   vec3 col = vCoat;
-  col = mix(col, vec3(0.215, 0.135, 0.075) * (0.75 + 0.5 * cloud.a), vBath.x * clamp(0.42 + (cloud.b - 0.42) * 1.9, 0.2, 0.85));
+  col = mix(col, (uStain.a > 0.0 ? uStain.rgb : vec3(0.215, 0.135, 0.075)) * (0.75 + 0.5 * cloud.a), vBath.x * clamp(0.42 + (cloud.b - 0.42) * 1.9, uStain.a > 0.0 ? 0.7 : 0.2, 0.85));
   col = mix(col, col * mix(col, vec3(1.0), 0.36) * vec3(0.62, 0.68, 0.78), wet);
   float mud = smoothstep(0.0, 0.14, vIs.y + (cloud.b - 0.5) * 0.5);
   col = mix(col, vMudCol * (0.7 + 0.6 * cloud.a), mud);
@@ -104,6 +140,10 @@ void main() {
   float foam = smoothstep(0.2, 0.6, vBath.y) * (1.0 - mud) * smoothstep(1.02, 0.72, tip + (cloud.r - 0.5) * 0.5);
   vec3 suds = mix(vec3(0.68, 0.66, 0.90), vec3(1.0, 0.985, 1.0), 0.4 + 0.6 * cloud.r) * (petLight(normalize(n + (cloud.gba - 0.5) * 0.8), mix(0.7, 1.0, ao), 0.8) * 0.74 + 0.28);
   lit = mix(lit, suds, foam);
+  if (uStain.a > 1.0) {
+    float beat = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);
+    lit = mix(lit, vec3(1.0, 0.6, 0.16), (uStain.a - 1.0) * vBath.x * (1.0 - mud) * 0.5 * beat * beat);
+  }
   if (uMiss.w > 0.0) {
     float miss = max(max(uMiss.x * (1.0 - smoothstep(0.4, 0.52, vBath.y)), uMiss.y * smoothstep(0.2, 0.3, vBath.y)), uMiss.z * smoothstep(0.25, 0.5, wet)) * uMiss.w * (1.0 - mud);
     float band = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);
@@ -122,6 +162,8 @@ export class Spines {
   private readonly beside: Uint32Array;
   private readonly hat = { uHat: { value: new Vector4() }, uHatIs: { value: new Vector3() } };
   private seen = 0;
+  /** 0..1 how far they stand on end. */
+  readonly bristle = { value: 0 };
 
   constructor(model: SpineModel, uniforms: FurUniforms, bath: BufferAttribute) {
     this.bath = bath;
@@ -130,7 +172,7 @@ export class Spines {
     const g = model.shape.clone();
     g.userData.own = true;
     g.setAttribute('aBath', this.own);
-    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...(uniforms as unknown as ShaderMaterial['uniforms']), ...this.hat }, vertexShader: vertex, fragmentShader: fragment }));
+    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...(uniforms as unknown as ShaderMaterial['uniforms']), ...this.hat, uBristle: this.bristle }, vertexShader: vertex, fragmentShader: fragment }));
     this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false;
   }
 

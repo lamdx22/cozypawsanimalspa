@@ -45,7 +45,9 @@ for (const file of fs.readdirSync(root, { recursive: true }).filter((f) => f.end
     }
   }));
   for (const im of gltf.images ?? []) { const v = gltf.bufferViews[im.bufferView], s = bin + (v.byteOffset ?? 0); if (!old.subarray(s, s + v.byteLength).equals(now.subarray(s, s + v.byteLength))) no(file, 'picture', im.name); }
-  if (off.crossed || off.POSITION > 2e-4 || off['NORMAL deg'] > 0.4 || off['_GROOM deg'] > 1.3 || off.COLOR_0 > 0.0021 || off['COLOR_0.a'] > 0.0011 || off.TEXCOORD_0 > 5e-5 || off.seam > 1e-6) no(file, 'too far off', '');
+  // Normals kept in bytes have steps of their own.
+  const bytes = gltf.meshes.some((m) => m.primitives.some((p) => gltf.accessors[p.attributes.NORMAL]?.componentType === 5120));
+  if (off.crossed || off.POSITION > 2e-4 || off['NORMAL deg'] > (bytes ? 0.5 : 0.4) || off['_GROOM deg'] > 1.3 || off.COLOR_0 > 0.0021 || off['COLOR_0.a'] > 0.0011 || off.TEXCOORD_0 > 5e-5 || off.seam > 1e-6) no(file, 'too far off', '');
   console.log(file.padEnd(22), String(old.length).padStart(8), '->', String(small.length).padStart(7), `${Math.round((small.length / old.length) * 100)}%`.padStart(4), ms.toFixed(1).padStart(6) + ' ms ', Object.entries(off).map(([k, v]) => `${k} ${/seams|crossed/.test(k) ? v : v.toPrecision(2)}`).join('  '));
 }
 console.log(`${before} -> ${after} bytes`, bad ? `${bad} FAILED` : 'all good');
