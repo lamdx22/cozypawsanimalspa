@@ -84,6 +84,8 @@ mở lại sẽ gặp lại đúng bé vừa cứu; bấm `Next` thì đi tiếp
   Ngón xuống gần mép dưới thì chuyển dần sang bên phải dụng cụ, nên chỗ thấp nhất vẫn tới được. Bàn tay gợi ý cũng cầm đúng như vậy. Trong tài liệu này, **"điểm chạm" là chỗ đầu dụng cụ làm việc**, với món cầm ở cán thì không phải chỗ ngón. Chi tiết: TECH_DESIGN mục 20.
 - Dụng cụ đã chọn giữ nguyên tới khi chọn món khác. Đầu mỗi lượt chưa chọn món nào.
 - Chưa chọn dụng cụ mà vuốt lên thú: bé được vuốt ve, một tim nhỏ, không đổi Comfort. Nút khay nhún một lượt để nhắc.
+- **Chạm không tính giờ.** Trẻ nhỏ ấn 0.5 tới 1 giây, bàn tay gợi ý cũng ấn chừng 0.6 giây. Thứ gì chỉ cần chạm (lọ thuốc, mảnh ghép nằm nghiêng, bọ, nút) thì ấn bao lâu cũng được; chỉ xét ngón có rời chỗ hay không.
+- **Mảnh ghép nằm nghiêng** (level 30): ấn rồi nhấc mà ngón không đi quá 16·k px (`FIT_TAP_PX`) thì mảnh xoay 90°. Thả thẳng nó vào đúng chỗ trống của nó cũng được: nó tự xoay rồi vào khớp, không trừ gì. Thả vào chỗ trống khác thì sai như mọi mảnh, về kệ lắc đầu rồi nhúc nhích như muốn xoay; thả ra ngoài thì chỉ về kệ và nhúc nhích.
 - Chỉ nhận một ngón, ngón đầu tiên. `pointercancel`, cửa sổ mất focus hoặc `pause()` coi như nhấc tay.
 - Đầu dụng cụ ra ngoài thú: dụng cụ vẫn theo ngón, không tác dụng, không bị phạt. Vào lại thì làm tiếp. Ngón ở ngoài thú mà nước hay gió vẫn trúng bé thì vẫn tính. Vòi sen và máy sấy vẫn phun, vẫn thổi khi nhắm ra ngoài thú, để người chơi thấy nước và gió đang tới đâu.
 - Tiến độ của mỗi vết được giữ khi nhấc tay, trừ nhiệt kế (mục 6).

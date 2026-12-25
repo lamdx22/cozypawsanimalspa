@@ -81,7 +81,7 @@ interface Piece {
   hop: number;
   shake: number;
   flash: number;
-  /** 1 .. 0 while it makes as if to turn. */
+  /** 1 .. 0 while it makes as if to turn; more than 1 is the wait before. */
   wag: number;
 }
 
@@ -92,7 +92,9 @@ const LEAN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.2);
 /** In the hand it is so close to the camera: in front of everything. The hand itself is behind it. */
 const NEAR = 1.02, HAND = 0.84;
 /** Seconds: into the hand, into its gap, back to the board, out of the picture. */
-const TAKE = 0.12, SNAP = 0.14, BACK = 0.34, GONE = 0.45;
+const TAKE = 0.12, SNAP = 0.14, TWIST = 0.3, BACK = 0.34, GONE = 0.45;
+/** A second: how fast a shake and a wag are over. */
+const SHAKES = 1.6, WAGS = 1.4;
 const QUARTER = Math.PI / 2;
 
 const T = new Vector3();
@@ -127,9 +129,9 @@ export class Jigsaw implements Board {
   /** The finger, CSS pixels. */
   private fx = 0;
   private fy = 0;
-  /** Where it came down on a piece, when, and whether it has left the place since: a tap turns a piece that lies askew. */
+  /** Where it came down on a piece, and whether it has left the place since: a tap turns a piece that lies askew, and small
+   * children press long. */
   private readonly down = new Vector2();
-  private since = 0;
   private strayed = false;
   private t = 0;
   private wave = 1.2;
@@ -284,7 +286,6 @@ export class Jigsaw implements Board {
     this.fx = x;
     this.fy = y;
     this.down.set(x, y);
-    this.since = this.t;
     this.strayed = false;
     this.send(best, 'held', TAKE);
     best.hop = best.shake = best.wag = 0;
@@ -304,13 +305,13 @@ export class Jigsaw implements Board {
     this.reachOut();
     c.pet.hold = 'watch';
     if (this.guide && !p.body.spare) this.point(p, 0.2);
-    if (p.turns || this.off(p) > B.FIT_PX * c.k) return false;
+    if (this.off(p) > B.FIT_PX * c.k) return false;
     this.put(p);
     return true;
   }
 
-  /** The finger is up. The nearest gap counts: its own takes it, another one does not, and too far from any nothing has happened.
-   * Unless the player has `lifted` it, the piece only goes back. */
+  /** The finger is up. The nearest gap counts: its own takes it, also askew, another one does not, and too far from any nothing has
+   * happened. Unless the player has `lifted` it, the piece only goes back. */
   release(t: Touch, lifted: boolean): void {
     const { c, held: p } = this;
     if (!p) return;
@@ -329,24 +330,20 @@ export class Jigsaw implements Board {
       near = d;
       wrong = o;
     }
-    const own = this.off(p) <= (wrong ? near : B.FIT_LOOSE_PX * c.k);
-    if (own && !p.turns) {
+    const tap = p.turns > 0 && !this.strayed;
+    if (!tap && this.off(p) <= (wrong ? near : B.FIT_LOOSE_PX * c.k)) {
       this.put(p);
       return;
     }
     this.held = this.grip = null;
     this.send(p, 'home', BACK);
-    if (p.turns && !this.strayed && this.t - this.since < B.FIT_TAP_SEC) {
+    if (tap) {
       p.turns--;
       c.audio.click(1);
       c.puzzle?.busy();
       return;
     }
-    if (own) { // the right gap, but the piece lies askew: it makes as if to turn
-      p.wag = p.flash = 1;
-      c.audio.tick(0.5);
-      return;
-    }
+    if (p.turns) p.wag = 1 + WAGS * (wrong ? 1 / SHAKES : BACK); // back on the board it makes as if to turn: it can
     if (!wrong) {
       c.audio.tick(0.4);
       return;
@@ -367,7 +364,8 @@ export class Jigsaw implements Board {
   private put(p: Piece): void {
     const { a, c } = this, pieces = this.pieces.filter((o) => !o.body.spare), all = pieces.length;
     this.held = this.grip = null;
-    this.send(p, 'in', SNAP);
+    this.send(p, 'in', p.turns ? TWIST : SNAP); // whoever has found the place need not turn it, too
+    p.turns = 0;
     this.shineFor = 0;
     const left = pieces.filter((o) => o.state !== 'in').length;
     a.progress = 1 - left / all;
@@ -483,9 +481,9 @@ export class Jigsaw implements Board {
     const { c, it } = this, { body } = p;
     if (ready || p.age > 0) p.age += dt;
     p.hop = Math.max(0, p.hop - dt * 1.9);
-    p.shake = Math.max(0, p.shake - dt * 1.6);
+    p.shake = Math.max(0, p.shake - dt * SHAKES);
     p.flash = Math.max(0, p.flash - dt);
-    p.wag = Math.max(0, p.wag - dt * 1.4);
+    p.wag = Math.max(0, p.wag - dt * WAGS);
     p.angle += (p.turns * QUARTER - p.angle) * (1 - Math.exp(-dt * 16));
     body.show(p.age > 0 && (p.state === 'in' || p.state === 'held' || (shelf.group.visible && (p.state === 'home' || p.go < 1))));
     let size = lay.size;
