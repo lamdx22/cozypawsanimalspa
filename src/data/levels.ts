@@ -1701,6 +1701,6 @@ export const EARLIER: readonly EarlierDef[] = [
 ];
 
 /** Việc chưa có trong game. Level nào cần tới một việc ở đây thì chơi nội dung tạm mới nhất không cần tới nó; làm xong việc nào thì xoá tên việc đó. */
-export const WAITING: readonly (AilmentType | PuzzleKind)[] = ['mix'];
+export const WAITING: readonly (AilmentType | PuzzleKind)[] = [];
 const canPlay = (def: LevelDef): boolean => !def.visits.some((v) => v.ailments.some((a) => WAITING.some((w) => w === a.type || w === a.puzzle?.kind)));
 export const LEVELS: readonly LevelDef[] = FINAL.map((def, i) => [def, ...EARLIER.filter((e) => e.level === i + 1).map((e) => e.def).reverse()].find(canPlay) ?? def);

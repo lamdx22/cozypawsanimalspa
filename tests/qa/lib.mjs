@@ -241,6 +241,7 @@ export class Game {
     if (a.type === 'vines') return this.untangle(id, { onBit });
     if (a.stage === 'germy') return this.hunt(id, { onBit });
     if (a.stage === 'broken') return this.mend(id, { onBit });
+    if (a.stage === 'unmixed') return this.blend(id, { onBit });
     const was = a.stage, W = this.w, k = this.k, px = (n) => (n * k) / W, py = (n) => (n * k) / this.h;
     for (let i = 0; i < tries; i++) {
       a = await this.a(id);
@@ -385,6 +386,23 @@ export class Game {
       await this.down(...o.screen); await sleep(120); await onBit?.(q, o); await this.go([[(o.screen[0] + to[0]) / 2, (o.screen[1] + y) / 2]], 300); await onBit?.(q, o); await this.go([[to[0], y]], 300); await sleep(80); await this.up(); await sleep(600);
     }
     this.log.push(`${id} pieces not in`);
+    return false;
+  }
+  /** Pours the bottles of the colour the pet thinks of; `wrong` times a pair that does not make it. */
+  async blend(id, { onBit, wrong = 0, limit = 40 } = {}) {
+    for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
+      const s = await this.st(), a = s.ailments.find((x) => x.id === id), q = s.puzzle;
+      if (!a || a.stage !== 'unmixed' || !q || q.solved) return true;
+      const no = wrong > 0 && q.options.find((x) => !x.ok), o = no || q.options.find((x) => x.id === q.next);
+      if (!o) { await sleep(120); continue; }
+      await onBit?.(q, o); await this.tap(...o.screen); await sleep(350);
+      if (no) { // and any other one with it: the bowl gives both back
+        const two = (await this.st()).puzzle?.options[0];
+        if (two) await this.tap(...two.screen);
+        await sleep(900); await onBit?.(q, o); await sleep(1500); wrong--;
+      } else await sleep(500);
+    }
+    this.log.push(`${id} not mixed`);
     return false;
   }
   /** Finds the germ with the glass and takes the bottle with its portrait. */

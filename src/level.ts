@@ -32,6 +32,7 @@ import { GermHunt } from './play/germ';
 import { Film } from './play/film';
 import { Jigsaw } from './play/jigsaw';
 import { Locket } from './play/locket';
+import { MixUp } from './play/mix';
 import { PuzzleRun } from './play/puzzle';
 import { reach } from './play/reach';
 import { aimOf, fingerFor, isHeld } from './tools/aim';
@@ -129,8 +130,8 @@ export class Level {
   /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
    * asks to be seen well. `board`: how high the lowest board stands whose things have to keep clear of the edge of the screen. */
   readonly view: { lo: number; hi: number; close: boolean; board: number | null } = { lo: 0, hi: 0, close: false, board: null };
-  /** The bottles of this visit, if it asks which one helps. */
-  private germs: GermHunt | null = null;
+  /** The bottles of this visit, if it asks which one helps or what to mix. */
+  private jars: GermHunt | MixUp | null = null;
   /** The pieces of this visit, if something is broken. */
   private fit: Jigsaw | null = null;
   private readonly ending: Ending;
@@ -230,7 +231,7 @@ export class Level {
     for (const a of this.ailments) a.job?.dispose?.();
     audio.muffled = false;
     for (const a of this.ailments) a.knot?.dispose();
-    this.germs?.dispose();
+    this.jars?.dispose();
     this.fit?.dispose();
     this.clip.dispose();
     this.pet.dispose();
@@ -250,19 +251,19 @@ export class Level {
 
   /** Brings `view` up to date. */
   look(): void {
-    const { view, pet, germs } = this, run = this.care.puzzle, land = this.w.stage.landscape;
+    const { view, pet, jars } = this, run = this.care.puzzle, land = this.w.stage.landscape;
     view.lo = -0.12;
     view.hi = pet.model.top + 0.06;
     view.close = false;
     view.board = null;
     if (this.phase === 'won' || this.phase === 'lost' || !run) return;
-    const bottles = germs?.here || this.fit?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
+    const bottles = jars?.here || this.fit?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
     if (!bottles && !(tied && land)) return; // held upright a tied up pet fills the screen from side to side as it is
     view.close = true;
-    if (bottles) view.board = this.fit?.here ? this.fit.foot : germs!.foot;
+    if (bottles) view.board = this.fit?.here ? this.fit.foot : jars!.foot;
     view.lo = !bottles ? -0.06 : this.fit?.here ? this.fit.low : land ? -0.36 : -0.5; // room for the bottles in front of the table
     if (!land) return;
-    let top = Math.max(pet.eyes + 0.24, this.fit?.here ? this.fit.top : bottles ? run.a.point.y + 0.2 : 0);
+    let top = Math.max(pet.eyes + 0.24, this.fit?.here ? this.fit.top : bottles ? jars!.top : 0);
     // What can be cared for in the meantime has to be seen as well; of a tied up pet not what the tweezers do, they have the vines first.
     for (const a of this.ailments) if (a !== run.a && a.open && (bottles || a.cure !== 'tweezers')) top = Math.max(top, a.point.y + 0.16);
     view.hi = Math.min(pet.model.top + (bottles ? 0.06 : 0), top);
@@ -296,11 +297,11 @@ export class Level {
     const bath = this.ailments.find((a) => a.type === 'bath' && a.visit === visit);
     c.bath = bath ? new BathRun(c, bath) : null;
     const asks = this.ailments.find((a) => a.def.puzzle && a.visit === visit);
-    this.germs?.dispose();
+    this.jars?.dispose();
     this.fit?.dispose();
-    this.germs = asks?.def.puzzle!.kind === 'germ' ? new GermHunt(c, asks, () => this.think(this.germs!.medicine)) : null;
+    this.jars = asks ? this.bottles(asks) : null;
     this.fit = asks ? this.pieces(asks) : null;
-    c.puzzle = asks ? new PuzzleRun(asks, (asks.knot ?? this.germs ?? this.fit)!, (cost) => this.slipUp(cost)) : null;
+    c.puzzle = asks ? new PuzzleRun(asks, (asks.knot ?? this.jars ?? this.fit)!, (cost) => this.slipUp(cost)) : null;
     if (bath) {
       this.keepClear();
       water.fill(1, true);
@@ -310,6 +311,15 @@ export class Level {
     pet.openEyes();
     this.drop(null);
     hud.setTray(tray, station);
+  }
+
+  /** Bottles to choose from, if that is what this ailment asks. */
+  private bottles(a: Ailment): GermHunt | MixUp | null {
+    const c = this.care, { kind } = a.def.puzzle!;
+    if (kind === 'mix') return new MixUp(c, a, (svg) => this.w.hud.wish(svg), () => this.think('ointment'));
+    if (kind !== 'germ') return null;
+    const hunt: GermHunt = new GermHunt(c, a, () => this.think(hunt.medicine));
+    return hunt;
   }
 
   /** What came apart, if that is what this ailment asks. */
@@ -458,7 +468,7 @@ export class Level {
       return;
     }
     if (this.phase !== 'care' && (this.phase !== 'treat' || !this.hungry)) return;
-    if (this.phase === 'care' && this.germs?.tap(x, y)) return;
+    if (this.phase === 'care' && this.jars?.tap(x, y)) return;
     if (this.phase === 'care' && !this.fixable(x, y) && this.fit?.grab(x, y) && this.tool !== 'glove') this.drop('glove'); // whatever was in the hand
     this.spent = false;
     const at = this.aim(x, y);
@@ -522,7 +532,7 @@ export class Level {
     if (this.phase !== 'care' || a.done) return;
     const { hud, audio, sprites, save } = this.w, pet = this.pet, c = this.care;
     const at = a.world(pet, new Vector3()), was = a.stage, tool = a.cure!;
-    const lesson = lessonOf(a.type, tool);
+    const lesson = lessonOf(a.type, tool, was);
     a.advance();
     this.spent = true;
     audio.stopLoops();
@@ -778,7 +788,7 @@ export class Level {
     if (emptySpoon(this.care)) {
       this.w.box.syrup = 0;
       t.dwell = 0;
-      if (!t.worked) this.germs?.ask();
+      if (!t.worked) this.jars?.ask();
       t.worked = true;
       return true;
     }
@@ -921,7 +931,7 @@ export class Level {
       a.update(dt, pet, this.ailments, this.onHop);
     }
     this.w.audio.muffled = pet.blind;
-    this.germs?.update(dt);
+    this.jars?.update(dt);
     this.look();
     xray.update(dt);
     chips.update(dt);
@@ -1112,6 +1122,7 @@ export class Level {
     if (this.pet.air > 0) this.pet.air = 0;
     wipe.clear();
     hand.hide();
+    hud.wish(null);
     hud.thought(null);
     hud.wiggle(null);
     if (phase === 'won' && !B.TREAT_STEP) {

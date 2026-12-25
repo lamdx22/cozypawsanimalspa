@@ -4,6 +4,7 @@ import { BALANCE as B } from '../data/balance';
 import { rand } from '../core/tween';
 import type { Ailment, Mark } from '../pet/ailments';
 import { Beat, fingerPx, pxTo } from './common';
+import { emptyTube } from './drip';
 import type { Care, ToolAction, Touch } from './types';
 
 const V = new Vector3();
@@ -50,6 +51,10 @@ export class Ointment implements ToolAction {
     c.pet.hold = 'soothe';
     const tap = this.tap;
     this.tap = false;
+    if (emptyTube(c)) {
+      if (tap) c.puzzle!.board.ask?.();
+      return false;
+    }
     let good = false;
     // Finger and tube are far enough apart to be on two wounds at once: a tap is meant for one dot of one wound.
     let on: Mark | null = null, least: number = B.CREAM_TAP_PX * c.k;

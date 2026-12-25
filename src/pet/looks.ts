@@ -1,5 +1,5 @@
 // How each ailment looks on the coat, from the first glance to the moment it is gone.
-import { BufferAttribute, BufferGeometry, type Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import type { AilmentType } from '../data/levels';
 import { makeProp, propGeometry, propMaterial } from '../core/props';
@@ -381,6 +381,8 @@ class Cream {
   private readonly marks: Mark[];
   private readonly pose: Matrix4[];
   private readonly size: number;
+  /** Its own shape, if it was dyed. */
+  private own: BufferGeometry | null = null;
   private melt = 0;
   melting = false;
 
@@ -400,6 +402,15 @@ class Cream {
     this.update(0);
   }
 
+  /** All of it in one colour, its tips paler. */
+  dye(color: string): void {
+    const g = this.mesh.geometry.clone(), col = g.getAttribute('color'), c = new Color(color), tip = c.clone().lerp(new Color('#fff'), 0.72);
+    c.lerp(tip, 0.25);
+    for (let i = 0; i < col.count; i++) (col.getX(i) > 0.5 ? tip : c).toArray(col.array, i * 3);
+    g.userData.own = true;
+    this.own = this.mesh.geometry = g;
+  }
+
   update(dt: number): void {
     if (this.melting) this.melt = Math.min(1, this.melt + dt / 0.4);
     this.mesh.visible = this.melt < 1;
@@ -415,6 +426,7 @@ class Cream {
   drop(): void {
     this.mesh.removeFromParent();
     this.mesh.dispose();
+    this.own?.dispose();
   }
 }
 
@@ -603,6 +615,7 @@ class LumpLook extends PropLook {
 class RashLook extends WoundLook {
   private readonly cream: Cream;
   private calmed = 0;
+  private dyed = false;
 
   constructor(a: Ailment, pet: Pet) {
     super(a, pet, a.spin);
@@ -615,6 +628,10 @@ class RashLook extends WoundLook {
 
   override update(dt: number): void {
     const { a } = this;
+    if (a.cream && !this.dyed) {
+      this.dyed = true;
+      this.cream.dye(a.cream);
+    }
     this.cream.melting = a.done;
     this.cream.update(dt);
     let calmed = 0;

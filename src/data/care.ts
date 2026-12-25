@@ -7,7 +7,7 @@ export type StageId =
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
   | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found'
-  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced' | 'tied' | 'germy' | 'shaggy' | 'broken';
+  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced' | 'tied' | 'germy' | 'shaggy' | 'broken' | 'unmixed';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -50,10 +50,12 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   locket: [['broken', 'glove']],
 };
 
-/** Puzzles that are one more step of an ailment, and the tools it comes before: the medicine the germ asks for, the plaster cast. */
+/** Puzzles that are one more step of an ailment, and the tools it comes before: the medicine the germ asks for, the plaster cast, the
+ * cream that has to be mixed first and until then is missing in the tube. */
 const EXTRA: Partial<Record<PuzzleKind, { step: Step; before: readonly RubberTool[] }>> = {
   germ: { step: ['germy', 'magnifier'], before: ['syrup', 'ointment'] },
   bones: { step: ['broken', 'glove'], before: ['wrap'] },
+  mix: { step: ['unmixed', 'ointment'], before: ['ointment'] },
 };
 
 /** The steps of one ailment of a level. A splinter the wool has given away needs no looking for, and `bare` skin without hair has
