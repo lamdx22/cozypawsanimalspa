@@ -213,11 +213,11 @@ export class Stain {
       const o = at[k] * 4;
       if (fluff[k] > 0) {
         fluff[k] = Math.max(0, fluff[k] - dt * 0.6);
+        out[o + 3] = fluff[k] * 255;
         this.stale = true;
       }
       out[o] = dust[k] * 255;
       out[o + 2] = wet[k] * 255;
-      out[o + 3] = fluff[k] * 255;
     }
     attr.needsUpdate = true;
   }

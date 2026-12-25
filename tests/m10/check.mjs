@@ -132,6 +132,11 @@ LEVELS.forEach((L, i) => {
     if ((a.type === 'red_eye') !== /^eye_/.test(a.part)) bad(i, `id ${id}: ${a.type} on ${a.part}`);
     if (!(a.dir[2] / Math.hypot(...a.dir) > 0.2)) bad(i, `id ${id}: dir does not face the camera`);
   });
+  // One coat of dust and water per pet: src/pet/stain.ts, src/pet/bath.ts and src/pet/shine.ts write to the same corners.
+  const washes = all.filter((a) => a.type === 'rinse' || a.type === 'bath').length;
+  if (washes > 1) bad(i, `${washes} washes, a level has one bath or one \`rinse\``);
+  if (all.some((a) => a.type === 'dull_shell') && (L.pet !== 'turtle' || all.some((a) => a.type === 'bath'))) bad(i, '`dull_shell` is for a turtle without a bath');
+  if (all.filter((a) => a.type === 'stuck').length > 1) bad(i, 'two buckets');
   if (new Set(hidden.map((o) => o.a.appears)).size > 1) bad(i, 'all hidden ailments of a level must wait for the same one');
   if (!!s.twist !== hidden.length > 0) bad(i, 'twist and appears must come together');
   if (s.twist && s.twist.at !== hidden[0]?.id) bad(i, `twist.at must be the first hidden ailment (${hidden[0]?.id})`);
@@ -377,6 +382,19 @@ async function checkPlacement() {
       }
     }
     let clean = true;
+    // The bucket comes down over half of the pet, in front of everything (src/play/jobs/bucket.ts). What the player can see and
+    // reach only after that has to wait for it with `appears`.
+    const hat = all.findIndex((a) => a.type === 'stuck');
+    if (hat >= 0) {
+      const box = p.boxes.head, crown = new Vector3().setFromMatrixPosition(p.node('a_hat').matrixWorld), rest_ = crown.clone().applyMatrix4(p.node('head').matrixWorld.clone().multiply(p.inv.head).invert());
+      const size = 0.99 * Math.max((box.max.x - box.min.x) / 2 / 0.37, (box.max.z - rest_.z) / 0.42, (rest_.y - box.min.y) / 0.57);
+      const turn = new Matrix4().extractRotation(p.node('a_hat').matrixWorld), rim = [-0.5, 0.5].map((x) => crown.clone().add(new Vector3(x * size, -0.606 * size, 0).applyMatrix4(turn))), low = crown.clone().add(new Vector3(0, -0.606 * size, 0.5 * size).applyMatrix4(turn));
+      all.forEach((a, id) => {
+        if (!got[id] || a.visit !== all[hat].visit || a.appears !== undefined || a.type === 'flea') return;
+        const n = cams.findIndex((c, m) => { const [x, y] = got[id].px[m], pad = 12 * c.k; return x > c.px(rim[0])[0] - pad && x < c.px(rim[1])[0] + pad && y < c.px(low)[1] + pad; });
+        if (n >= 0) { clean = false; bad(i, `id ${id} ${a.type} on ${a.part}: under the bucket at ${VIEWS[n].w}x${VIEWS[n].h}`); }
+      });
+    }
     all.forEach((a, id) => {
       const w = wrong(id);
       if (!w.length) return;

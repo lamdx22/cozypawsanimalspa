@@ -805,7 +805,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['ribbon', 'bandage'],
         ailments: [
-          { type: 'gash', part: 'body', dir: [0.76, -0.3, 0.55], appears: 2 }, // 3
+          { type: 'gash', part: 'body', dir: [0.82, -0.3, 0.48], appears: 2 }, // 3
           { type: 'scratch', part: 'body', dir: [-0.4, -0.3, 0.86], appears: 2 }, // 4
         ],
       },
@@ -833,8 +833,8 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
-          { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3, cần đo
-          { type: 'film', part: 'body', dir: [-0.39, 0.62, 0.68], tint: '#E9DDC0' }, // 4, cần đo
+          { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3
+          { type: 'film', part: 'body', dir: [-0.33, 0.66, 0.68], tint: '#E9DDC0' }, // 4
           { type: 'dull_shell', part: 'body', dir: [0, 0, 1] }, // 5
         ],
       },
@@ -1735,6 +1735,6 @@ export const EARLIER: readonly EarlierDef[] = [
 ];
 
 /** Việc chưa có trong game. Level nào cần tới một việc ở đây thì chơi nội dung tạm mới nhất không cần tới nó; làm xong việc nào thì xoá tên việc đó. */
-export const WAITING: readonly (AilmentType | PuzzleKind)[] = ['dull_shell', 'shell', 'bones', 'locket', 'mix'];
+export const WAITING: readonly (AilmentType | PuzzleKind)[] = ['shell', 'bones', 'locket', 'mix'];
 const canPlay = (def: LevelDef): boolean => !def.visits.some((v) => v.ailments.some((a) => WAITING.some((w) => w === a.type || w === a.puzzle?.kind)));
 export const LEVELS: readonly LevelDef[] = FINAL.map((def, i) => [def, ...EARLIER.filter((e) => e.level === i + 1).map((e) => e.def).reverse()].find(canPlay) ?? def);

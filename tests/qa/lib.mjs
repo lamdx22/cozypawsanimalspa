@@ -324,6 +324,12 @@ export class Game {
         case 'sweep': await this.down(...path[0]); await sleep(80);
           for (const p of path.slice(1)) { await this.go([p], 230 / pace); const n = await this.a(id); if (!n || n.stage !== a.stage) break; await onBit?.(n, bit++); }
           await sleep(120); await this.up(); break;
+        case 'circle': { // round and round, two times and a bit
+          const r = 24 * Math.min(this.w, this.h) / 360, at = (n) => [path[0][0] + (Math.cos(n * 0.7) * r) / this.w, path[0][1] + (Math.sin(n * 0.7) * r) / this.h];
+          await this.down(...at(0));
+          for (let i = 1; i < 26; i++) { await this.go([at(i)], 48 / pace); if (i % 4) continue; const n = await this.a(id); if (!n || n.done || n.job.missing.length < a.job.missing.length) break; await onBit?.(n, bit++); }
+          await this.up(); break;
+        }
         case 'breathe': await this.down(...path[0]); // on while it breathes in, off while it breathes out
           for (let i = 0; i < 6; i++) { await sleep(215 / pace); const n = await this.a(id); if (!n || n.done || n.job.missing.length < a.job.missing.length) break; await onBit?.(n, bit++); }
           await this.up(); await sleep(450 / pace); break;

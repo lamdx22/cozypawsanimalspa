@@ -10,6 +10,7 @@ import type { Species } from '../data/species';
 import { BALANCE as B } from '../data/balance';
 import { clamp, damp, lerp, rand, Spring } from '../core/tween';
 import { BathField, bathAttribute } from './bath';
+import { Shine } from './shine';
 import { Stain } from './stain';
 import { makeDetailMaterial, type DetailUniforms } from './details';
 import { shellsFor } from './hide';
@@ -323,6 +324,13 @@ export class Pet {
     this.faceU.uLidDust.value.set(c.r, c.g, c.b, 0.8);
     this.lidsGo = true;
     return new Stain(this.model.fur, this.bathAttr, part, from);
+  }
+
+  /** A shell that has lost its shine, all of it. */
+  shine(): Shine {
+    this.use('DIRT');
+    this.furU.uDull.value.set(1, 0);
+    return new Shine(this.model.fur, this.bathAttr);
   }
 
   /** How much of the hair has been cut, corner by corner; made on first use. */

@@ -7,13 +7,19 @@ Cách đọc `id`, `part`, `dir`, `appears`, `twist`, thứ tự khay và thứ 
 
 ## 1. Bật dần theo sáu bước
 
-Dữ liệu có hai mảng và một con số:
+Dữ liệu có ba mảng:
 
 - `FINAL`: 30 level khi xong cả đợt 1.
-- `EARLIER`: nội dung tạm. Mỗi mục là một level đầy đủ, dùng khi `STEP < before`.
-- `STEP`: bước đã làm xong, từ 1 tới 6. **Xong một bước thì tăng `STEP` lên một số**, không sửa gì khác trong dữ liệu.
+- `EARLIER`: nội dung tạm. Mỗi mục là một level đầy đủ, viết cho lúc chưa xong bước `before`.
+- `WAITING`: tên những **việc chưa có trong game** (loại vết hoặc loại câu đố). Chỉ nằm trong `src/data/levels.ts`, không chép ở đây.
 
-| `STEP` | Cần có trong game | Level đổi khi bật |
+**Mỗi level bật riêng, không theo số bước.** Level nào mà bản cuối không cần việc nào trong `WAITING` thì chơi bản cuối. Level nào còn cần thì chơi nội dung tạm mới nhất mà không cần tới các việc đó. **Làm xong việc nào thì xoá tên việc đó khỏi `WAITING`**, không sửa gì khác trong dữ liệu; làm trước hay sau việc của bước khác đều được.
+
+`node tests/check_levels.mjs` kiểm đúng 30 level game đang chơi: in ra level nào còn tạm và chờ gì, báo lỗi khi một level cần thứ chưa có code, và báo lỗi khi `WAITING` còn giữ tên một việc đã có code.
+
+Sáu bước dưới đây là thứ tự làm, và là sáu bộ 30 level mà `tests/m10/check.mjs` kiểm sẵn (rồi kiểm thêm bộ game đang chơi, `--step now`).
+
+| Bước | Cần có trong game | Level đổi khi bật |
 |---|---|---|
 | 1 | vết và dụng cụ của bản 11; đủ 13 loài bằng model thật và màu lông mới ở mục 4; `DRAIN_IDLE_SEC` (mục 3); bỏ đút bánh; `goo` ở lượt không tắm | cả bảng ở mục 2 |
 | 2 | `glove` (`stuck`, `sand_ear`), `quill`, `shed`, `ice`, `cough`, `rinse`, `dull_shell` | 12, 13, 14, 17, 20, 21, 26, 27, 28, 29 |
@@ -23,8 +29,7 @@ Dữ liệu có hai mảng và một con số:
 | 6 | `film`, `gash` | 19, 25, 26 |
 
 - **Mỗi bé giữ một loài, một màu, một phụ kiện từ bước 1 tới bước 6.** Nội dung tạm chỉ đổi việc và câu chuyện, không đổi thú. Nhờ vậy ngay bước 1 đã có đủ 13 loài, và người chơi thử từng bản không thấy một bé đổi loài.
-- Làm xong bước 3 trước bước 2 thì chờ, đừng nhảy số: level 12 và 27 cần việc của cả hai bước.
-- Xong bước 6 thì xoá `EARLIER` và `STEP`, để `LEVELS = FINAL`.
+- Khi `WAITING` rỗng thì xoá `EARLIER` và `WAITING`, để `LEVELS = FINAL`.
 - Bước nào cũng đạt: không loài nào lặp trong bốn level liền, không việc chính nào lặp trong ba level liền, sáu level có tắm (1, 4, 7, 16, 23, 30).
 
 ## 2. Ba mươi level
@@ -349,15 +354,16 @@ Tên bé, năm chương, trang đoàn tụ và thư giữ nguyên. Level 1 tới
 
 | Lệnh, chạy từ thư mục game | Làm gì |
 |---|---|
-| `node tests/m10/check.mjs` | kiểm đủ sáu bước. Thêm `--step 1`, `--level 7`, `--suggest` (gợi ý `dir`), `--data-only` (không cần model) |
+| `node tests/check_levels.mjs` | kiểm 30 level game đang chơi, và việc nào chúng cần thì đã có code |
+| `node tests/m10/check.mjs` | kiểm đủ sáu bước rồi tới bộ game đang chơi. Thêm `--step 1`, `--step now`, `--level 7`, `--suggest` (gợi ý `dir`), `--data-only` (không cần model) |
 | `node tests/m10/comfort.mjs` | người chơi nhanh, chậm, sai, bỏ máy: ai thua, ai mấy sao |
 | `node tests/m10/tables.mjs` | báo `drain` và bảng nào trong file này đã cũ; `--write` thì ghi lại |
 
-Cả ba đọc thẳng file này. Khi `FINAL`, `EARLIER`, `STEP` đã nằm trong `src/data/levels.ts` thì thêm `--levels src/data/levels.ts` để kiểm chính dữ liệu trong game. `tests/check_levels.mjs` và `tests/tray_order.mjs` để nguyên cho bản 11.
+Ba lệnh sau đọc thẳng file này; thêm `--levels src/data/levels.ts` để kiểm chính dữ liệu trong game. `node tests/m10/copy.mjs --check` báo khi hai nơi lệch nhau, `node tests/tray_order.mjs docs/M10_LEVELS.md` xếp lại khay.
 
 ### Luật đã nới so với script của bản 11
 
-1. **Chạy đủ sáu bước.** Lấy `levelsAt(1)` tới `levelsAt(6)`, kiểm từng bộ 30 level. Không còn `--write` cho `dir`: script chỉ in gợi ý.
+1. **Chạy đủ sáu bước** và bộ game đang chơi, kiểm từng bộ 30 level. Không còn `--write` cho `dir`: script chỉ in gợi ý.
 2. **Dụng cụ cần có** phụ thuộc bé và câu đố, không còn là bảng `NEEDS` cố định: dùng `stepsOf(def)`, thêm `rinse` trên da trơn (chỉ `shower`), `splinter` có `found` (chỉ `tweezers`), `bones` (thêm `glove`), `germ` (thêm `magnifier`).
 3. **Phòng.** Chỉ ở spa: thêm `rinse`, `fleece`, `stuck`. Chỉ ở phòng khám: thêm `sand_ear`, `quill`, `shed`, `ice`, `cough`, `shell`, `locket`, `gash`. `splinter` có `found` thì được ở spa, không có thì vẫn chỉ ở phòng khám. Hai phòng đều được: `vines`, `film`, `dull_shell`. Lược và máy sấy được có ở phòng khám.
 4. **Bẩn nặng khi không tắm.** `goo` được phép. `mud` được phép khi lượt có `rinse`. `grime` vẫn phải có tắm. Lượt có tắm giữ luật cũ: một hoặc hai chỗ bẩn nặng. Bỏ luật "có `scrubber` thì phải tắm".
@@ -454,7 +460,7 @@ export interface AilmentDef {
   look?: 'apple' | 'leaf' | 'paper';
 }
 
-/** Nội dung tạm của một level (đếm từ 1), dùng khi STEP < before. */
+/** Nội dung tạm của một level (đếm từ 1), từ trước khi xong bước `before` (docs/M10_LEVELS.md mục 1). */
 export interface EarlierDef { level: number; before: number; def: LevelDef }
 ```
 
@@ -1165,7 +1171,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['ribbon', 'bandage'],
         ailments: [
-          { type: 'gash', part: 'body', dir: [0.76, -0.3, 0.55], appears: 2 }, // 3
+          { type: 'gash', part: 'body', dir: [0.82, -0.3, 0.48], appears: 2 }, // 3
           { type: 'scratch', part: 'body', dir: [-0.4, -0.3, 0.86], appears: 2 }, // 4
         ],
       },
@@ -1193,8 +1199,8 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
-          { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3, cần đo
-          { type: 'film', part: 'body', dir: [-0.39, 0.62, 0.68], tint: '#E9DDC0' }, // 4, cần đo
+          { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3
+          { type: 'film', part: 'body', dir: [-0.33, 0.66, 0.68], tint: '#E9DDC0' }, // 4
           { type: 'dull_shell', part: 'body', dir: [0, 0, 1] }, // 5
         ],
       },
@@ -1325,7 +1331,7 @@ export const FINAL: readonly LevelDef[] = [
 
 ### `EARLIER`: nội dung tạm
 
-Trong một level, mục có `before` nhỏ đứng trước. `find` lấy mục đầu tiên hợp, nên **đừng đổi thứ tự**.
+Trong một level, mục có `before` nhỏ đứng trước. Game và script đều dựa vào đó, nên **đừng đổi thứ tự**.
 
 ```ts
 export const EARLIER: readonly EarlierDef[] = [
@@ -2102,12 +2108,7 @@ export const EARLIER: readonly EarlierDef[] = [
 
 ### Ghép lại
 
-```ts
-/** Bước của M10 đã làm xong, 1 tới 6. */
-export const STEP: number = 1;
-export const levelsAt = (step: number): readonly LevelDef[] => FINAL.map((def, i) => EARLIER.find((e) => e.level === i + 1 && step < e.before)?.def ?? def);
-export const LEVELS: readonly LevelDef[] = levelsAt(STEP);
-```
+`LEVELS` ghép từ ba mảng ở cuối `src/data/levels.ts`, theo cách ở mục 1. Sửa `FINAL` hay `EARLIER` thì sửa ở đây rồi chạy `node tests/m10/copy.mjs`.
 
 ### Màu lông mới
 
