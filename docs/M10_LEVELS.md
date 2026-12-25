@@ -3,7 +3,7 @@
 Dữ liệu cho đợt 1 của `docs/M10_DESIGN.md`, cùng định dạng với `docs/LEVELS.md` để chép thẳng vào `src/data/levels.ts`. Trong lúc QA còn kiểm bản 11 thì `docs/LEVELS.md` vẫn là bản đúng; file này chỉ thay nó khi producer bảo.
 Cách đọc `id`, `part`, `dir`, `appears`, `twist`, thứ tự khay và thứ tự nhiệm vụ: giữ như `docs/LEVELS.md`. Chỉ ghi ở đây những gì khác.
 
-**Đã kiểm:** chữ, thứ tự khay, màu, vị trí trên file GLB thật, số giây, mức sao và các phép đếm chống lặp, cho **cả sáu bước**, bằng `node tests/m10/check.mjs`. `// n, cần đo` trong dữ liệu là chỗ dev phải ngắm lại trong game (mục 5). **Chưa kiểm:** chưa có người chơi thử; số giây do máy đo (mục 3), riêng `fleece`, `shell`, `bones`, `locket`, `mix` còn là ước lượng.
+**Đã kiểm:** chữ, thứ tự khay, màu, vị trí trên file GLB thật, số giây, mức sao và các phép đếm chống lặp, cho **cả sáu bước**, bằng `node tests/m10/check.mjs`. Mọi vết của `FINAL` đã ngắm trong game, dọc và ngang (mục 5). **Chưa kiểm:** chưa có người chơi thử; số giây do máy đo (mục 3), riêng `fleece`, `shell`, `bones`, `locket`, `mix` còn là ước lượng.
 
 ## 1. Bật dần theo sáu bước
 
@@ -277,7 +277,7 @@ Mã màu ở khối `NEW_COATS`, mục 10: thêm vào `COATS`, sau `fox`. Khối
 
 Mọi `dir` đã thử bằng tia trên GLB thật, ở bốn khổ màn, tư thế buồn: không trúng mặt, không bị che, đủ xa nhau, không chìm màu. Model lấy ở `src/assets/pets/`, chưa có thì ở `art/pets_v3/glb/` (riêng `golden`, `tabby` là `puppy.glb`, `kitten.glb` trong `art/pets_v2/glb/`).
 
-**`// n, cần đo`** đánh dấu chỗ tia chưa nói hết được: vết trên thân và trán cừu, đồ cắm trên gai, mọi thứ trên mai rùa, miếng khô và chân gãy của mèo mướp, cánh gãy của cánh cụt, quả ké trên chân chó lông dài. Ngắm trong game rồi sửa số **ở đây** và xoá dấu.
+**`// n, cần đo`** đánh dấu chỗ tia chưa nói hết được: vết trên thân và trán cừu, đồ cắm trên gai, mọi thứ trên mai rùa, miếng khô của mèo mướp, quả ké trên chân chó lông dài. Ngắm trong game rồi sửa số **ở đây** và xoá dấu. Trong `FINAL` đã ngắm hết (390x844 và 844x390); dấu chỉ còn ở `EARLIER`, nội dung không còn chơi.
 
 **Đổi thú cho một level thì phải ngắm lại mọi `dir` của level đó.** Tai mỗi loài một cỡ: vết cào ở `ear_R` viết cho `puppy` đã trượt khỏi tai `tabby` ở level 7. Các `dir` dưới đây đo trên đúng loài của level.
 
@@ -755,10 +755,10 @@ export const FINAL: readonly LevelDef[] = [
         station: 'spa', tray: ['clipper', 'tweezers', 'bandage'],
         ailments: [
           { type: 'fleece', part: 'body', dir: [0, 0, 1] }, // 0
-          { type: 'splinter', part: 'body', dir: [-0.57, -0.21, 0.79], found: true, appears: 0 }, // 1, cần đo
-          { type: 'splinter', part: 'body', dir: [0.4, -0.21, 0.89], found: true, appears: 0 }, // 2, cần đo
-          { type: 'splinter', part: 'body', dir: [0.79, -0.41, 0.46], found: true, appears: 0 }, // 3, cần đo
-          { type: 'scratch', part: 'body', dir: [-0.19, -0.41, 0.89], appears: 0 }, // 4, cần đo
+          { type: 'splinter', part: 'body', dir: [-0.57, -0.21, 0.79], found: true, appears: 0 }, // 1
+          { type: 'splinter', part: 'body', dir: [0.4, -0.21, 0.89], found: true, appears: 0 }, // 2
+          { type: 'splinter', part: 'body', dir: [0.79, -0.41, 0.46], found: true, appears: 0 }, // 3
+          { type: 'scratch', part: 'body', dir: [-0.19, -0.41, 0.89], appears: 0 }, // 4
         ],
       },
     ],
@@ -985,8 +985,8 @@ export const FINAL: readonly LevelDef[] = [
         ailments: [
           { type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard: 2 } }, // 0
           { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
-          { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 2, cần đo
-          { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 3, cần đo
+          { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
+          { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 3
           { type: 'tangle', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 4
           { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 5
         ],
@@ -1010,10 +1010,10 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['tweezers', 'eyedrops'],
         ailments: [
-          { type: 'film', part: 'head', dir: [0, 0.8, 0.6], tint: '#2F7BD9' }, // 0, cần đo
-          { type: 'film', part: 'body', dir: [0, 0, 1], tint: '#8A4FD0' }, // 1, cần đo
-          { type: 'film', part: 'arm_L', dir: [0.25, -0.41, 0.88], tint: '#17A398' }, // 2, cần đo
-          { type: 'film', part: 'arm_R', dir: [-0.4, -0.3, 0.87], tint: '#E0408F' }, // 3, cần đo
+          { type: 'film', part: 'head', dir: [0, 0.8, 0.6], tint: '#2F7BD9' }, // 0
+          { type: 'film', part: 'body', dir: [0, 0, 1], tint: '#8A4FD0' }, // 1
+          { type: 'film', part: 'arm_L', dir: [0.25, -0.41, 0.88], tint: '#17A398' }, // 2
+          { type: 'film', part: 'arm_R', dir: [-0.4, -0.3, 0.87], tint: '#E0408F' }, // 3
           { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 4
           { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 5
         ],
@@ -1039,11 +1039,11 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['tweezers', 'icepack', 'magnifier'],
         ailments: [
-          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'leaf' }, // 0, cần đo
-          { type: 'quill', part: 'head', dir: [0, 0.95, 0.3], look: 'paper' }, // 1, cần đo
-          { type: 'quill', part: 'head', dir: [0.75, 0.6, 0.3], look: 'leaf' }, // 2, cần đo
-          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'apple' }, // 3, cần đo
-          { type: 'quill', part: 'body', dir: [0.95, 0.1, 0.3], look: 'apple' }, // 4, cần đo
+          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'leaf' }, // 0
+          { type: 'quill', part: 'head', dir: [0, 0.95, 0.3], look: 'paper' }, // 1
+          { type: 'quill', part: 'head', dir: [0.75, 0.6, 0.3], look: 'leaf' }, // 2
+          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'apple' }, // 3
+          { type: 'quill', part: 'body', dir: [0.95, 0.1, 0.3], look: 'apple' }, // 4
           { type: 'splinter', part: 'body', dir: [0, 0.15, 1], appears: 4 }, // 5
           { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 6
         ],
@@ -1208,7 +1208,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'spa', tray: ['scrubber', 'shower', 'tweezers', 'polish'],
         ailments: [
-          { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
+          { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
           { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3

@@ -377,10 +377,10 @@ export const FINAL: readonly LevelDef[] = [
         station: 'spa', tray: ['clipper', 'tweezers', 'bandage'],
         ailments: [
           { type: 'fleece', part: 'body', dir: [0, 0, 1] }, // 0
-          { type: 'splinter', part: 'body', dir: [-0.57, -0.21, 0.79], found: true, appears: 0 }, // 1, cần đo
-          { type: 'splinter', part: 'body', dir: [0.4, -0.21, 0.89], found: true, appears: 0 }, // 2, cần đo
-          { type: 'splinter', part: 'body', dir: [0.79, -0.41, 0.46], found: true, appears: 0 }, // 3, cần đo
-          { type: 'scratch', part: 'body', dir: [-0.19, -0.41, 0.89], appears: 0 }, // 4, cần đo
+          { type: 'splinter', part: 'body', dir: [-0.57, -0.21, 0.79], found: true, appears: 0 }, // 1
+          { type: 'splinter', part: 'body', dir: [0.4, -0.21, 0.89], found: true, appears: 0 }, // 2
+          { type: 'splinter', part: 'body', dir: [0.79, -0.41, 0.46], found: true, appears: 0 }, // 3
+          { type: 'scratch', part: 'body', dir: [-0.19, -0.41, 0.89], appears: 0 }, // 4
         ],
       },
     ],
@@ -607,8 +607,8 @@ export const FINAL: readonly LevelDef[] = [
         ailments: [
           { type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard: 2 } }, // 0
           { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
-          { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 2, cần đo
-          { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 3, cần đo
+          { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
+          { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 3
           { type: 'tangle', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 4
           { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 5
         ],
@@ -632,10 +632,10 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['tweezers', 'eyedrops'],
         ailments: [
-          { type: 'film', part: 'head', dir: [0, 0.8, 0.6], tint: '#2F7BD9' }, // 0, cần đo
-          { type: 'film', part: 'body', dir: [0, 0, 1], tint: '#8A4FD0' }, // 1, cần đo
-          { type: 'film', part: 'arm_L', dir: [0.25, -0.41, 0.88], tint: '#17A398' }, // 2, cần đo
-          { type: 'film', part: 'arm_R', dir: [-0.4, -0.3, 0.87], tint: '#E0408F' }, // 3, cần đo
+          { type: 'film', part: 'head', dir: [0, 0.8, 0.6], tint: '#2F7BD9' }, // 0
+          { type: 'film', part: 'body', dir: [0, 0, 1], tint: '#8A4FD0' }, // 1
+          { type: 'film', part: 'arm_L', dir: [0.25, -0.41, 0.88], tint: '#17A398' }, // 2
+          { type: 'film', part: 'arm_R', dir: [-0.4, -0.3, 0.87], tint: '#E0408F' }, // 3
           { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 4
           { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 5
         ],
@@ -661,11 +661,11 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['tweezers', 'icepack', 'magnifier'],
         ailments: [
-          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'leaf' }, // 0, cần đo
-          { type: 'quill', part: 'head', dir: [0, 0.95, 0.3], look: 'paper' }, // 1, cần đo
-          { type: 'quill', part: 'head', dir: [0.75, 0.6, 0.3], look: 'leaf' }, // 2, cần đo
-          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'apple' }, // 3, cần đo
-          { type: 'quill', part: 'body', dir: [0.95, 0.1, 0.3], look: 'apple' }, // 4, cần đo
+          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'leaf' }, // 0
+          { type: 'quill', part: 'head', dir: [0, 0.95, 0.3], look: 'paper' }, // 1
+          { type: 'quill', part: 'head', dir: [0.75, 0.6, 0.3], look: 'leaf' }, // 2
+          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'apple' }, // 3
+          { type: 'quill', part: 'body', dir: [0.95, 0.1, 0.3], look: 'apple' }, // 4
           { type: 'splinter', part: 'body', dir: [0, 0.15, 1], appears: 4 }, // 5
           { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 6
         ],
@@ -830,7 +830,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'spa', tray: ['scrubber', 'shower', 'tweezers', 'polish'],
         ailments: [
-          { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
+          { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
           { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3
