@@ -60,10 +60,11 @@ const key = (g: Germ): string => `germ_${g.shape}${g.dots ? `_dots${g.dots}` : '
 /** The germ with its dots, as one thing: it lies flat, its face up. */
 const germGeometry = (g: Germ): BufferGeometry => once(key(g), () => (g.dots ? mergeGeometries([propGeometry(`germ_${g.shape}`), dots(key(g))]) : propGeometry(`germ_${g.shape}`)));
 
-const jarGeometry = (n: number, g: Germ): BufferGeometry => once(`${n}${key(g)}`, () => {
+/** All bottles are the pink one: a cap that differs, or that has the colour of a germ, looks like a clue. */
+const jarGeometry = (g: Germ): BufferGeometry => once(`jar${key(g)}`, () => {
   const label = germGeometry(g).clone();
   label.applyMatrix4(M.makeRotationX(Math.PI / 2).scale(V.set(PORTRAIT, FLAT, PORTRAIT)).setPosition(LABEL));
-  return mergeGeometries([propGeometry(`medicine_${n}`), label]);
+  return mergeGeometries([propGeometry('medicine_4'), label]);
 });
 
 interface Jar {
@@ -124,7 +125,7 @@ export class GermHunt implements Board {
     this.board.position.y = -0.03;
     this.shelf.add(this.board);
     this.jars = def.jars.map((germ, i) => {
-      const mesh = new Mesh(jarGeometry(i + 1, germ), makePropMaterial());
+      const mesh = new Mesh(jarGeometry(germ), makePropMaterial());
       this.shelf.add(mesh);
       const jar: Jar = { mesh, germ, age: -i * 0.09, hop: 0, shake: 0, flash: 0, away: 0, leaving: false, choice: { id: key(germ).slice(5), ok: i === def.sick, at: (out) => this.middle(jar, out) } };
       return jar;
