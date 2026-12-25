@@ -1,5 +1,5 @@
 // Group 2, the bath: B-01 B-02 B-04 B-05 B-09 B-13 B-14 B-16 (docs/TEST_PLAN.md).
-import { connect, serve, sleep, Report } from './lib.mjs';
+import { connect, serve, sleep, Report, wayOf } from './lib.mjs';
 const c = await connect(), srv = await serve(), r = new Report('group2'), U = srv.url;
 const only = process.argv.slice(2), want = (n) => !only.length || only.includes(n);
 const near = (a, b, t = 0.011) => Math.abs(a - b) <= t;
@@ -25,9 +25,9 @@ for (const [code, w, h] of [['B-01', 540, 960], ['B-02', 960, 540]]) {
   await sleep(700); await g.shot(`B01_${n}_soaped`);
   await g.job(1); await sleep(900); await g.shot(`B01_${n}_soapy`);
   // halfway through the rinse
-  await g.tool('shower'); { const p = (await g.a(0)).todo; await g.down(...p[0]); for (let i = 0; i < 30 && (await g.a(0)).progress < 0.5; i++) await g.go((await g.a(0)).todo.slice(0, 2), 250); await g.shot(`B01_${n}_rinse_half`); await g.up(); }
+  await g.tool('shower'); { const p = wayOf(await g.a(0)); await g.down(...p[0]); for (let i = 0; i < 30 && (await g.a(0)).progress < 0.5; i++) await g.go(wayOf(await g.a(0)).slice(0, 2), 250); await g.shot(`B01_${n}_rinse_half`); await g.up(); }
   secs.rinse = await g.sweep('shower'); await sleep(900); await g.shot(`B01_${n}_wet`);
-  await g.tool('dryer'); { const p = (await g.a(0)).todo; await g.down(...p[0]); for (let i = 0; i < 30 && (await g.a(0)).progress < 0.5; i++) await g.go((await g.a(0)).todo.slice(0, 2), 250); await g.shot(`B01_${n}_dry_half`); await g.up(); }
+  await g.tool('dryer'); { const p = wayOf(await g.a(0)); await g.down(...p[0]); for (let i = 0; i < 30 && (await g.a(0)).progress < 0.5; i++) await g.go(wayOf(await g.a(0)).slice(0, 2), 250); await g.shot(`B01_${n}_dry_half`); await g.up(); }
   secs.dry = await g.sweep('dryer'); await sleep(900);
   const last = (await g.st()).phase; r.ok(code + ' the last job opens the treat, or wins when that step is off', last === 'treat' || last === 'won', last); // TREAT_STEP
   await g.shot(`B01_${n}_treat`);
@@ -66,18 +66,18 @@ if (want('B-05')) {
   // (a)
   await g.tool('sponge'); await g.drag(0.3, 0.35, 0.7, 0.35, 500);
   let p0 = (await g.a(0)).progress, c0 = (await g.st()).comfort;
-  await g.tool('shower'); await g.hold(0.35, 0.62, 700); await sleep(100);
+  await g.tool('shower'); await g.hold(...(await g.over(0.35, 0.62)), 700); await sleep(100);
   let s = await g.st();
   r.ok('B-05a shower on dirty: -0.05, thought sponge', near(s.comfort, c0 - 0.05) && (await thought(g)) === 'sponge' && s.ailments[0].progress >= p0, { from: c0, to: s.comfort, thought: await thought(g), cover: [p0, s.ailments[0].progress] });
   await g.shot('B05_thought');
   // (b)
   await g.start(1); await g.sweep('sponge'); c0 = (await g.st()).comfort; const mud = await g.a(1);
-  await g.tool('shower'); await g.hold(...mud.screen, 700); await sleep(100); s = await g.st();
+  await g.tool('shower'); await g.hold(...(await g.over(...mud.screen)), 700); await sleep(100); s = await g.st();
   r.ok('B-05b soap full, mud left, shower: -0.05, scrubber', near(s.comfort, c0 - 0.05) && (await thought(g)) === 'scrubber' && s.ailments[0].progress === 1, { from: c0, to: s.comfort, thought: await thought(g), cover: s.ailments[0].progress });
   // (c)
   await g.job(1); await sleep(200); s = await g.st(); c0 = s.comfort;
   r.note('stage before c', s.ailments[0].stage);
-  await g.tool('dryer'); await g.hold(0.5, 0.35, 700); await sleep(100); s = await g.st();
+  await g.tool('dryer'); await g.hold(...(await g.over(0.5, 0.35)), 700); await sleep(100); s = await g.st();
   r.ok('B-05c dryer on soapy: -0.05, shower', near(s.comfort, c0 - 0.05) && (await thought(g)) === 'shower', { from: c0, to: s.comfort, thought: await thought(g) });
   // (d)
   c0 = s.comfort; await g.tool('sponge'); await g.hold(0.5, 0.35, 1500); s = await g.st();
@@ -107,7 +107,7 @@ if (want('B-13')) {
   s = await g.st();
   r.ok('B-13 dry pull: sticky, -0.05, thought shower', s.ailments[1].stage === 'sticky' && near(s.comfort, c0 - 0.05, 0.012) && (await thought(g)) === 'shower', { stage: s.ailments[1].stage, from: c0, to: s.comfort, thought: await thought(g) });
   await sleep(600); a = await g.a(1); c0 = (await g.st()).comfort;
-  await g.tool('shower'); await g.hold(...a.screen, 1500); s = await g.st();
+  await g.tool('shower'); await g.hold(...(await g.over(...a.screen)), 1500); s = await g.st();
   r.ok('B-13 rinse on dirty: soft, no punishment', s.ailments[1].stage === 'soft' && s.comfort > c0 + 0.03 && s.ailments[0].stage === 'dirty', { stage: s.ailments[1].stage, from: c0, to: s.comfort });
   await sleep(500); a = await g.a(1); await g.shot('B13_soft');
   await g.tool('tweezers'); await g.down(...a.screen); await g.go([[a.screen[0] + 0.15, a.screen[1]]], 500); await g.shot('B13_stretch'); await g.up(); await sleep(500);

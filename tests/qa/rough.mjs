@@ -1,5 +1,5 @@
 // Rough play: many fingers, wrong moments, turning the phone mid-stroke, double presses, reloads. Usage: rough.mjs [case ...]
-import { connect, serve, sleep, Report } from './lib.mjs';
+import { connect, serve, sleep, Report, wayOf } from './lib.mjs';
 const c = await connect(), srv = await serve(), r = new Report('rough'), U = srv.url;
 const only = process.argv.slice(2), want = (n) => !only.length || only.includes(n);
 const err = (g, n) => r.ok(n + ' no errors', !g.errors.length, g.errors.slice(0, 6));
@@ -55,7 +55,7 @@ await run('move', async () => {
   // A finger that went down on the tray button of visit 1 is still down when the tray is replaced.
   const g = await open(7, 540, 960, { init: saved() }); await g.sweep('sponge'); await g.job(1); await g.job(2); await sleep(200); await g.sweep('shower'); await sleep(300);
   const b = (await g.st()).tools.find((t) => t.id === 'dryer').screen; await g.down(...b);
-  const t0 = Date.now(); while ((await g.st()).phase === 'care' && Date.now() - t0 < 30000) { const a = await g.a(0); if (a.stage !== 'wet') { await sleep(30); continue; } await g.go(a.todo.slice(0, 4), 500); }
+  const t0 = Date.now(); while ((await g.st()).phase === 'care' && Date.now() - t0 < 30000) { const a = await g.a(0); if (a.stage !== 'wet') { await sleep(30); continue; } await g.go(wayOf(a).slice(0, 4), 500); }
   let s = await g.st(); const c0 = s.comfort; r.note('last stroke straight from the tray', [s.phase, s.tool]);
   const seen = new Set(); while ((s = await g.st()).phase === 'move') { seen.add(s.tool); await g.go([[0.3 + Math.random() * 0.4, 0.3 + Math.random() * 0.4]], 120); }
   r.ok('move: comfort stands still, no tool', s.comfort >= c0 - 0.001 && [...seen].slice(-1)[0] === null, [c0, s.comfort, [...seen]]);

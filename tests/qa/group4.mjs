@@ -89,7 +89,7 @@ if (want('E-10')) {
 }
 if (want('F-05')) {
   const g = await c.page(U + '?mock=1'); await g.care(); await g.tool('dryer'); const cs = [];
-  for (let i = 0; i < 10; i++) { await g.hold(0.35, 0.62, 700); cs.push(+(await g.st()).comfort.toFixed(3)); if (i === 5) await g.shot('F05_6wrong'); }
+  for (let i = 0; i < 10; i++) { await g.hold(...(await g.over(0.35, 0.62)), 700); cs.push(+(await g.st()).comfort.toFixed(3)); if (i === 5) await g.shot('F05_6wrong'); }
   await sleep(300); const ph = (await g.st()).phase;
   r.ok('F-05 lost on the 10th', ph === 'lost' && (await g.events()).join() === 'levelStart:0,lose' && (await g.logLevel()).join() === 'Start:1,Fail:1', [cs, ph, await g.events(), await g.logLevel()]);
   await sleep(2600); await g.shot('F05_lost'); const t = await g.ev(`document.querySelector('.card')?.innerText.replace(/\\s+/g, ' ')`);

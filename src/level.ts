@@ -633,8 +633,9 @@ export class Level {
     t.dwell = 0;
     if (t.hit) act.idle(c, t, dt);
     else {
-      this.w.audio.stopLoops();
       this.pet.blow(null);
+      if (act.beside && !(wash && bath.a.verdict(tool) === 'X') && !this.w.hud.overTray(t.x, t.y)) act.beside(c, this.finger, dt);
+      else this.w.audio.stopLoops();
     }
   }
 
@@ -718,10 +719,22 @@ export class Level {
       pet.holdAt.copy(t.hit.point);
       pet.zone = t.hit.bone;
     } else this.ray.ray.at(4.1, this.finger);
+    NDC.set((t.fx / stage.width) * 2 - 1, 1 - (t.fy / stage.height) * 2);
+    RIM.setFromCamera(NDC, stage.camera);
+    this.w.box.hand.copy(RIM.ray);
     if (this.phase === 'treat') this.feed(t);
     else if (this.phase === 'care') {
       if (this.tool === null) this.stroking(t, dt);
-      else if (this.tool !== 'treat') this.useTool(t, this.tool, dt);
+      else if (this.tool !== 'treat') {
+        this.useTool(t, this.tool, dt);
+        const { bath } = this.care;
+        // RIM is the finger's own ray by now.
+        if (this.touch === t && bath && isHeld(this.tool) && bath.a.verdict(this.tool) === 'V' && bath.help(t, () => pet.raycast(RIM), dt)) {
+          this.busy = t.worked = true;
+          t.dwell = 0;
+          this.hints.worked();
+        }
+      }
     }
     return this.tool !== null && !hud.overTray(t.x, t.y);
   }
@@ -839,15 +852,18 @@ export class Level {
   // ---- test port -----------------------------------------------------------------------------------------------
 
   /** Ailments the player knows about; `at` is null while another part of the pet hides one, `limb` runs from shoulder to hand.
-   * `finger`: where to touch when that is somewhere else, because the next tool is held by its handle. */
+   * `finger`: where to touch when that is somewhere else, because the next tool is held by its handle; for a bath one for each `todo`. */
   inspect(): { id: number; visit: number; type: string; stage: string; done: boolean; part: string; progress: number; at: [number, number] | null; todo?: [number, number][]; limb?: [number, number][]; finger?: [number, number][] }[] {
     const eye = this.w.stage.camera.position, bath = this.care.bath;
     return this.ailments.filter((a) => !a.hidden).map((a) => {
       const p = a.world(this.pet, new Vector3());
       screenPx(this.w.stage, p, W);
       const row = { id: a.id, visit: a.visit, type: a.type, stage: a.stage, done: a.done, part: a.bone, progress: Math.floor(a.progress * 1000) / 1000, at: [W.x, W.y] as [number, number] | null };
-      if (a.type === 'bath') return { ...row, todo: bath?.a === a ? bath.todo(12).map((q): [number, number] => (screenPx(this.w.stage, q, W), [W.x, W.y])) : [] };
       const hold = (at: [number, number][]) => (isHeld(a.cure) ? { finger: at.map(([x, y]) => fingerFor(a.cure, x, y, this.w.stage)) } : {});
+      if (a.type === 'bath') {
+        const todo = bath?.a === a ? bath.todo(12).map((q): [number, number] => (screenPx(this.w.stage, q, W), [W.x, W.y])) : [];
+        return { ...row, todo, ...hold(todo) };
+      }
       if (a.limb) {
         const limb = [B.XRAY_FROM, B.XRAY_TO].map((k): [number, number] => (screenPx(this.w.stage, a.limbAt(this.pet, k, V), W), [W.x, W.y]));
         return { ...row, limb, ...hold(limb) };
@@ -870,9 +886,9 @@ export class Level {
     return this.phase === 'intro' || this.phase === 'care' || this.phase === 'treat' ? this.hints.next() : null;
   }
 
-  /** Where the finger brings what is in hand to the mouth. */
-  mouthFinger(): [number, number] {
-    return fingerFor(this.tool, ...this.mouthPx(), this.w.stage);
+  /** Where the finger has to be for what is in hand to work on x, y. */
+  fingerAt(x: number, y: number): [number, number] {
+    return fingerFor(this.tool, x, y, this.w.stage);
   }
 
   mouthPx(): [number, number] {

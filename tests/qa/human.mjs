@@ -31,9 +31,9 @@ for (const style of styles.length ? styles : ['wide']) {
   }
   const step = async (tool, stage, R, limit) => { // strokes until the step is over, lifting every third
     await g.tool(tool); const a0 = clock(); let k = 0;
-    for (const s of strokes(R)) {
+    for (const line of strokes(R)) {
       const a = await g.a(0); if (a.stage !== stage || a.progress >= 1 || clock() - a0 > limit) break;
-      if (!g.touches.size) await g.down(...s[0]); else await g.go([s[0]], Math.max(60, (len(g.touches.get(0), s[0]) / speed) * 1000));
+      const s = await g.overAll(line); if (!g.touches.size) await g.down(...s[0]); else await g.go([s[0]], Math.max(60, (len(g.touches.get(0), s[0]) / speed) * 1000));
       let d = 0; for (let i = 1; i < s.length; i++) d += len(s[i - 1], s[i]); await g.go(s.slice(1), (d / speed) * 1000);
       if (++k % 3 === 0 || style === 'dabs') { await g.up(); await sleep(style === 'dabs' ? 60 : 160); }
     }

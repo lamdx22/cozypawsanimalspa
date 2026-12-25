@@ -2,7 +2,7 @@
 // The chosen button is drawn larger and touches its neighbour by 4-5 px in the two columns of the landscape tray: that is meant, only more than 8 px counts as an overlap.
 // Usage: p2_turn.mjs <level> <w>x<h>      Pictures before and after every turn: <QA_SHOTS>/turn/<level>_<w>_<n>_<job>_{a,b}.png
 import fs from 'node:fs'; import path from 'node:path';
-import { connect, serve, sleep, Report, touchAt, SHOTS } from './lib.mjs';
+import { connect, serve, sleep, Report, touchAt, SHOTS, wayOf } from './lib.mjs';
 const [level = '23', size = '390x844'] = process.argv.slice(2), [W0, H0] = size.split('x').map(Number), c = await connect(), srv = await serve(), r = new Report(`G-02 L${level} ${size}`), n3 = (v) => +v.toFixed(3); fs.mkdirSync(path.join(SHOTS, 'turn'), { recursive: true });
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];
 const init = `if (!localStorage.dev_save) localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL, music: false }))};
@@ -20,7 +20,7 @@ const turn = async (name, id, down) => { n++; const N = path.join('turn', `${lev
   const a = p0[id], b = down ? p1[id] : p2[id], same = id === null || (b && (b[0] !== a[0] || b[1] >= a[1] - 0.002)), others = Object.entries(p0).every(([k, v]) => p2[k] && (+k === id || p2[k][0] !== v[0] || p2[k][1] >= v[1] - 0.002)), ok = same && others && fit && l2 === 0 && s2.tool === s0.tool && s2.visit >= s0.visit; turns.push([name, down]);
   r.ok(`${name}, finger ${down ? 'down' : 'lifted'}: nothing lost, layout fits, silent`, ok, { before: a, after: b, 'then lifted': p2[id], comfort: [n3(s0.comfort), n3(s2.comfort)], loops: l2, layout: fit ? l.size : l, outside: lost, tool: s2.tool }); };
 const find = (s, type, stage) => s.ailments.find((a) => a.type === type && !a.done && a.visit === s.visit && (!stage || a.stage === stage)), px = (v) => (v * g.k) / g.w, py = (v) => (v * g.k) / g.h;
-const wash = async (tool, upTo) => { await g.tool(tool); let a = find(await g.st(), 'bath'); const st = a.stage; await g.down(...a.todo[0]); while ((a = find(await g.st(), 'bath')) && a.stage === st && a.progress < upTo) { const p = a.todo.slice(0, 3); if (!p.length) break; await g.go(p, 260); } return a?.id ?? 0; };
+const wash = async (tool, upTo) => { await g.tool(tool); let a = find(await g.st(), 'bath'); const st = a.stage; await g.down(...wayOf(a)[0]); while ((a = find(await g.st(), 'bath')) && a.stage === st && a.progress < upTo) { const p = wayOf(a).slice(0, 3); if (!p.length) break; await g.go(p, 260); } return a?.id ?? 0; };
 const rub = async (tool, a, half, ms, upTo) => { await g.tool(tool); const id = a.id, st = a.stage; a = await g.seen(id); let at = touchAt(a), i = 0; await g.down(at[0] - px(half), at[1]); while ((a = await g.a(id)) && a.stage === st && a.progress < upTo && i < 60) { at = a.screen ? touchAt(a) : at; await g.go([[at[0] + (i++ % 2 ? -1 : 1) * px(half), at[1]]], ms); } return id; };
 const hold = async (tool, a, upTo) => { await g.tool(tool); a = await g.seen(a.id); const st = a.stage; await g.down(...touchAt(a)); let b; const t = Date.now(); while ((b = await g.a(a.id)) && b.stage === st && b.progress < upTo && Date.now() - t < 6000) await sleep(40); return a.id; };
 const rest = async (id) => { for (let i = 0; i < 4 && !(await g.a(id)).done; i++) await g.job(id); };
