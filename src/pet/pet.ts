@@ -1409,7 +1409,9 @@ export class Pet {
   /** Sad brows pull the outer corner of the lid down with them; a shut eye lies straight. */
   private lidTilt(v: number, happy: number): number {
     const s = this.nature.sad;
-    return s ? s.lid[1] * clamp(this.browL / s.brow) * (1 - Math.max(smooth((v - 40) / 30), clamp(happy * 2))) : 0;
+    if (!s) return 0;
+    const down = this.lidAngle(lerp(v, 76, clamp(happy * 2)));
+    return s.lid[1] * clamp(this.browL / s.brow) * (1 - Math.max(smooth((v - 40) / 30), clamp(happy * 2))) + (s.shut ?? 0) * smooth(down / 24) * (1 - 0.5 * smooth((down - 50) / 24));
   }
 
   private pose(o: Object3D, rx: number, ry: number, rz: number, x = 0, y = 0, z = 0): void {

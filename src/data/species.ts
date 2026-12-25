@@ -34,6 +34,8 @@ export interface Cheer {
 export interface SadFace {
   /** How far the upper lid comes down, and how far it hangs outwards. */
   lid: readonly [x: number, z: number];
+  /** Slanted eyes: a lid that comes down over them looks cross. It hangs outwards by this much more once it is half way. */
+  shut?: number;
   brow: number;
   /** Brows modelled with the inner end down look cross whatever the mood: this turn lays them level, in every mood. */
   level?: number;
@@ -81,7 +83,7 @@ export const SPECIES: Record<PetId, Species> = {
   panda: { hide: 'plush', brow: 1.4, tears: 1, cheer: { ...STILL, beat: 1.15, paws: 'both', lift: 1.25, swing: 0.35, sway: 0.08 } },
   // Down on its chest with the tail going, then up
   fox: {
-    hide: 'groomed', brow: 1, tears: 0, sad: { lid: [2, 6], brow: -55, level: -45, bold: 1.7, ink: 0.5, pout: -18, ear: [14, 32, -54] }, tail: 0.17,
+    hide: 'groomed', brow: 1, tears: 0, sad: { lid: [2, 6], shut: -36, brow: -55, level: -45, bold: 1.7, ink: 0.5, pout: -18, ear: [14, 32, -54] }, tail: 0.17,
     cheer: { ...STILL, bow: 0.6, rump: 0.05, wag: 0.17, wagHz: 2.6 },
   },
   // Sits on straight front legs: a paw to shake, and the tail sweeps the floor
