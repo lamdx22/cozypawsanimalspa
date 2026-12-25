@@ -85,7 +85,7 @@ mở lại sẽ gặp lại đúng bé vừa cứu; bấm `Next` thì đi tiếp
 - Dụng cụ đã chọn giữ nguyên tới khi chọn món khác. Đầu mỗi lượt chưa chọn món nào.
 - Chưa chọn dụng cụ mà vuốt lên thú: bé được vuốt ve, một tim nhỏ, không đổi Comfort. Nút khay nhún một lượt để nhắc.
 - Chỉ nhận một ngón, ngón đầu tiên. `pointercancel`, cửa sổ mất focus hoặc `pause()` coi như nhấc tay.
-- Đầu dụng cụ ra ngoài thú: dụng cụ vẫn theo ngón, không tác dụng, không bị phạt. Vào lại thì làm tiếp. Ngón ở ngoài thú mà nước hay gió vẫn trúng bé thì vẫn tính.
+- Đầu dụng cụ ra ngoài thú: dụng cụ vẫn theo ngón, không tác dụng, không bị phạt. Vào lại thì làm tiếp. Ngón ở ngoài thú mà nước hay gió vẫn trúng bé thì vẫn tính. Vòi sen và máy sấy vẫn phun, vẫn thổi khi nhắm ra ngoài thú, để người chơi thấy nước và gió đang tới đâu.
 - Tiến độ của mỗi vết được giữ khi nhấc tay, trừ nhiệt kế (mục 6).
 - Khi có ngón trên thú, đầu và thân giảm biên độ chuyển động còn 30% để vết không chạy khỏi ngón.
 
@@ -632,7 +632,7 @@ export const BALANCE = {
 
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
   HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này
-  HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ
+  HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ; vòi sen, máy sấy: cách mép phải chừng này thì chỗ nước, gió đã tới tận mép
 
   // Sai dụng cụ
   WRONG_DWELL_SEC: 0.4,

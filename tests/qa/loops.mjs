@@ -1,6 +1,6 @@
 // R-14: looping sounds stop with the work. Every tool: (a) the step ends and the finger stays 2 s, (b) the finger lifts half way, (c) the finger lifts as the step ends.
 // Hooks the gain of every loop (the game sets them with a time constant of 0.03 s) and measures the loudness that leaves the game. Usage: loops.mjs <case> [case ...] | move
-import { connect, serve, sleep, Report, touchAt } from './lib.mjs';
+import { connect, serve, sleep, Report, touchAt, wayOf } from './lib.mjs';
 const only = process.argv.slice(2), c = await connect(), srv = await serve(), r = new Report('loops ' + only.join(' '));
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];
 const init = `if (!sessionStorage.qa) { sessionStorage.qa = 1; localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL, music: false }))}; }
@@ -22,8 +22,8 @@ const quiet = async (g, from) => { // from = moment the sound had to stop; sampl
   const o = []; const t0 = Date.now(); while (Date.now() - t0 < 5200) { o.push([Math.round((await g.ev('performance.now()')) - from), await g.ev('__loud()')]); await sleep(90); } return o; };
 for (const tool of only.filter((x) => x !== 'move')) for (const how of ['b', 'a', 'c']) try {
   const [level, first, wound, bit] = W[tool], g = await c.page(srv.url + '?mock=1&level=' + level, 540, 960, { init }); await g.care(); await g.tap(0.5, 0.04); await sleep(400); await first?.(g); await sleep(900);
-  let a = await wound(g); const was = a.stage; await g.tool(NAME[tool]); await sleep(300); await g.ev(`__watch(${a.id}, ${JSON.stringify(was)})`); a = await g.a(a.id); await g.down(...(a.todo?.[0] ?? touchAt(a))); let i = 0; const loud = []; const t0 = Date.now(), over = () => g.ev('window.__doneAt');
-  while (!(await over()) && Date.now() - t0 < 40000) { a = await g.a(a.id); if (bit) { if (!a.screen) a = await g.seen(a.id); await bit(g, { ...a, at: touchAt(a) }, i++); } else { const p = a.todo.slice(0, 2); if (p.length) await g.go(p, 260); else await sleep(40); } loud.push(await g.ev('__loud()')); if (how === 'b' && Date.now() - t0 > (tool === 'mud' ? 350 : 700)) break; }
+  let a = await wound(g); const was = a.stage; await g.tool(NAME[tool]); await sleep(300); await g.ev(`__watch(${a.id}, ${JSON.stringify(was)})`); a = await g.a(a.id); await g.down(...(wayOf(a)[0] ?? touchAt(a))); let i = 0; const loud = []; const t0 = Date.now(), over = () => g.ev('window.__doneAt');
+  while (!(await over()) && Date.now() - t0 < 40000) { a = await g.a(a.id); if (bit) { if (!a.screen) a = await g.seen(a.id); await bit(g, { ...a, at: touchAt(a) }, i++); } else { const p = wayOf(a).slice(0, 2); if (p.length) await g.go(p, 260); else await sleep(40); } loud.push(await g.ev('__loud()')); if (how === 'b' && Date.now() - t0 > (tool === 'mud' ? 350 : 700)) break; }
   let from = how === 'b' ? await g.ev('performance.now()') : await over(); if (how === 'b' || how === 'c') { await g.up(); if (how === 'c') from = Math.max(from, (await g.ev('performance.now()')) - 5); } else { await sleep(2000); }
   let open2 = null; if (how === 'a') { open2 = await g.ev(`[300, 1000, 1900].map((d) => __openAt(${from} + d).some((v) => v > 0))`); await g.up(); }
   const q = await quiet(g, from), open = await g.ev(`__openAt(${from} + 300)`), late = await g.ev(`__openAt(performance.now())`), close = await g.ev(`__lastClose(${from})`); const tail = q.filter((x) => x[0] > 2300).map((x) => x[1]);

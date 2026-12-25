@@ -7,8 +7,11 @@ import type { Stage } from '../core/stage';
 import { clamp, lerp } from '../core/tween';
 
 /** World units on the screen: `end` is how far the working end (or what has to be seen there) reaches around its middle,
- * `hold` where the handle is gripped, `lean` how far the handle is turned from straight down to the right. */
-const HELD: Partial<Record<ToolId, { end: number; hold?: number; lean?: number }>> = {
+ * `hold` where the handle is gripped, `lean` how far the handle is turned from straight down to the right. `wide`: the
+ * finger is so far to the side that near the right edge of the screen, too, the handle has to turn. */
+interface Held { end: number; hold?: number; lean?: number; wide?: boolean }
+
+const HELD: Partial<Record<ToolId, Held>> = {
   magnifier: { end: 0.16, hold: 0.28, lean: 0.45 },
   xray: { end: 0.2, hold: 0.28 },
   cotton: { end: 0.06, hold: 0.2, lean: 0.6 },
@@ -18,9 +21,16 @@ const HELD: Partial<Record<ToolId, { end: number; hold?: number; lean?: number }
   ointment: { end: 0.03 },
   eyedrops: { end: 0.1 },
   treat: { end: 0.09 },
+  // Water and air come down away from the tool: what has to be seen reaches from there to the head of the tool.
+  shower: { end: 0.3, hold: 0.42, lean: 0.8, wide: true },
+  dryer: { end: 0.3, hold: 0.42, lean: 0.8, wide: true },
 };
 /** About where the pet sits: the distance must not change with what is under the tool. */
 const PET = new Vector3(0, 0.5, 0.5);
+/** The handle turns over this many times the length from finger to working end; those with a long one keep it straight longer,
+ * or half the pet would be too close to an edge for them. */
+const TURN = 1.7;
+const TURN_WIDE = 1.2;
 
 export const isHeld = (tool: ToolId | null): boolean => tool !== null && HELD[tool] !== undefined;
 
@@ -28,36 +38,36 @@ export const isHeld = (tool: ToolId | null): boolean => tool !== null && HELD[to
 export const unitPx = (stage: Stage): number => stage.pxPerUnit(PET);
 
 /** From the working end to the finger, px. */
-function reachPx(tool: ToolId, stage: Stage): number {
-  const h = HELD[tool]!, unit = unitPx(stage);
+function reachPx(h: Held, stage: Stage): number {
+  const unit = unitPx(stage);
   return Math.max((h.hold ?? 0) * unit, h.end * unit + B.HOLD_FINGER_PX);
 }
 
 /**
- * How far the finger is turned to the right around the working end when it is at height `y`: near the bottom of the
- * screen it swings up to the side, so the tool gets everywhere although there is no room left for a finger under it.
+ * The point the tool works on for a finger at x, y; `swing` is the turn of the handle, to the right from straight down.
+ * Near the bottom of the screen the finger swings up to the side, near the right edge it swings in under the working end
+ * and a little past it, so the tool gets everywhere although there is no room left for a finger there. In the corner,
+ * where neither place is left, finger and working end come together.
  */
-function swing(tool: ToolId, y: number, stage: Stage, reach: number): number {
-  const room = clamp((stage.height - B.HOLD_EDGE_PX - y) / (reach * 1.7));
-  return lerp(Math.PI / 2, HELD[tool]!.lean ?? 0, room);
-}
-
-/** The point the tool works on for a finger at x, y; `swing` is the turn of the handle. */
 export function aimOf(tool: ToolId | null, x: number, y: number, stage: Stage): { x: number; y: number; swing: number } {
-  if (!tool || !isHeld(tool)) return { x, y, swing: 0 };
-  const reach = reachPx(tool, stage), a = swing(tool, y, stage, reach);
-  return { x: x - Math.sin(a) * reach, y: y - Math.cos(a) * reach, swing: a };
+  const h = tool && HELD[tool];
+  if (!h) return { x, y, swing: 0 };
+  const reach = reachPx(h, stage), turn = reach * (h.wide ? TURN_WIDE : TURN), room = (left: number) => clamp((left - B.HOLD_EDGE_PX) / turn);
+  const below = room(stage.height - y), beside = h.wide ? room(stage.width - x) : 1, side = Math.PI / 2;
+  const a = lerp(side, h.lean ?? 0, below);
+  const dx = lerp(-B.HOLD_EDGE_PX / reach, Math.sin(a), beside), dy = lerp(1 - (1 - below) ** 3, Math.cos(a), beside);
+  return { x: x - dx * reach, y: y - dy * reach, swing: Math.atan2(dx, dy) };
 }
 
 /** The way back: where the finger has to be for the tool to work on x, y. */
 export function fingerFor(tool: ToolId | null, x: number, y: number, stage: Stage): [number, number] {
-  if (!tool || !isHeld(tool)) return [x, y];
-  const reach = reachPx(tool, stage);
-  let lo = y, hi = y + reach; // the tool goes down whenever the finger does, so halving finds it
-  for (let i = 0; i < 16; i++) {
-    const mid = (lo + hi) / 2;
-    if (aimOf(tool, 0, mid, stage).y < y) lo = mid;
-    else hi = mid;
+  if (!isHeld(tool)) return [x, y];
+  // The tool goes the way of the finger, one to three times as far, so half of what is missing always gets it closer.
+  let fx = x, fy = y;
+  for (let i = 0; i < 24; i++) {
+    const at = aimOf(tool, fx, fy, stage);
+    fx += (x - at.x) / 2;
+    fy += (y - at.y) / 2;
   }
-  return [x + Math.sin(swing(tool, hi, stage, reach)) * reach, hi];
+  return [fx, fy];
 }

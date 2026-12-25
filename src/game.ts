@@ -430,10 +430,12 @@ void ready.then(() => {
 const share = (p: [number, number]): [number, number] => [+(p[0] / stage.width).toFixed(4), +(p[1] / stage.height).toFixed(4)];
 
 declare global {
-  interface Window { __COZY__?: { state(): unknown } }
+  interface Window { __COZY__?: { state(): unknown; finger(at: [number, number][]): [number, number][] } }
 }
 
 window.__COZY__ = {
+  /** Where to touch so that the tool in hand works at these places, both in shares of the screen. */
+  finger: (at) => at.map(([x, y]) => (level ? share(level.fingerAt(x * stage.width, y * stage.height)) : [x, y])),
   state: () => ({
     /** As the player counts: Level 1 is `startLevel(0)`. */
     level: (level?.index ?? story?.calling ?? save.nextToPlay()) + 1,
@@ -448,7 +450,7 @@ window.__COZY__ = {
     quests: story?.lines() ?? [],
     tools: level ? hud.tools().map((t) => ({ id: t.id, screen: share(t.at) })) : [],
     petMouth: level ? share(level.mouthPx()) : [0, 0],
-    mouthFinger: level ? share(level.mouthFinger()) : [0, 0],
+    mouthFinger: level ? share(level.fingerAt(...level.mouthPx())) : [0, 0],
     stars: level?.stars ?? 0,
     guests: garden.count,
     fps: Math.round(stage.fps),

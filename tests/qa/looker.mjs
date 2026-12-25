@@ -81,7 +81,7 @@ for (const [stage, tool] of [['dirty', 'sponge'], ['soapy', 'shower'], ['wet', '
     if (!nothing) { a = Math.max(P.x0, e.x0 - pad); z = Math.min(P.x1, e.x1 + pad); y = e.y; wideFrom = null; } else if (style === 'again' && last) [a, z, y] = last; else { wideFrom ??= i; const j = i - wideFrom; y = P.y0 + (P.y1 - P.y0) * (0.08 + 0.84 * ((j * 0.382) % 1)); a = P.x0; z = P.x1; }
     if (z - a < min) { const m = (a + z) / 2; a = Math.max(0.02, m - min / 2); z = Math.min(0.98, m + min / 2); }
     last = [a, z, y]; const d = i++ % 2, ms = Math.max(90, (((z - a) * w) / v) * 1000), pts = Array.from({ length: 12 }, (_, q) => [a + ((z - a) * (q + 0.5)) / 12, y]), on = (await eye.ev(`onPet(${JSON.stringify(pts)})`)).reduce((p, q) => p + q, 0) / 12;
-    await g.drag(d ? z : a, y, d ? a : z, y, ms); down += ms / 1000; rub += (ms / 1000) * on; await sleep(120);
+    await g.wipe([[d ? z : a, y], [d ? a : z, y]], ms); down += ms / 1000; rub += (ms / 1000) * on; await sleep(120);
     const dt = sec() - t1; if (nothing) { blind += dt; run += dt; longest = Math.max(longest, run); } else run = 0; rows.push(`${b.progress.toFixed(2)}${nothing ? '*' : ':' + Math.round(e.area * S * S)}`);
   }
   const end = await g.a(0), over = (await g.st()).ailments.find((a) => a.type === 'bath'), done = over.stage !== stage || over.progress >= 1;

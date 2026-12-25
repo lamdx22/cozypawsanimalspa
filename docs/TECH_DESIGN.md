@@ -170,6 +170,7 @@ Ngân sách: dưới 120 draw call, HTML dưới 11 MB, vào level dưới 3 gi�
     tools: { id: string; screen: [number, number] }[];                // tâm nút trên khay
     petMouth: [number, number]; fps: number; quality: string; drawCalls: number; triangles: number;
   };
+  finger(at: [number, number][]): [number, number][];   // chạm vào đâu để dụng cụ đang cầm làm việc ở các điểm này (mục 20)
 }
 ```
 
@@ -453,21 +454,26 @@ viền trắng nổi và hình bầu dục gọn. Đổi hình trên miếng v�
 
 ## 20. Ngón không bao giờ che đầu dụng cụ
 
-Người dùng: "cái kính này phải có độ offset so với điểm ấn, ko là ngón tay che vào vùng nhìn mất", rồi "1 số món như này ngón tay cũng che mất khi ấn" (ống nghe, thìa siro).
+Người dùng: "cái kính này phải có độ offset so với điểm ấn, ko là ngón tay che vào vùng nhìn mất", rồi "1 số món như này ngón tay cũng che mất khi ấn" (ống nghe, thìa siro), rồi "cái vòi sen vs máy sấy thử điều chỉnh vị trí cầm là ở chỗ cán".
 
 | Kiểu | Dụng cụ | Đầu dụng cụ nằm ở đâu |
 |---|---|---|
 | Cầm cán, cán xoay về phía ngón | `magnifier`, `xray`, `cotton`, `syrup` | chếch lên trên, bên trái ngón; ngón ở trên cán |
+| Cầm cán, làm việc từ xa | `shower`, `dryer` | nước và gió trúng ở chếch lên trên, bên trái ngón, cách ngón cả thân dụng cụ và một đoạn tia; ngón ở giữa cán |
 | Nổi trên ngón, không xoay | `stethoscope`, `thermometer`, `ointment`, `eyedrops`, `treat` | ngay phía trên ngón |
-| Ngay dưới ngón, như cũ | `sponge`, `scrubber`, `brush`, `icepack`, `wrap` (to hơn ngón, chà cả vùng); `tweezers`, `bandage` (chạm thẳng vào vật); `shower`, `dryer` (vòi đã nằm lệch sẵn) | điểm chạm |
+| Ngay dưới ngón, như cũ | `sponge`, `scrubber`, `brush`, `icepack`, `wrap` (to hơn ngón, chà cả vùng); `tweezers`, `bandage` (chạm thẳng vào vật) | điểm chạm |
 
 - Mọi phép tính ở `src/tools/aim.ts`: `aimOf` đổi điểm chạm thành điểm làm việc, `fingerFor` đổi ngược lại. `Level.down/move` đổi ngay ở cửa vào. **`Touch.x, y` là chỗ dụng cụ làm việc, `Touch.fx, fy` là ngón.** Không chỗ nào khác được tự cộng thêm khoảng lệch.
 - `t.path`, `t.speed` tính theo ngón, để lúc cán xoay không bị coi là lau quá nhanh.
 - `eyedrops`, `ointment`: chạm **thẳng** vào mắt hay vào nốt cũng tính như đầu dụng cụ ở đó (`fingerPx`).
 - Ngón xuống gần mép dưới màn hình thì chuyển dần sang bên phải dụng cụ, nên chỗ thấp nhất vẫn tới được.
+- **`shower`, `dryer`** (`wide` trong `HELD`) lệch xa nên lo thêm mép phải: ngón càng gần mép phải thì càng vào ngay dưới chỗ nước, gió; ngón cách mép phải `HOLD_EDGE_PX` thì nước, gió đã ở đúng mép. Ở góc dưới bên phải hai điều kiện cùng đúng: khoảng cách từ ngón tới chỗ làm việc ngắn dần, chỉ còn `HOLD_EDGE_PX`. Đã đo: mọi điểm được tính của bước xối và sấy, sáu loài, 360×640 tới 768×1024, ngón đều trong màn hình (`tests/qa/grip.mjs`).
+- Hình của hai món này (`face: 'spot'` trong `HOLD`): điểm `by` của model (giữa cán) luôn nằm đúng dưới ngón, ở z = `FRONT` 0,78, trước mọi con thú (chỗ nhô nhất là 0,51), nên không đâm vào thú và không cần dò da dưới ngón. Cả món xoay quanh ngón cho tới khi tia từ đầu vòi đi đúng vào chỗ làm việc. Model mới của hai món này: đo lại `by` và `dip` (tia chúi xuống bao nhiêu radian so với -z).
+- Ngón trên thú mà chỗ làm việc đã ra ngoài mép (ngón ở tai trái, ở đỉnh đầu): nước, gió vẫn tuôn, không tắm được gì (`beside` trong `ToolAction`). Tắt hẳn thì trông như hỏng.
 - Số: bảng `HELD` trong `aim.ts` (đơn vị thế giới), `HOLD_FINGER_PX` 34, `HOLD_EDGE_PX` 40.
-- `state()`: vết mà dụng cụ kế tiếp thuộc hai kiểu đầu có thêm `finger`, danh sách điểm cần **chạm** (một điểm, riêng `fracture` là hai đầu đường soi); `mouthFinger` là chỗ đưa ngón tới khi đút siro hay bánh. Script test: `a.finger?.[0] ?? a.screen`.
-- Dụng cụ mới thuộc hai kiểu đầu: thêm một dòng vào `HELD` (`aim.ts`) và `HELD_ICON` (`ui/hand.ts`); có cán xoay thì thêm `turn` trong `HOLD` (`toolbox.ts`).
+- `state()`: vết mà dụng cụ kế tiếp không nằm ngay dưới ngón có thêm `finger`, danh sách điểm cần **chạm** (một điểm, riêng `fracture` là hai đầu đường soi, `bath` lúc xối và sấy là một điểm cho mỗi `todo`); `mouthFinger` là chỗ đưa ngón tới khi đút siro hay bánh. Script test: `a.finger?.[0] ?? a.screen`, với tắm thì `a.finger ?? a.todo` (`touchAt`, `wayOf` trong `tests/qa/lib.mjs`).
+- `__COZY__.finger([[x, y], …])`: với dụng cụ đang cầm, phải chạm vào đâu để nó làm việc ở các điểm này. Script test không tự tính lại khoảng lệch: `g.over`, `g.overAll` cho điểm, `g.wipe` cho một nhát vuốt.
+- Dụng cụ mới thuộc các kiểu trên: thêm một dòng vào `HELD` (`aim.ts`) và `HELD_ICON` (`ui/hand.ts`); có cán xoay thì thêm `turn` trong `HOLD` (`toolbox.ts`).
 
 ## 21. Thú mới: mỗi con một dáng, mỗi con một kiểu lông (M10, 26-12-2026)
 

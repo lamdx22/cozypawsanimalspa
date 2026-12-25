@@ -10,7 +10,7 @@ for (let n = Number(first); n <= 12 && !least; n++) {
   await g.start(Number(level)); await sleep(300); { const s = await g.st(); for (const a of s.ailments.filter((x) => x.visit === s.visit && ['leaf', 'thorn', 'burr', 'mud'].includes(x.type))) await g.job(a.id); }
   for (const t of ORDER) { if (t === tool) break; await g.sweep(t); if (t === 'sponge') { const s = await g.st(); for (const a of s.ailments.filter((x) => x.visit === s.visit && x.type === 'grime' && !x.done)) await g.job(a.id); } await sleep(400); }
   await sleep(700); await g.tool(tool); await sleep(400); let k = 0, t = 0, b = await bath();
-  for (; k < n; k++) { const y = y0 + ((k + 0.5) / n) * (y1 - y0), d = k % 2, t0 = Date.now(); await g.drag(d ? x1 : x0, y, d ? x0 : x1, y, (((x1 - x0) * w) / V) * 1000); t += (Date.now() - t0) / 1000; await sleep(60); b = await bath(); if (b.done || b.stage !== OF[tool] || b.progress >= 1) { k++; break; } }
+  for (; k < n; k++) { const y = y0 + ((k + 0.5) / n) * (y1 - y0), d = k % 2, t0 = Date.now(); await g.wipe([[d ? x1 : x0, y], [d ? x0 : x1, y]], (((x1 - x0) * w) / V) * 1000); t += (Date.now() - t0) / 1000; await sleep(60); b = await bath(); if (b.done || b.stage !== OF[tool] || b.progress >= 1) { k++; break; } }
   const over = b.done || b.stage !== OF[tool] || b.progress >= 1; tries.push(`${n}: ${over ? `done after ${k}` : b.progress}`); if (over) least = { rows: n, used: k, sec: +t.toFixed(1) };
 }
 r.note('fewest strokes', least); r.note('tries', tries); r.ok('no errors', !g.errors.length, g.errors.slice(0, 2)); await g.done(); r.end(); srv.close(); c.close();
