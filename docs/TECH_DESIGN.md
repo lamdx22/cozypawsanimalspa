@@ -468,3 +468,43 @@ Người dùng: "cái kính này phải có độ offset so với điểm ấn, 
 - Số: bảng `HELD` trong `aim.ts` (đơn vị thế giới), `HOLD_FINGER_PX` 34, `HOLD_EDGE_PX` 40.
 - `state()`: vết mà dụng cụ kế tiếp thuộc hai kiểu đầu có thêm `finger`, danh sách điểm cần **chạm** (một điểm, riêng `fracture` là hai đầu đường soi); `mouthFinger` là chỗ đưa ngón tới khi đút siro hay bánh. Script test: `a.finger?.[0] ?? a.screen`.
 - Dụng cụ mới thuộc hai kiểu đầu: thêm một dòng vào `HELD` (`aim.ts`) và `HELD_ICON` (`ui/hand.ts`); có cán xoay thì thêm `turn` trong `HOLD` (`toolbox.ts`).
+
+## 21. Thú mới: mỗi con một dáng, mỗi con một kiểu lông (M10, 26-12-2026)
+
+Người dùng chơi tới level 20: "các con vật na ná nhau. cần bổ sung nhiều động vật hơn, nhiều loại lông hơn, hiện tại nhìn cứ giống 1 kiểu vậy".
+Hiện trạng: sáu loài nhưng chỉ có bốn model (`pug` mượn `puppy`, `fox` mượn `kitten`), cả bốn cùng dáng ngồi, cùng thân, cùng một kiểu lông.
+
+### Danh sách
+
+| `<id>` | Con gì | Kiểu lông (`hide`) | Dáng, nhìn từ camera | Đợt |
+|---|---|---|---|---|
+| `puppy`, `kitten`, `bunny`, `panda` | bộ 1, giữ nguyên | `plush` | ngồi như gấu bông | có sẵn |
+| `golden` | cún golden, file `art/pets_v2/glb/puppy.glb` | `groomed` | ngồi chống hai chân trước | có sẵn |
+| `tabby` | mèo mướp, file `art/pets_v2/glb/kitten.glb` | `groomed` | ngồi thẳng, đuôi quấn chân | có sẵn |
+| `lamb` | cừu con | `curly`: len xoăn từng lọn, mặt và chân lông sát | nằm gập chân, thân như đám mây, bề ngang lớn hơn chiều cao | 1 |
+| `hedgehog` | nhím con | `spines` ở lưng và trán, bụng và mặt `velvet` | ngồi, thân tròn như quả bóng, gai toả thành vành sau đầu | 1 |
+| `turtle` | rùa con | `skin`: da trơn và mai bóng, không lông | bò bốn chân, hơi nghiêng 3/4, mai vòm cao hẳn sau đầu | 1 |
+| `penguin` | cánh cụt con | `down`: lông tơ mịn, bụng trắng bóng | đứng, thân quả trứng, hai cánh, bàn chân màng | 2 |
+| `shihtzu` | chó lông dài | `long`: lông thẳng rủ chạm đất, mái che mắt, túm tóc trên đầu | ngồi, lông phủ kín chân thành hình chuông | 2 |
+| `pug` | cún pug, thay model mượn | `velvet`: lông ngắn sát, da nhăn | ngồi bệt, ngực rộng, mõm tẹt, đuôi xoắn | 2 |
+| `fox` | cáo, thay model mượn | `groomed`, đuôi rất xù | ngồi thon, mõm nhọn, đuôi to ôm sang bên | 2 |
+
+**Điều kiện đạt:** tô đen cả mười ba con, đặt cạnh nhau, vẫn gọi đúng tên từng con. Đổi hết về một màu xám, vẫn phân biệt được tám kiểu lông. Không con nào dùng lại thân, chân hay mắt của con khác.
+
+### Quy ước model (mục 3 và 12 vẫn đúng, thêm các điều sau)
+
+- Mức thực tế và cỡ mắt nằm giữa bộ 1 và bộ 2: giải phẫu đúng loài như bộ 2, mắt to và mặt dễ thương gần bộ 1, để đứng cạnh cả hai bộ vẫn hợp.
+- Thân, đầu và mọi chỗ có thể bẩn, ướt, có bọt, có vết đều dùng material **`fur`**, kể cả da rùa và mai rùa. Độ dài lông nằm ở kênh A, da trơn là A = 0. Nhờ vậy bùn, bọt, nước và vết thương dùng chung một shader.
+- Gai nhím: hình khối thật (nón 5 cạnh), primitive riêng, material `spine`, có `COLOR_0`; tối đa 420 gai. Da dưới gai vẫn là `fur` lông ngắn. Gai nằm trong `body` và `head`, không có node riêng.
+- Mai rùa nằm trong `body`; vân mai ghi ở kênh R, viền mai ở kênh G. Chỗ cao nhất của mai phải thấy rõ từ camera, đủ một vùng rộng khoảng 0,45 cho trò ghép mảnh mai. Thêm empty `a_shell` ở giữa vùng đó, +Z hướng ra ngoài mai.
+- Loài không có tai (`penguin`, `turtle`): `ear_L`, `ear_R` là empty không có mesh. `arm_*` là cánh hoặc chân trước. Mỏ dùng material `beak`, ba cái miệng vẫn là `mouth_smile`, `mouth_open`, `mouth_sad`.
+- `_GROOM` bắt buộc với `groomed`, `long`, `curly`, `velvet`, `down`.
+- Mỗi file tối đa 15.000 tam giác, **380 KB**. Bề ngang tối đa 1,3 để lọt trong bồn và trên bàn khám. Chiều cao theo loài, từ 0,7 đến 1,2.
+- Script `art/blender/pet3_<id>.py`, xuất ra `art/pets_v3/glb/<id>.glb`, ảnh ở `art/pets_v3/renders/`. Chỉ producer chép vào `src/assets/pets/`. Không sửa, không ghi đè model và script của bộ 1 và bộ 2.
+
+### Quy ước code
+
+- `src/data/species.ts` thêm `hide` cho mỗi loài: `plush | groomed | curly | long | velvet | down | spines | skin`. Shader chọn kiểu lông theo `hide`, không theo tên loài.
+- Bảy trạng thái đang có (bụi, bùn, bọt, ướt, khô dần, rối, vết thương vẽ trong da) phải đọc được trên **cả tám** kiểu.
+- Phần tắm: bộ phận không có mesh thì không đòi. Tai, chân bị lông dài che thì tính theo chỗ nhìn thấy.
+- GLB không có `_GROOM` thì giữ đúng cách vẽ cũ.

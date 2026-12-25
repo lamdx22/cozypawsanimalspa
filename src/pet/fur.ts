@@ -65,7 +65,7 @@ uniform vec4 uCastB;           // axis, length of the limb
 uniform vec3 uCast;            // from, to (0 shoulder .. 1 paw), how much is wrapped
 uniform vec4 uBelly;           // rest point, swell
 #ifdef DIRT
-uniform float uAsk[BONES];     // how much each part calls for a wash it did not get: 0 not at all, 1 like all bare hair, 2 most, 3 its bare skin too
+uniform float uAsk[BONES];     // how much each part calls for a wash it did not get: 0 not at all, 1 like all bare hair, 2 most, 3 its bare skin too, 4 what is done already as well
 uniform vec2 uAskChin;         // the same for the head below this height
 #endif
 varying vec3 vRest, vNormalW, vToEye;
@@ -267,14 +267,17 @@ vec3 suds(vec3 n, vec3 v, vec3 hv, float ao, float cloud, vec3 dx, vec3 dy) {
 // lie where REST in pet/bath.ts calls a point finished. "miss" 0..1 is what else has a say in it: mud and wounds have work of
 // their own and stay as they are.
 vec3 lightUp(vec3 lit, float miss, float wet, float rim) {
-  miss *= max(max(uMiss.x * (1.0 - smoothstep(0.4, 0.52, vBath.y)), uMiss.y * smoothstep(0.2, 0.3, vBath.y)), uMiss.z * smoothstep(0.25, 0.5, wet)) * uMiss.w;
+  float left = max(max(uMiss.x * (1.0 - smoothstep(0.4, 0.52, vBath.y)), uMiss.y * smoothstep(0.2, 0.3, vBath.y)), uMiss.z * smoothstep(0.25, 0.5, wet));
+  miss *= max(left, 0.6 * clamp(vMore.z - 3.0, 0.0, 1.0)) * uMiss.w;
   miss *= min(1.0, vMore.z) * max(smoothstep(0.2, 0.5, vMask.a), clamp(vMore.z - 2.0, 0.0, 1.0));
   // A band of light runs up over it once a second: a still tint would only look like another coat. Wet hair stays dark in
   // between, or it would pass for dry.
-  float band = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832), call = clamp(vMore.z - 1.0, 0.0, 1.0);
+  float call = clamp(vMore.z - 1.0, 0.0, 1.0), band = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) * (1.0 + 1.5 * call) + uTime * 6.2832);
   band *= band;
-  // The one part a step still waits for never goes dark: on black hair a tint that comes and goes is only a brown shade.
-  return mix(lit, mix(vec3(1.0, 0.6, 0.16), vec3(1.0, 0.74, 0.24), call * band), miss * mix((0.2 + 0.4 * rim) * (1.0 - uMiss.z) + (0.42 + 0.14 * uMiss.z) * band, 0.56 + 0.38 * band, call));
+  // The one part a step still waits for never goes dark: on black hair a tint that comes and goes is only a brown shade. And its
+  // band is narrow and nearly white, but for foam: plain gold on a golden puppy would pass for dry hair.
+  vec3 crest = mix(vec3(1.25, 1.12, 0.62), vec3(1.0, 0.74, 0.24), uMiss.y);
+  return mix(lit, mix(vec3(1.0, 0.6, 0.16), crest, call * band), miss * mix((0.2 + 0.4 * rim) * (1.0 - uMiss.z) + (0.42 + 0.14 * uMiss.z) * band, 0.56 + 0.38 * band, call));
 }
 #endif
 

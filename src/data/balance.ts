@@ -33,10 +33,13 @@ export const BALANCE = {
   BATH_ENOUGH_LEAST: 0.65,
   BATH_SURE_SEC: 14, // từ đây, đã phủ BATH_SURE_COVER thì tự hoàn tất
   BATH_SURE_COVER: 0.35,
-  // Tắm là tắm cả người: đỉnh đầu và trán (trên tầm mắt), đôi tai, từng chân. Phần nào chưa được chạm tới chừng này số điểm của nó thì không bước nào xong
+  // Tắm là tắm cả người: đỉnh đầu và trán (trên tầm mắt), đôi tai, từng chân sau, từng chân trước. Phần nào chưa được chạm tới chừng này số điểm của nó thì không bước nào xong
   BATH_PARTS: { crown: 0.5, ears: 0.15, leg: 0.3 },
   BATH_EARS_FROM: 30, // đôi tai hiện ra ít điểm đếm hơn chừng này (mèo, gấu trúc) thì không đòi: nhỏ quá, khó chạm trúng
   BATH_TOUCHED: 0.1, // một điểm coi là đã chạm tới khi dụng cụ làm ở đó được chừng này (0 tới 1)
+  // Chân trước nằm sát bụng: nước và gió rộng hơn bọt biển, chà mỗi bụng cũng lan sang gần cả chân. Nên mỗi bước đòi một mức riêng:
+  // `share` số điểm của chân được dụng cụ làm ít nhất `touched`. Tay vuốt rộng bình thường đạt sẵn từ 0,83 (bọt biển), 1 (vòi), 0,95 (máy sấy)
+  BATH_ARM: { dirty: { touched: 0.1, share: 0.6 }, soapy: { touched: 0.4, share: 0.9 }, wet: { touched: 0.3, share: 0.8 } },
   BATH_SPREAD_SEC: 0.5,
   BATH_MISSED_FROM: 0.25,
   BATH_MISSED_SEC: 0.9, // chừng này mà phủ thêm chưa được BATH_MISSED_STEP thì chỗ sót sáng lên

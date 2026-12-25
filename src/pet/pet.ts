@@ -52,6 +52,9 @@ const ACT_SEC: Record<Act, number> = {
   relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8,
 };
 
+/** "No": one swing of the head to each side of straight ahead, this far. Both eyes show all the time. */
+const NO_YAW = 22 * DEG;
+
 /** Resting faces by comfort (GDD section 8), saddest first. */
 const MOODS = [
   { lid: 40, brow: -22, raise: 0, mouth: 'sad', pitch: 11, ears: 1, wag: 0, wagHz: 0, sway: 0, down: 0.5, breath: 1.4 },
@@ -145,6 +148,8 @@ export class Pet {
   };
   private lastRoll = 0;
   private lastYaw = 0;
+  /** Where the head was turned when the current act began. */
+  private yawFrom = 0;
   private mouthNow: 'smile' | 'open' | 'sad' = 'sad';
   private mouthPop = 1;
   private spots = 0;
@@ -466,6 +471,7 @@ export class Pet {
   do(act: Act, from?: Vector3): void {
     this.act = act;
     this.actT = 0;
+    this.yawFrom = this.sp.yaw.x;
     if (from) this.actFrom.copy(from);
     if (act === 'hop' || act === 'relief') this.sp.squash.v -= 2.2;
     if (act === 'relief') this.sp.hop.v += 0.75;
@@ -562,6 +568,7 @@ export class Pet {
     let armL = 0, armR = 0;
     let kickL = 0, kickR = 0, jiggle = 0, stretch = 0, cross = 0;
     let wag = mix.wag, wagHz: number = m.wagHz, tailUp = 0;
+    let swing: number | null = null; // the head's yaw while an act alone decides it
     let turn = 0, jump = 0, rise = 0; // the whole pet: around itself, off the seat, and how fast that goes
     let bow = 0; // how far the chest is down, radians
     const calm = this.calm;
@@ -771,14 +778,16 @@ export class Pet {
           mouth = 'smile';
           break;
         }
-        case 'wrong':
-          sp.yaw.x += Math.sin(p * Math.PI * 4) * fade * 14 * dt;
+        case 'wrong': { // it was looking at the finger: that goes first, or one swing would be wider than the other
+          const on = smooth(p / 0.2);
+          swing = this.yawFrom * (1 - on) + Math.sin(p * TAU) * NO_YAW * on * smooth((1 - p) / 0.15);
           mouth = 'sad';
           brow = -18;
           lidL = lidR = 30;
           ears = 1;
           leanX -= 0.08 * fade;
           break;
+        }
         case 'flinch':
           leanX -= 0.06 * fade;
           roll += (this.actFrom.x > this.group.position.x ? 0.16 : -0.16) * fade;
@@ -932,7 +941,11 @@ export class Pet {
     const twitch = this.twitchT < 1 ? Math.sin(this.twitchT * Math.PI * 3) * (1 - this.twitchT) * 0.22 : 0;
 
     // Springs carry everything, so poses always blend.
-    sp.yaw.to(yaw * lerp(0.35, 1, calm), dt);
+    if (swing === null) sp.yaw.to(yaw * lerp(0.35, 1, calm), dt);
+    else {
+      sp.yaw.v = (swing - sp.yaw.x) / Math.max(dt, 1e-3);
+      sp.yaw.x = swing;
+    }
     sp.pitch.to(pitch, dt);
     sp.roll.to(roll * lerp(0.45, 1, calm), dt);
     sp.leanX.to(leanX, dt);

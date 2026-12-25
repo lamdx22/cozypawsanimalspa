@@ -272,7 +272,7 @@ export const LEVELS: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['cotton', 'ointment', 'bandage'],
         ailments: [
-          { type: 'cut', part: 'body', dir: [0.1, 0.3, 0.95], appears: 0 }, // 3
+          { type: 'cut', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 3
           { type: 'scratch', part: 'arm_L', dir: [0, 0.1, 1], appears: 0 }, // 4
           { type: 'scratch', part: 'ear_R', dir: [0, -0.2, 0.98], appears: 0 }, // 5
         ],

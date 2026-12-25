@@ -40,7 +40,7 @@ Sáu bé trong mỗi chương là một nhóm bạn, mỗi loài một bé. **M�
 
 Quen nhau: Biscuit và Mango là bạn thân; Maple, Rusty, Scout, Juniper, Frost là năm bạn cáo khác nhau, không phải một; Quack và Lucky quen nhau từ lâu. Không ai bị bỏ rơi, bị đánh hay biến mất: chuyện nào cũng do bé ham chơi, tò mò hoặc tốt bụng quá mức.
 
-**Khúc ngoặt** là bất ngờ hợp lý: chuyện mới luôn nằm sẵn ở đó mà chưa ai thấy (vết rách dưới lớp bùn, cháy nắng dưới lớp cát, người nóng khi vừa khám xong chân). Ở level hai lượt, nó chính là lý do chuyển sang phòng khám.
+**Khúc ngoặt** là bất ngờ hợp lý: chuyện mới luôn nằm sẵn ở đó mà chưa ai thấy (vết rách dưới lớp bùn, cháy nắng dưới lớp cát, người nóng khi vừa khám xong chân). Vết nằm dưới lớp bẩn thì **lộ dần** khi xối và sấy, không nhảy ra lúc tắm xong (mục 5): người chơi thấy trước, Quack nói sau. Ở level hai lượt, nó chính là lý do chuyển sang phòng khám.
 
 Giọng văn: câu ngắn, từ dễ, trẻ 6 tuổi đọc được. Đùa vào **chuyện vừa xảy ra**, không đùa vào nỗi đau của bé.
 
@@ -64,7 +64,7 @@ Giọng văn: câu ngắn, từ dễ, trẻ 6 tuổi đọc được. Đùa vào
 3. Lúc phủ kín: đổi phòng, đổi khay, đổi nhạc nền, ngắt mọi tiếng lặp. Băng, sticker, bột đã quấn vẫn ở trên người bé. Rời phòng spa thì lông khô, không còn bọt hay nước.
 4. 0.95-1.7 s: bong bóng trôi hết sang phải, bé rơi xuống đệm và nhún, khay mới trượt lên. Nhiệm vụ của lượt mới sáng lên. Hết 1.7 s thì vào `care`.
 
-Nếu việc cuối của lượt cũng chính là việc làm vết ẩn hiện ra (thường gặp: sấy khô xong mới thấy vết rách) thì bước 1 dài thêm 1.2 s, để người chơi kịp thấy vết mới và câu của Quack trước khi bong bóng phủ.
+Nếu việc cuối của lượt cũng chính là việc làm vết ẩn hiện ra (thường gặp: sấy khô xong, vết rách đã lộ rõ) thì bước 1 dài thêm 1.2 s, để người chơi kịp nhìn vết và đọc câu của Quack trước khi bong bóng phủ.
 `pause()` giữa `move` thì đứng hình rồi chạy tiếp từ đúng chỗ đó.
 
 Sự kiện Falcon: phát `levelStart` đúng lúc `intro` -> `care`, **một lần cho cả level**, không phát lại khi đổi phòng. Phát `win` lúc vào `won`, `lose` với `canRevive: false` lúc vào `lost`.
@@ -77,11 +77,15 @@ mở lại sẽ gặp lại đúng bé vừa cứu; bấm `Next` thì đi tiếp
 ## 4. Điều khiển
 
 - **Chọn dụng cụ**: chạm nút ở khay. Hoặc nhấn vào nút rồi kéo luôn lên người thú trong cùng một lần chạm. Cả hai cách đều phải chạy.
-- **Dùng dụng cụ**: đặt ngón tay lên thú và kéo. Dụng cụ 3D bám theo ngón, đầu làm việc nằm **đúng điểm chạm**, không lệch lên trên. Riêng các món nhỏ thì **đầu dụng cụ không bao giờ nằm dưới ngón**: `magnifier`, `xray`, `cotton`, `syrup` được cầm ở cán, còn `stethoscope`, `thermometer`, `ointment`, `eyedrops` và miếng bánh nổi ngay trên ngón. Chạm thẳng vào mắt hay vào nốt mẩn vẫn tính. Ngón xuống gần mép dưới thì chuyển dần sang bên phải dụng cụ, nên chỗ thấp nhất vẫn tới được. Bàn tay gợi ý cũng cầm đúng như vậy. Chi tiết: TECH_DESIGN mục 20.
+- **Dùng dụng cụ**: đặt ngón tay lên thú và kéo. Dụng cụ 3D bám theo ngón. Món to hơn ngón (`sponge`, `scrubber`, `brush`, `icepack`, `wrap`) và món chạm thẳng vào vật (`tweezers`, `bandage`) thì đầu làm việc nằm ngay dưới ngón. Với các món còn lại, **đầu dụng cụ không bao giờ nằm dưới ngón**:
+  - **cầm ở cán:** `shower`, `dryer`, `magnifier`, `xray`, `cotton`, `syrup`. Với vòi sen và máy sấy, ngón ở cán, nước và gió trúng chếch **lên trên, bên trái** ngón. Ngón tới gần mép phải thì cán xoay dần về thẳng đứng, nên vẫn tới được tai phải và chân phải;
+  - **nổi ngay trên ngón:** `stethoscope`, `thermometer`, `ointment`, `eyedrops` và miếng bánh. Chạm thẳng vào mắt hay vào nốt mẩn vẫn tính.
+
+  Ngón xuống gần mép dưới thì chuyển dần sang bên phải dụng cụ, nên chỗ thấp nhất vẫn tới được. Bàn tay gợi ý cũng cầm đúng như vậy. Trong tài liệu này, **"điểm chạm" là chỗ đầu dụng cụ làm việc**, với món cầm ở cán thì không phải chỗ ngón. Chi tiết: TECH_DESIGN mục 20.
 - Dụng cụ đã chọn giữ nguyên tới khi chọn món khác. Đầu mỗi lượt chưa chọn món nào.
 - Chưa chọn dụng cụ mà vuốt lên thú: bé được vuốt ve, một tim nhỏ, không đổi Comfort. Nút khay nhún một lượt để nhắc.
 - Chỉ nhận một ngón, ngón đầu tiên. `pointercancel`, cửa sổ mất focus hoặc `pause()` coi như nhấc tay.
-- Ngón trượt ra ngoài thú: dụng cụ vẫn theo ngón, không tác dụng, không bị phạt. Trượt vào lại thì làm tiếp.
+- Đầu dụng cụ ra ngoài thú: dụng cụ vẫn theo ngón, không tác dụng, không bị phạt. Vào lại thì làm tiếp. Ngón ở ngoài thú mà nước hay gió vẫn trúng bé thì vẫn tính.
 - Tiến độ của mỗi vết được giữ khi nhấc tay, trừ nhiệt kế (mục 6).
 - Khi có ngón trên thú, đầu và thân giảm biên độ chuyển động còn 30% để vết không chạy khỏi ngón.
 
@@ -138,7 +142,7 @@ Hai ngoại lệ: `goo` phải xối nước cho mềm mới kéo ra được, n
 Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN mục 14. Luật và số:
 
 - **Điểm phủ.** Lúc dựng level, rải `BATH_POINTS` (300) điểm đều theo diện tích trên lông, **chỉ ở chỗ người chơi thấy và chạm được**. Bỏ điểm ở rìa bóng dáng (mặt da nhìn về camera dưới `BATH_FACING`), điểm sát hoặc dưới mặt nước, điểm khuất sau thành bồn, điểm bị phần khác che. Bé cúi đầu hay cụp tai thì chỗ khuất đổi theo, nên đầu mỗi bước, và mỗi lần dải vàng nhắc chỗ sót bật lên, game lọc lại theo dáng ngồi lúc đó. Chỗ không thấy thì không bao giờ đòi. Mỗi điểm có một giá trị 0..1, về 0 ở đầu mỗi bước.
-- **Quét.** Mỗi khung hình ngón ở trên lông, điểm cách chỗ chạm `d` (3D) nhận thêm `w * dt / SEC`, với `w` = 1 khi `d` < 0.6 bán kính, giảm thẳng về 0 ở mép bán kính.
+- **Quét.** Mỗi khung hình điểm chạm (với `shower`, `dryer` là chỗ nước, gió trúng) ở trên lông, điểm phủ cách nó `d` (3D) nhận thêm `w * dt / SEC`, với `w` = 1 khi `d` < 0.6 bán kính, giảm thẳng về 0 ở mép bán kính.
   Ngón đi nhanh thì nội suy: chia đường đi giữa hai khung hình thành các bước không quá nửa bán kính, chia đều `dt`. Ngón chạm vào chòm lông ngoài cùng, như chóp tai, thì tính là chạm chỗ ngay bên trong (`RIM_PX`).
 
 | Bước | Dụng cụ | Bán kính | `SEC` | Cả người, đo ở bản 07 | Riêng |
@@ -150,7 +154,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
   Thời gian do QA đo ở lượt 3, level 1 màn dọc, vuốt 400 px/s, nhát ngang chia đều từ đầu xuống chân, tính cả lúc ngón quét ra ngoài mép lông: cả lượt 11.5 s. Chỉ tính giây chà trên người thì 7 tới 8.5 s. Bản đầu mất 24 s, bản 06 khoảng 19 s. Đổi model thì đo lại, vì thời gian tỉ lệ với diện tích lông nhìn thấy.
 - **Điểm nào nhìn đã xong thì tính là xong.** Mỗi bước một ngưỡng riêng, chỉnh theo mắt chứ không theo số. Lông ướt phải sẫm và bết hơn hẳn lông khô, để chỗ chưa sấy nhìn ra ngay.
 - **Đủ.** `progress` = (số điểm đã xong / tổng) / mức cần, chặn ở 1; còn thiếu đỉnh đầu, đôi tai hay một chân thì chặn ở 0.97 (xem "Tắm là tắm cả người" dưới đây). Khi bằng 1, phần còn lại kể cả lưng tự lan nốt trong 0.5 s kèm lấp lánh và chuỗi chuông.
-- **Càng chà càng dễ**, tính riêng cho từng bước, theo số giây **chà thật** (ngón đang ở trên thú, đúng dụng cụ):
+- **Càng chà càng dễ**, tính riêng cho từng bước, theo số giây **chà thật** (điểm chạm đang ở trên thú, đúng dụng cụ):
 
   | Chà thật | Mức cần |
   |---|---|
@@ -204,8 +208,8 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 |---|---|---|---|
 | `sponge` | Vuốt dài khắp người | bảng trên | Bọt trắng phồng lên theo vệt tay, bong bóng bay |
 | `scrubber` | Chải qua lại trên `mud`; chà nhanh qua lại trên `grime` đã có xà phòng | `mud` 260·k px; `grime` 480·k px | `mud`: bùn nhão ra, chảy, đốm co lại sau từng nhát. `grime`: mảng bẩn nứt, mảnh vụn bắn, bọt ngả màu |
-| `shower` | Rê khắp người; rê hoặc giữ trên `goo` | bảng trên; `goo` 1.2 s | Tia nước từ đầu vòi, bọt trôi thành dòng xuống bồn, lông sẫm và xẹp |
-| `dryer` | Rê khắp người | bảng trên | Luồng gió, lông rạp theo hướng thổi, sáng và bông trở lại |
+| `shower` | Cầm ở cán, rê cho nước đi khắp người; rê hoặc giữ cho nước trúng `goo` | bảng trên; `goo` 1.2 s | Tia nước từ đầu vòi, bọt trôi thành dòng xuống bồn, lông sẫm và xẹp |
+| `dryer` | Cầm ở cán, rê cho gió đi khắp người | bảng trên | Luồng gió, lông rạp theo hướng thổi, sáng và bông trở lại |
 | `brush` | Chải lên lông rối | 2.4 s khi di chuyển, giữ yên thì chậm một nửa | Lông vào nếp theo ngón, sợi lông nhỏ bay |
 | `bandage` | Chạm vào vết | Dán ngay khi chạm, diễn 0.35 s | Băng ép xuống, một nhịp nảy, `plaster` thay vết |
 | `tweezers` | Chạm vào vật rồi kéo ra xa điểm bắt đầu, hướng nào cũng được | `leaf` 36, `thorn` 52, `burr` 72, `goo` 90, `stinger` 40, `splinter` 30, đều nhân k px | Vật căng theo ngón, da nhô nhẹ; đủ xa thì "póc" ra |
@@ -250,10 +254,27 @@ Không có gợi ý, nhìn màn rộng 360 px một lần, người chơi phải
 | | Trường | Người chơi thấy | Luật |
 |---|---|---|---|
 | **Bị che** | không cần khai báo | `scratch`, `tangle` trong lượt có `bath`: vẽ ngay từ đầu, lông quanh đó còn bẩn. Bôi xà phòng thì bọt phủ lên cả chỗ này | `stage` là `covered` tới khi `bath` của lượt `done`. Mở ra thì nhún một cái kèm vòng sáng |
-| **Ẩn** | `appears: n` | Không thấy gì, không có trong `state()`, không có dòng nhiệm vụ | Khi `n` `done`: sau 0.3 s vết hiện ra. Xem "Khúc ngoặt" ở mục 12 |
+| **Ẩn** | `appears: n`, với `n` không phải `bath`. `fever`, `tummy`, `flea` thì luôn theo kiểu này | Không thấy gì, không có trong `state()`, không có dòng nhiệm vụ | Khi `n` `done`: sau 0.3 s vết hiện ra. Xem "Khúc ngoặt" ở mục 12 |
+| **Lộ dần** | `appears: n`, với `n` là `bath`: `cut`, `scratch`, `rash`, `bump`, `sting`, `splinter`, `thorn`, `red_eye` | Hiện mờ khi xối, rõ hẳn khi sấy. Chưa có dòng nhiệm vụ | Trước khi `n` `done` chỉ là hình. Xem "Lộ dần" ngay dưới |
 | **Ngủ** | vết của lượt sau | Vẽ bình thường nhưng đứng yên, dòng nhiệm vụ mờ 50% | Không nằm trong tầm với của dụng cụ nào, nên không làm được và không bị tính sai. Thức dậy khi vào lượt của nó |
 
-Vết ẩn ở lượt sau thì hiện ra rồi ngủ tiếp tới khi chuyển phòng. Dụng cụ của lượt này còn vết ẩn cần tới thì **chưa** hiện dấu tích. Lượt chỉ kết thúc khi mọi vết của lượt, kể cả vết vừa hiện, đã `done`.
+**Lộ dần** (level 4, 7, 11, 16, 24, 26, 30). Vết vẫn ở đó từ đầu, chỉ là bẩn và bọt che mất. Tính theo **chính chỗ có vết**, không theo `progress` của cả bước:
+
+| Lúc | Thấy gì ở chỗ đó |
+|---|---|
+| còn bẩn, hoặc còn bọt | chưa thấy gì |
+| đang xối | bọt trôi tới đâu, vết hiện mờ tới đó, đậm khoảng một nửa |
+| đang sấy | lông khô tới đâu, vết rõ tới đó |
+| tắm xong | rõ hẳn. **Không phóng to, không nảy.** Khúc ngoặt ở mục 12 |
+| sang phòng khám | y nguyên chỗ, cỡ, màu |
+
+- Cỡ luôn là cỡ thật, chỉ độ đậm đổi. Vết là model (`thorn`, `sting`, `splinter`, `bump`) thì nhô dần lên khỏi da.
+- Chỉ đậm lên, không bao giờ mờ đi, và không có bước nhảy nào nhìn ra được. Bước tắm tự xong nốt cũng vậy: chỗ có vết chuyển mềm, và rõ hẳn trong 0.3 s sau khi `bath` `done`, dù lông quanh đó còn đang tự khô.
+- `red_eye`: mắt không bao giờ có bọt, nên lấy theo lông quanh mắt.
+- Trước khi tắm xong, vết chỉ là hình: không dụng cụ nào chạm được, không bị trừ, không có trong `ailments` của `state()`, không có dòng nhiệm vụ, gợi ý không nhắc tới.
+- Hook cho QA có trường `peek`: độ lộ 0 tới 1 của từng vết này (xối xong khoảng 0.5, sấy xong là 1). Đừng nhầm với class `peek` của nhiệm vụ đang nở (mục 10).
+
+Vết ẩn hay lộ dần của lượt sau thì ngủ tiếp tới khi chuyển phòng. Dụng cụ của lượt này còn vết ẩn cần tới thì **chưa** hiện dấu tích. Lượt chỉ kết thúc khi mọi vết của lượt, kể cả vết của khúc ngoặt, đã `done`.
 
 ### Bọ
 
@@ -664,7 +685,8 @@ Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy m
 | Gỡ xong, dán xong | `mouth_open`, nhún một cái, tim bay | 0.7 s |
 | Một `mud`, `grime` hay `goo` `done` | nhìn chỗ vừa sạch, nhướn mày, lấp lánh ở đó | 0.6 s |
 | Vết ẩn hiện ra | giật mình nhẹ, nhìn xuống chỗ đó rồi nhìn người chơi | 0.8 s |
-| Sai dụng cụ | lắc đầu hai nhịp, `mouth_sad` | 0.7 s |
+| Tắm xong, vết đã lộ rõ | không giật mình: nhìn xuống vết rồi nhìn người chơi | 0.8 s |
+| Sai dụng cụ | lắc đầu hai nhịp **cân nhau**, mỗi bên khoảng 20-25°, lúc nào cũng thấy cả hai mắt; `mouth_sad`. Cả sáu loài như nhau | 0.7 s |
 | Bọ nhảy sang chỗ mới | liếc theo con bọ, giật tai | 0.4 s |
 | Không ai chạm 8 s | nhìn về phía một vết chưa xong rồi nhìn người chơi | 1.5 s |
 | Vào `treat` | mắt mở to dán theo cái bánh, miệng há khi bánh ở gần | hết phase |
@@ -672,7 +694,18 @@ Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy m
 
 ### Khi được tắm, theo từng vùng
 
-Vùng là node lông dưới ngón tay. Làm trên cùng một vùng 0.5 s thì phản ứng bắt đầu, giữ tới 0.4 s sau khi ngón rời đi, rồi chuyển mềm sang vùng mới. Tiếng kêu của bé cách nhau ít nhất 2.5 s. Phản ứng không được đẩy vùng đang làm lệch quá 12·k px khỏi ngón.
+Vùng là node lông ở điểm chạm: dưới ngón với bọt biển và bàn chải, chỗ nước, gió trúng với vòi sen và máy sấy. Làm trên cùng một vùng 0.5 s thì phản ứng bắt đầu, giữ tới 0.4 s sau khi ngón rời đi, rồi chuyển mềm sang vùng mới. Tiếng kêu của bé cách nhau ít nhất 2.5 s.
+
+**Ngón giữ yên thì dụng cụ vẫn phải nằm trên đúng vùng đó**, trong mọi khung hình, và vết ở đó vẫn xong với tốc độ bình thường. Đây là điều kiện quan trọng nhất. Trong khuôn khổ đó, phản ứng được đẩy vùng đang làm lệch khỏi điểm chạm tối đa:
+
+| Vùng | Lệch tối đa | Ở 540×960 | QA đo được (lượt 6) |
+|---|---|---|---|
+| đầu | 40·k px | 60 px | 43-49 px; vết ở đầu trôi tới 36·k px |
+| tai | 30·k px | 45 px | 30-41 px |
+| chân sau, lúc đạp | 20·k px | 30 px | 23-26 px |
+| chân trước | 12·k px | 18 px | 12-13 px |
+| bụng, ngực | 12·k px | 18 px | 2-6 px |
+
 
 | Vùng | Bôi xà phòng, kỳ cọ | Xả nước | Sấy |
 |---|---|---|---|
@@ -688,7 +721,7 @@ Cuối mỗi bước: đủ xà phòng thì bé đội một chỏm bọt trên 
 
 ### Theo loài
 
-Thú bốn chân ngồi **chống hai chân trước**, nên không bao giờ nhấc cả hai cùng lúc. Chỉ gấu trúc giơ được hai tay.
+Thú bốn chân ngồi **chống hai chân trước**, nên không bao giờ nhấc cả hai cùng lúc, trừ thỏ khi nhảy mừng thắng. Chỉ gấu trúc giơ được hai tay.
 
 | Loài | Lúc yên (luôn có, cả khi buồn) | Khi buồn | Thắng | Vuốt ve |
 |---|---|---|---|---|
@@ -734,7 +767,7 @@ Kích thước theo px CSS trên màn 360 px, nhân `k` nhưng không quá 1.5 l
   - **Không cướp cú chạm của bé.** Hàng nhiệm vụ không phải nút của trình duyệt; game tự so toạ độ với khung thật của từng icon, nới thêm 3·u hai bên, 8·u phía trên và chỉ 2·u phía dưới. Ngoài vùng đó là của bé. Vuốt bắt đầu trên icon rồi đi ra thì từ chỗ ra là của bé. Đúng ở mọi cỡ màn (`u` = `k`, tối đa 1.5).
   - Ngang: danh sách có chữ nếu dải trái rộng từ 125 px, không thì như màn dọc nhưng xếp thành cột.
   - Nhiệm vụ của lượt sau mờ 50% tới khi chuyển phòng.
-  - Nhiệm vụ gồm toàn vết ẩn không tồn tại cho tới khi vết hiện; lúc đó trượt vào cuối hàng và nảy.
+  - Nhiệm vụ gồm toàn vết ẩn không tồn tại cho tới khúc ngoặt, kể cả khi vết đã lộ mờ từ lúc xối; lúc đó dòng nhiệm vụ trượt vào cuối hàng và nảy.
 - **Khay**: nút bằng nhau, màn dọc cạnh ô = `(w - lề an toàn trái phải - 32u - 6u(n-1)) / n`, tối đa 64u, tối thiểu 44 px; 6 món ở 360 px thì mỗi nút gần 50. Khung khay 20u, chừa 6u mỗi bên. Chỉ có icon, không chữ. Món đang chọn nhô lên 8 px, to 1.12 lần, viền hồng đậm. Cả khay kể viền không bao giờ rộng hơn màn hình trừ lề an toàn.
   **Xếp theo thứ tự cần làm** (mục 5), ở mọi level: màn dọc trái sang phải; màn ngang trên xuống, hai cột thì hết hàng trên mới tới hàng dưới. Gỡ trước, rồi rửa, rồi lần lượt từng nhiệm vụ, trong mỗi nhiệm vụ theo từng bước của vết; vết ẩn xếp sau. Món thừa (từ level 15) nằm cạnh món dễ nhầm với nó, không bao giờ đứng đầu.
   Cứ dùng món trái nhất còn việc thì đi hết khay một lượt là xong. Năm level phải cầm lại một món đã dùng: `tweezers` ở level 4, 9, 25 (khúc ngoặt lộ thêm gai, bọ, dằm) và `scrubber` ở level 24, 30 (có cả bùn lẫn bẩn khô). Luật xếp nằm ở `tests/tray_order.mjs`; `tests/check_levels.mjs` báo lỗi khi khay hay nhiệm vụ sai thứ tự.
@@ -762,10 +795,10 @@ hoàn thành việc đầu tiên bằng nó, và được lưu.
 | Khoá | Bàn tay làm gì trên vết |
 |---|---|
 | `sponge` | chạm nút ở khay, rồi **vuốt dài hình chữ S khắp người**, từ đỉnh đầu xuống ngực, bụng, hai chân, để lại vệt bọt mờ. Đi theo `todo`, nên lần diễn sau chỉ vào chỗ còn thiếu |
-| `shower`, `dryer` | như `sponge`, vuốt dài từ trên xuống |
+| `shower`, `dryer` | tay cầm ở cán; nước, gió đi như `sponge`, vuốt dài từ trên xuống |
 | `scrubber` | bài của `mud`: chạm nút ở khay, rồi chải ba bốn nhát dài ngang qua đốm bùn. Không vẽ vòng tròn "chà tại chỗ" |
 | `grime` | chỗ đó chưa có xà phòng thì chỉ `sponge` lên đó trước; có rồi thì `scrubber` chà nhanh, ngắn, qua lại |
-| `goo` | mang `shower` tới kẹo, giữ; rồi mang `tweezers` tới, kéo một đường dài |
+| `goo` | mang `shower` tới cho nước trúng kẹo, giữ; rồi mang `tweezers` tới, kéo một đường dài |
 | `brush` | chạm nút ở khay, rồi chải qua lại |
 | `tweezers` | đặt lên vật, kéo ra ngoài |
 | `flea` | chạm con bọ |
@@ -800,7 +833,7 @@ Các lúc khác, khi người chơi không làm được việc đúng nào:
 - Level khác, sau 8 s: vết của việc kế tiếp nhấp nháy và bé nhìn về đó; nếu là `bath` thì dải vàng chạy qua cả vùng chưa phủ. Không lộ dụng cụ.
 - Level khác, sau 14 s: nút của việc kế tiếp nhún nhảy. Vẫn không có bàn tay.
 
-"Bị che" được dạy bằng chính lần sai: chạm băng lên vết `covered` thì bong bóng nghĩ hiện icon dụng cụ mà `bath` đang cần. Gợi ý không bao giờ nhắc tới vết ẩn hay vết ngủ.
+"Bị che" được dạy bằng chính lần sai: chạm băng lên vết `covered` thì bong bóng nghĩ hiện icon dụng cụ mà `bath` đang cần. Gợi ý không bao giờ nhắc tới vết ẩn, vết đang lộ dần hay vết ngủ.
 
 ## 12. Nhịp kể chuyện, đút bánh, thắng, thua
 
@@ -811,7 +844,11 @@ Các lúc khác, khi người chơi không làm được việc đúng nào:
 
 **Mở đầu.** Quack nói `hello` ngay từ `intro`.
 
-**Khúc ngoặt.** Khi vết `n` `done`, sau 0.3 s mọi vết có `appears: n` cùng hiện: nảy từ 0 lên cỡ thật kèm vòng sáng, tiếng "ồ" hai nốt, bé giật mình nhẹ, Quack nói `twist.say`, nhiệm vụ mới trượt vào hàng rồi nở ra cho đọc (mục 10). Không gì được che vết vừa hiện. Không dừng thời gian, không khoá thao tác, không ngắt lần chạm đang làm dở.
+**Khúc ngoặt.** Sau khi vết `n` `done` 0.3 s: tiếng "ồ" hai nốt, bé nhìn xuống vết, Quack nói `twist.say`, rồi nhiệm vụ mới trượt vào hàng và nở ra cho đọc (mục 10). Còn vết thì tuỳ kiểu (mục 5):
+- **lộ dần** (`n` là `bath`): vết đã nằm đó, rõ hẳn, đúng cỡ từ trước câu của Quack. Chỉ thêm một vòng sáng nhẹ quanh nó, không phóng to, không nảy. Vì vậy câu của Quack không được nói như vừa phát hiện ra, mà là "nhìn kìa, sạch rồi mới thấy rõ".
+- **ẩn** (`n` là việc khác; `fever`, `tummy`, `flea` ở mọi level): nảy từ 0 lên cỡ thật kèm vòng sáng, bé giật mình nhẹ.
+
+Level 16, 26, 30 có cả hai kiểu: `fever` hiện ra cùng lúc với câu của Quack. Không gì được che các vết này. Không dừng thời gian, không khoá thao tác, không ngắt lần chạm đang làm dở.
 
 **Đút bánh**: khay trượt xuống, nút bánh to (84 px) trượt lên giữa, đã chọn sẵn. Kéo từ nút tới miệng, hoặc chạm thẳng vào miệng, đều được. Miệng há dần khi bánh cách dưới 120·k px. Thả giữa đường: bánh nảy về nút.
 Trong `TREAT_CALM_SEC` (0.9 s) đầu của `treat`, chạm thẳng vào miệng chưa tính: tay người chơi có thể còn đang vuốt dở vết cuối. Cầm bánh từ nút thì đút được ngay.
@@ -879,7 +916,7 @@ Tổng hợp bằng WebAudio, mở khoá ở lần chạm đầu. Tối đa 8 ti
 | wrong | sai | "bụp" trầm mềm, không còi |
 | job | xong một việc (bước tắm thì dùng bath_step) | một nốt, lên dần theo thang ngũ cung trong level |
 | quest | xong một dòng nhiệm vụ | chuông hai nốt |
-| twist | vết ẩn hiện ra | "ồ" hai nốt, tò mò, không giật mình |
+| twist | khúc ngoặt, cùng lúc với câu của Quack | "ồ" hai nốt, tò mò, không giật mình |
 | quack | Quack bắt đầu nói | một hai tiếng "quạc" nhỏ, cao độ đổi theo câu |
 | move | chuyển phòng | bong bóng ào qua |
 | card | bưu thiếp, polaroid, thư | giấy sột soạt / "tách" máy ảnh / phong bì mở |
@@ -909,6 +946,7 @@ Còn lại, xem khi có người chơi thử:
 - Dải vàng nhắc chỗ sót nay bật sớm, tính cả lúc nhấc tay: có bật tắt liên tục giữa các nhát ngắn làm rối mắt không. Nếu có, tăng `BATH_MISSED_SEC`, nhưng không quá 1.8 s.
 - Trẻ có thấy ngay chỗ còn sót không, hay chỉ xong nhờ vùng sáng nhắc và luật "càng chà càng dễ".
 - Người chơi có tự đi theo khay từ trái sang không, hay vẫn với bọt biển trước. Cả hai đều chơi được.
+- Level 4: gai cuối lộ mờ từ lúc xối mà nhíp đã có sẵn trong khay. Trẻ có thử gỡ sớm, không được gì rồi tưởng game hỏng không. Không bị trừ, nhưng xem có ai bỏ cuộc hay bối rối ở đó.
 - Trẻ có hiểu "giữ yên" (`icepack`, `thermometer`) khác với chà không, hay cần vòng tròn đầy dần quanh ngón cả ngoài bài dạy.
 - Ziczac 6 vòng của `wrap`: đủ sướng hay mỏi. Dự phòng vuốt dọc có làm mất động tác không.
 - `eyedrops`: nhịp mở 1.3 s, nhắm 0.7 s với trẻ nhỏ.
