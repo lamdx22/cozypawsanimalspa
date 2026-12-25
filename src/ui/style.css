@@ -240,6 +240,7 @@
 .feeding .treat { transform: none; visibility: visible; transition: transform .45s cubic-bezier(.2, 1.5, .45, 1) .2s, visibility 0s; }
 .feeding .tray, .resting .tray, .ended .tray { transform: translate(-50%, 180%); }
 .ended .treat { transform: translateY(190%); visibility: hidden; }
+.resting [data-ui="pause"], .ended [data-ui="pause"] { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
 .ended .top { transform: translateY(-190%); transition: transform .4s ease-in; }
 
 /* The clinic: the same HUD with mint edges. */
