@@ -1,19 +1,20 @@
 // A contact sheet of coats, for looking and for measuring. Development only: vite.config.ts builds index.html and nothing else.
 //   ?pets=lamb,tabby:gray,puppy:gold:velvet   id, coat, a kind of coat put on by force (needs a groomed model)
-//   &states=clean,dust,mud,soap,half,wet,drying,tangle,wound,rash,shear,shorn,miss   one row each
+//   &states=clean,dust,mud,soap,half,wet,drying,tangle,wound,rash,shear,snip,shorn,miss,acc_bow,...   one row each
 //   ?models=room,tools,...   whole models instead, as they come out of loadModel, 640 pixels each
-//   &q=high|mid|low  &cell=240  &turn=0.6  &steps=60  &live=1 (moves)  &gray=1 (one grey for all)  &black=1 (outlines)  &stand=1 (stand-ins only)
+//   &q=high|mid|low  &cell=240  &turn=0.6  &steps=60  &live=1 (moves)  &gray=1 (one grey for all)  &black=1 (outlines)  &fringe=1 (locks over the eyes)
 import { AmbientLight, Box3, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { loadModel } from '../src/core/assets';
+import { loadProps } from '../src/core/props';
 import { QUALITY, type Quality } from '../src/core/stage';
 import { COATS, type Coat } from '../src/data/coats';
-import type { PetId } from '../src/data/levels';
+import type { AccessoryId, PetId } from '../src/data/levels';
 import { SPECIES } from '../src/data/species';
 import { buildAilments } from '../src/pet/ailments';
+import { dress } from '../src/pet/dress';
 import { hideFor, type Hide } from '../src/pet/hide';
-import { buildModel, loadPet, type PetModel } from '../src/pet/model';
+import { loadPet, type PetModel } from '../src/pet/model';
 import { Pet } from '../src/pet/pet';
-import { buildStandInPet } from '../src/pet/standin';
 
 const ask = new URLSearchParams(location.search);
 const say = (k: string, or: string): string => ask.get(k) ?? or;
@@ -26,7 +27,7 @@ Math.random = () => {
   return seed / 4294967296;
 };
 
-type State = 'clean' | 'dust' | 'mud' | 'soap' | 'half' | 'wet' | 'drying' | 'tangle' | 'wound' | 'rash' | 'shear' | 'shorn' | 'miss';
+type State = 'clean' | 'dust' | 'mud' | 'soap' | 'half' | 'wet' | 'drying' | 'tangle' | 'wound' | 'rash' | 'shear' | 'snip' | 'shorn' | 'miss' | AccessoryId;
 const FRONT = new Vector3();
 
 /** Brings a fresh pet into one of the states a level can put it in. */
@@ -37,6 +38,7 @@ function put(pet: Pet, state: State): void {
     for (const a of all) a.update(1 / 30, pet, all, () => {});
   };
   const bath = () => pet.bath;
+  if (state.startsWith('acc_')) return void dress(pet, state as AccessoryId);
   if (state === 'dust' || state === 'mud') bath().soil();
   if (state === 'mud') some(ail('mud', [-0.35, -0.1, 1]), ail('grime', [0.6, 0.35, 0.8]), ail('mud', [0.45, 0.75, 0.6], 'head'));
   if (state === 'soap' || state === 'half' || state === 'miss') {
@@ -54,13 +56,14 @@ function put(pet: Pet, state: State): void {
   if (state === 'wound') some(ail('cut', [-0.35, 0.1, 1]), ail('scratch', [0.5, 0.5, 0.7]));
   if (state === 'rash') some(ail('rash', [-0.1, 0, 1]));
   if (state === 'shear') for (let i = 0; i < 6; i++) pet.shear.cut(FRONT.set(4, 0.5, 0.2), 4, 1); // one half of it, gone over a few times
+  if (state === 'snip') pet.shear.cut(FRONT.set(0.09, 0.72, 0.3), 0.04, 1); // one place, whatever hangs there
   if (state === 'shorn') pet.shear.cut(FRONT.set(0, 0.5, 0), 4, 1);
   if (state === 'miss') pet.furU.uMiss.value.set(1, 0, 0, 1);
 }
 
 /** The model of a pet, in another coat than its own when one is asked for. */
 async function modelOf(id: PetId, hide?: Hide): Promise<PetModel> {
-  const own = SPECIES[id].hide, model = (say('stand', '') === '1' || say('stand', '').split(',').includes(id)) ? buildModel(buildStandInPet(id), own) : await loadPet(id);
+  const model = await loadPet(id);
   if (!hide) return model;
   const fur = model.fur.clone();
   return { ...model, fur, hide: hideFor(hide, fur) };
@@ -116,6 +119,8 @@ async function open(): Promise<Sheet> {
   camera.lookAt(0, mid, 0);
   const flat = new MeshBasicMaterial({ color: '#000000' });
 
+  if (say('fringe', '')) for (const s of Object.values(SPECIES)) s.cropped = false;
+  await loadProps();
   const grid: { pet: Pet; scene: Scene }[][] = [];
   for (const [row, state] of states.entries()) {
     const line: { pet: Pet; scene: Scene }[] = [];
@@ -131,6 +136,7 @@ async function open(): Promise<Sheet> {
       sun.position.set(2.6, 3.2, 2.6);
       turned.rotation.y = turn;
       turned.add(pet.group);
+      turned.updateMatrixWorld();
       scene.add(turned, sun, new AmbientLight('#ffe4dc', 1.2));
       pet.setComfort(Number(say('comfort', '0.9')));
       put(pet, state);
@@ -142,7 +148,7 @@ async function open(): Promise<Sheet> {
       if (say('black', '')) scene.overrideMaterial = flat;
       for (let i = 0; i < steps; i++) {
         pet.update(1 / 30);
-        if (state !== 'clean' && state !== 'tangle' && state !== 'wound' && state !== 'rash' && state !== 'shear' && state !== 'shorn') pet.bath.update(1 / 30);
+        if (/dust|mud|soap|half|wet|drying|miss/.test(state)) pet.bath.update(1 / 30);
       }
       line.push({ pet, scene });
       const tag = document.createElement('div');

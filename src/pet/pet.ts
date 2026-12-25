@@ -173,7 +173,7 @@ export class Pet {
   private readonly bathAttr: BufferAttribute;
   /** How the hair lies: pressed flat, combed, where foam may stand. */
   readonly nap: Nap;
-  private readonly spines: Spines | null;
+  readonly spines: Spines | null;
   private trim: Trim | null = null;
   private field: BathField | null = null;
   private readonly wounds: WoundSheet;
@@ -943,7 +943,7 @@ export class Pet {
         if (c.paws !== 'none') {
           const left = c.paws === 'both' || cast === 'arm_R', right = c.paws === 'both' || !left;
           if (left && cast !== 'arm_L') armL = c.lift + beat * c.swing;
-          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing;
+          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing * (this.nature.wings ? -1 : 1);
         }
         roll += beat * c.sway + clamp(beat * 2.5, -1, 1) * c.tilt * go;
         const rump = Math.sin(this.wagPhase) * c.rump * go;
@@ -1063,8 +1063,9 @@ export class Pet {
     if (this.sparing) this.spared = this.sparing;
     const hurt = (name: BoneId) => (this.spared === name ? this.spare : 0);
     const hl = hurt('arm_L'), hr = hurt('arm_R');
-    this.pose(b.arm_L, lerp(-sp.armL.x * 1.15, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * 0.75 + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
-    this.pose(b.arm_R, lerp(-sp.armR.x * 1.15, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * 0.75 - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
+    const out = this.nature.wings ? 1.3 : 0.75, up = this.nature.wings ? 0.2 : 1.15;
+    this.pose(b.arm_L, lerp(-sp.armL.x * up, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * out + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
+    this.pose(b.arm_R, lerp(-sp.armR.x * up, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * out - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
     const kick = 0.02 + mix.sway * 0.035;
     const beat = Math.sin(t * 1.7), ll = hurt('leg_L'), lr = hurt('leg_R');
     this.pose(b.leg_L, lerp(Math.max(0, beat) * -kick - kickL, -SORE.up, ll), 0, Math.sin(t * 1.1) * 0.015 * (1 - ll));

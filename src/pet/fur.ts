@@ -40,6 +40,12 @@ const PLUSH = /* glsl */ `
 #define TUFTY 0.35
 #define FOAM_TO 0.52
 #define FOAM_UP 2.0
+#define SOAKED vec3(0.66, 0.72, 0.82)
+#else
+#define SOAKED vec3(0.69, 0.72, 0.77)
+#endif
+#ifndef WET_LOCKS
+#define WET_LOCKS vec3(0.62, 0.17, 0.62)
 #endif
 #ifndef EDGE
 #define EDGE 0.22
@@ -52,6 +58,11 @@ const PLUSH = /* glsl */ `
 #endif
 #ifndef STRANDS
 #define STRANDS uNoise
+#endif
+#ifndef STRAND
+#define STRAND vRest
+#define STRAND_X dx
+#define STRAND_Y dy
 #endif
 `;
 
@@ -174,8 +185,10 @@ void main() {
 #ifdef SHORN
   // Wool is most of the body: cut, the skin goes in to where the animal really is.
   root += aShorn * aTrim;
+#ifdef CURLY
   float sunk = length(aShorn);
   n = normalize(mix(n, -aShorn / max(sunk, 1e-4), smoothstep(0.0, 0.01, sunk) * smoothstep(0.2, 0.9, aTrim)));
+#endif
 #endif
 #endif
   float grow = len * (1.0 - muddy) * (1.0 - 0.56 * wet) * (1.0 - 0.45 * tangle) * (1.0 + 0.6 * aBath.w) * (1.0 - 0.1 * aBath.x);
@@ -352,7 +365,7 @@ vec3 lightUp(vec3 lit, float miss, float wet, float rim) {
 
 void main() {
   float t = vState.w;
-  vec3 dx = dFdx(vRest), dy = dFdy(vRest); // taken here: inside a branch they are undefined, and the noise would lose its mip level
+  vec3 dx = dFdx(vRest), dy = dFdy(vRest), sx = STRAND_X, sy = STRAND_Y; // taken here: inside a branch they are undefined, and the noise would lose its mip level
 #ifdef DIRT
   // Measured here and not at the corners of the mesh, whose straight edges would show.
   float mudAt = vState.x, crustAt = vBath.z;
@@ -375,8 +388,8 @@ void main() {
   if (t > 0.0 && vLen < 0.04) discard;
 #endif
 
-  vec4 tuft = textureGrad(uNoise, vRest * TUFTS, dx * TUFTS, dy * TUFTS);
-  vec4 hair = textureGrad(STRANDS, vRest * HAIRS, dx * HAIRS, dy * HAIRS);
+  vec4 tuft = textureGrad(uNoise, STRAND * TUFTS, sx * TUFTS, sy * TUFTS);
+  vec4 hair = textureGrad(STRANDS, STRAND * HAIRS, sx * HAIRS, sy * HAIRS);
 #ifdef HIDE
   weave(hair, tuft, dx, dy);
 #endif
@@ -453,8 +466,8 @@ void main() {
   float h = hair.r;
   if (lock > 0.01) {
     // Water draws the locks out into long runs; mud and tangles leave them in clumps.
-    vec3 s = uDensity * mix(vec3(0.42), vec3(0.62, 0.17, 0.62), wet * (1.0 - max(mud, tangle)));
-    h = mix(h, textureGrad(uNoise, vRest * s + 0.37, dx * s, dy * s).r, lock * LOCKED);
+    vec3 s = uDensity * mix(vec3(0.42), WET_LOCKS, wet * (1.0 - max(mud, tangle)));
+    h = mix(h, textureGrad(uNoise, STRAND * s + 0.37, sx * s, sy * s).r, lock * LOCKED);
   }
   h = clamp(h + (tuft.a - 0.5) * TUFTY, 0.0, 1.0);
 #ifdef SKIN
@@ -531,7 +544,7 @@ void main() {
   col = mix(col, mudCol, mud);
   if (t > 0.0) col = mix(col, vCrustCol * mix(0.6, 1.3, h), caked);
   // Water makes hair dark and deep in colour, not just dim.
-  vec3 soaked = col * mix(col, vec3(1.0), 0.36) * vec3(0.66, 0.72, 0.82) * (0.52 + 0.68 * h);
+  vec3 soaked = col * mix(col, vec3(1.0), 0.36) * SOAKED * (0.52 + 0.68 * h);
   col = mix(col, soaked, wet * SOAKS * (1.0 - mud));
 #endif
   col = mix(col, col * vec3(1.0, 0.42, 0.42) + vec3(0.16, 0.012, 0.018) * (0.4 + 0.6 * min(1.0, dot(col, vec3(1.2)))), vMore.x * 0.8);
@@ -612,7 +625,17 @@ void main() {
   wet *= 1.0 - bare;
   lit += vec3(1.0, 0.94, 0.86) * spec * wet * 0.42 * smoothstep(0.5, 0.95, h) * (1.0 - mud);
   // Black hair cannot get any darker: there the water shows as a cold sheen on every lock.
+#ifndef HIDE
   lit += vec3(0.105, 0.13, 0.17) * wet * smoothstep(0.15, 0.75, h) * smoothstep(0.12, 0.03, grey) * (0.45 + 0.55 * ndv) * ao * (1.0 - mud);
+#else
+  // Laid out flat in one piece it would turn blue: it stays black, and the window shines on it as on lacquer.
+  float lacquer = wet * smoothstep(0.12, 0.03, grey) * ao * (1.0 - mud);
+  if (lacquer > 0.0) {
+    vec3 nb = normalize(n + (vec3(tuft.b, tuft.r, tuft.a) - 0.5) * 0.3);
+    lit *= 1.0 - 0.45 * lacquer;
+    lit += lacquer * vec3(1.0, 0.96, 0.92) * (pow(clamp(dot(nb, hv), 0.0, 1.0), 60.0) * 0.5 * (0.7 + 0.3 * hair.r) + 0.018 * smoothstep(0.0, 0.9, reflect(-v, nb).y));
+  }
+#endif
 
   if (mud > 0.003 && t == 0.0) {
     // Thick mud: one heavy, glossy lump with a rounded rim, nothing like the dust around it.

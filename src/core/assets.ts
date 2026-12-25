@@ -29,8 +29,6 @@ async function bytes(url: string): Promise<Uint8Array<ArrayBuffer>> {
   return out;
 }
 
-export const hasModel = (name: string): boolean => `../assets/${name}.glb` in glbUrls;
-
 /** The scene of `src/assets/<name>.glb`, parsed once. The caller must clone what it changes. */
 export function loadModel(name: string): Promise<Group | null> {
   let hit = cache.get(name);
