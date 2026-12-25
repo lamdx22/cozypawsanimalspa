@@ -219,6 +219,6 @@ export class Hints {
     };
     // Pull away from the middle of the pet, where there is room.
     const out = to[0] >= c.stage.width / 2 ? 1 : -1;
-    hand.show({ kind, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, aim, unit: unitPx(c.stage), out, k, path });
+    hand.show({ kind, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, aim, unit: unitPx(c.stage), out, k, path, beat: a.job?.beat?.() });
   }
 }

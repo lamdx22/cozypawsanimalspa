@@ -64,7 +64,7 @@ export class Gash implements Job {
   /** Corners of each paw, for the one that calls. */
   private readonly own: number[][];
   private calls = -1;
-  private beat = 0;
+  private pulse = 0;
   private born = 0;
   private shut = 0;
   private tied = 0;
@@ -129,7 +129,7 @@ export class Gash implements Job {
     const from = propGeometry('gash_tab').getAttribute('position'), to = this.flatPaws.getAttribute('position') as BufferAttribute, row = lerp(OPEN, SHUT, shut);
     for (let i = 0; i < N; i++) {
       if (only >= 0 && i !== only) continue;
-      const [x, z] = ORDER[i], s = PAW * (pop || this.pop[i] * (1 + Math.sin(this.bump[i] * Math.PI * 3) * this.bump[i] * 0.3 + (i === this.calls ? this.beat : 0))), way = -z;
+      const [x, z] = ORDER[i], s = PAW * (pop || this.pop[i] * (1 + Math.sin(this.bump[i] * Math.PI * 3) * this.bump[i] * 0.3 + (i === this.calls ? this.pulse : 0))), way = -z;
       for (let v = 0; v < from.count; v++) to.setXYZ(i * from.count + v, x * COLUMN + from.getX(v) * s * way, from.getY(v) * s, z * row + from.getZ(v) * s * way);
     }
   }
@@ -321,7 +321,7 @@ export class Gash implements Job {
     const calls = a.stage === 'gaping' && this.born > 1 ? n : -1;
     if (calls !== this.calls) this.dirty = true;
     this.calls = calls;
-    this.beat = 0.13 + 0.13 * Math.sin(this.t * (this.call > 0 ? 16 : 6));
+    this.pulse = 0.13 + 0.13 * Math.sin(this.t * (this.call > 0 ? 16 : 6));
     if (!this.dirty) {
       if (calls < 0) return;
       this.write(this.shut, 0, calls);

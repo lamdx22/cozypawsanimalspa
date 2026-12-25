@@ -21,8 +21,8 @@ import { Trim } from './trim';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
 
 /** What is being done to it right now. The first four react to the part under the finger. */
-export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince' | 'pour';
-export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle' | 'stamp';
+export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince' | 'pour' | 'breathe';
+export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle' | 'stamp' | 'cough' | 'sigh';
 export type Stage = 'normal' | 'treat' | 'glad' | 'win' | 'lose';
 
 export interface SkinHit {
@@ -53,7 +53,7 @@ const SORE = { up: 0.35, in: 0.08 };
 /** One bow and the sitting up after it. */
 const BOW_SEC = 2.5;
 const ACT_SEC: Record<Act, number> = {
-  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8, stamp: 1,
+  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8, stamp: 1, cough: 0.95, sigh: 2,
 };
 
 /** From the middle of the head to where the left ear would be. Straight ahead of an ear is the middle of the face. */
@@ -116,6 +116,8 @@ export class Pet {
   readonly feels = { left: true, right: true };
   /** 0..1 it is cold and shivers all the time. */
   cold = 0;
+  /** 0..1 how full its lungs are, for a breath one can see and time; null: it breathes by itself. */
+  lungs: number | null = null;
   /** 0..1 its spines stand on end; sinks by itself. */
   bristle = 0;
   /** These two paws are held fast. */
@@ -775,6 +777,19 @@ export class Pet {
         pitch += 0.07;
         mouth = calmly;
         break;
+      case 'breathe': { // still, eyes on the mask: wide while the air goes in, shut while it comes out
+        const l = clamp(this.lungs ?? 0);
+        lidL = lidR = lerp(74, 0, smooth((l - 0.12) / 0.3));
+        lookX = 0;
+        lookY = -0.7;
+        yaw *= 0.15;
+        roll *= 0.2;
+        pitch -= 0.06 * l;
+        brow = -9;
+        raise = 0.012 * l;
+        mouth = calmly;
+        break;
+      }
       case 'dry':
         lidL = lidR = 45;
         roll += side * 0.1;
@@ -934,6 +949,29 @@ export class Pet {
           pitch += p < 0.5 ? -0.2 * Math.sin(p * Math.PI) : 0.22 * fade * 2;
           if (p > 0.5 && p - dt / len <= 0.5) sp.squash.v -= 2;
           break;
+        case 'cough': { // twice, out of the chest
+          const one = Math.max(0, Math.sin(clamp((p - 0.12) / 0.28) * Math.PI)), two = Math.max(0, Math.sin(clamp((p - 0.48) / 0.34) * Math.PI)), k = Math.max(one, two);
+          pitch += 0.2 * k - 0.05;
+          leanX += 0.07 * k;
+          stretch -= 0.02 * k;
+          smileEyes = false;
+          lidL = lidR = lerp(24, 72, Math.min(1, k * 2));
+          brow = -14;
+          mouth = k > 0.25 ? 'open' : 'sad';
+          ears = Math.max(ears, 0.5 + 0.4 * k);
+          break;
+        }
+        case 'sigh': { // a deep breath in, a long one out, and everything sinks
+          const up = p < 0.28 ? Math.sin((p / 0.28) * Math.PI * 0.5) : 1 - smooth((p - 0.28) / 0.35);
+          pitch += -0.16 * up + 0.05 * (1 - up);
+          raise = 0.014 * up;
+          smileEyes = p > 0.3;
+          lidL = lidR = 0;
+          brow = 4;
+          mouth = 'open';
+          wag = Math.max(wag, p > 0.45 ? 0.4 : 0);
+          break;
+        }
         case 'shiver':
           sp.leanZ.x += Math.sin(this.actT * 70) * 0.006 * fade;
           smileEyes = true;
@@ -1107,7 +1145,7 @@ export class Pet {
     sp.armL.to(Math.min(armL, most), dt);
     sp.armR.to(Math.min(armR, most), dt);
 
-    const breathe = Math.sin(t * 2.1 * mix.breath) * 0.5 + 0.5;
+    const breathe = this.lungs ?? Math.sin(t * 2.1 * mix.breath) * 0.5 + 0.5, deep = this.lungs === null ? 1 : 2.2;
     const tremble = Math.sin(t * 46) * (this.stage !== 'normal' ? 0 : Math.max(this.mood === 0 ? 0.0025 : 0, this.cold * 0.0042));
     const root = this.skel.root;
     root.position.set(tremble + Math.sin(t * 25) * 0.0035 * jiggle, this.air + jump + Math.max(-0.01, sp.hop.x), 0);
@@ -1115,8 +1153,11 @@ export class Pet {
     root.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
     root.rotation.set(sp.leanX.x + bow, turn, sp.leanZ.x);
 
-    b.body.scale.set(1 + breathe * 0.012, 1 + breathe * 0.008, 1 + breathe * 0.022);
-    this.pose(b.head, sp.pitch.x, sp.yaw.x, sp.roll.x, 0, breathe * 0.006, 0);
+    b.body.scale.set(1 + breathe * 0.012 * deep, 1 + breathe * 0.008 * deep, 1 + breathe * 0.022 * deep);
+    this.pose(b.head, sp.pitch.x, sp.yaw.x, sp.roll.x, 0, breathe * 0.006 * deep, 0);
+    if (this.lungs !== null) this.furU.uBelly.value.set(this.belly.x, this.belly.y + 0.05, this.belly.z, breathe * 0.05);
+    else if (this.puffed) this.furU.uBelly.value.w = 0;
+    this.puffed = this.lungs !== null;
 
     // Ears lag behind the head and drop with the mood.
     const dRoll = (sp.roll.x - this.lastRoll) / Math.max(dt, 1e-3), dYaw = (sp.yaw.x - this.lastYaw) / Math.max(dt, 1e-3);
@@ -1269,6 +1310,7 @@ export class Pet {
   private cheerT = 0;
   private tailUp = 0;
   private browL = -12;
+  private puffed = false;
   private browY = 0;
   private cross = 0;
   private spared: BoneId | null = null;

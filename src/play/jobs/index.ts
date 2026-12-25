@@ -1,6 +1,7 @@
 import type { Ailment } from '../../pet/ailments';
 import type { Pet } from '../../pet/pet';
 import { Bucket } from './bucket';
+import { Cough } from './cough';
 import { Film } from './film';
 import { Gash } from './gash';
 import { Ice } from './ice';
@@ -18,6 +19,7 @@ export function makeJob(a: Ailment, pet: Pet): Job | null {
     case 'ice': return new Ice(a, pet);
     case 'quill': return new Quill(a, pet);
     case 'shed': return new Shed(a, pet);
+    case 'cough': return new Cough(a, pet);
     case 'film': return new Film(a, pet);
     case 'gash': return new Gash(a, pet);
     case 'rinse': return new Rinse(a, pet);

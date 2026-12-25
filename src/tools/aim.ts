@@ -21,6 +21,7 @@ const HELD: Partial<Record<ToolId, Held>> = {
   ointment: { end: 0.03 },
   eyedrops: { end: 0.1 },
   treat: { end: 0.09 },
+  mist: { end: 0.1 },
   // Water and air come down away from the tool: what has to be seen reaches from there to the head of the tool.
   shower: { end: 0.3, hold: 0.42, lean: 0.8, wide: true },
   dryer: { end: 0.3, hold: 0.42, lean: 0.8, wide: true },
