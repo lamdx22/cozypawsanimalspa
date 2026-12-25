@@ -58,7 +58,9 @@ export class Ending {
     const { sway, hop } = pet.nature.cheer, top = pet.model.top, wide = pet.model.half * 2 + 0.16 + 2 * sway;
     const tip = Math.max(top, pet.model.crown.y + TALL[this.s.accessory]);
     const above = Math.max(0, tip + hop - top - 0.15);
-    stage.frame({ look: new Vector3(0, top * 0.56 + above / 2, 0), from: new Vector3(0.1, 1.12, 4.3), boxW: wide, boxH: top + 0.3 + above }, 2.2);
+    // A head far out on one side, the turtle's, takes its present there as well: the picture moves over a little.
+    const aside = pet.model.crown.x * 0.22;
+    stage.frame({ look: new Vector3(aside, top * 0.56 + above / 2, 0), from: new Vector3(0.1 + aside, 1.12, 4.3), boxW: wide, boxH: top + 0.3 + above }, 2.2);
   }
 
   private eat(): void {
