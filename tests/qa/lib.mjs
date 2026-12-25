@@ -89,6 +89,10 @@ export const touchAt = (a) => a.finger?.[0] ?? a.screen;
  * these are beside the `todo` points for those two tools. Point tool and step must match, as for `touchAt`. */
 export const wayOf = (a) => a.finger ?? a.todo ?? [];
 
+/** For the `init` of a page: __aim(x, y) is where the tool works for a finger at x, y (px): the way back of __COZY__.finger. That one moves by a third to the whole of what the water moves, so this closes in on it. __fingers2: every touch, [ms, s|m|e, x, y]; __water2: where the tool in hand worked at each of them (asked at once: when a step is over the tool may be gone). */
+export const AIM = `window.__aim = (X, Y, n = 60) => { if (!__COZY__.finger) return [X, Y]; const W = innerWidth, H = innerHeight; let x = X - 40, y = Y - 40; for (let i = 0; i < n; i++) { const [f] = __COZY__.finger([[x / W, y / H]]); x += (X - f[0] * W) * 0.8; y += (Y - f[1] * H) * 0.8; } return [x, y]; };
+ window.__fingers2 = []; window.__water2 = []; for (const k of ['touchstart', 'touchmove', 'touchend']) addEventListener(k, (e) => { const t = e.touches[0]; __fingers2.push([performance.now(), k[5], t ? t.clientX : null, t ? t.clientY : null]); __water2.push(t && window.__COZY__ ? __aim(t.clientX, t.clientY, 25) : null); }, true);`;
+
 /** For the `init` of a page: every 120 ms, is a place where the finger has to go (section 20 of TECH_DESIGN) under a button or off the screen? A touch there
  * would take another tool instead of doing the job. Read it with g.ev('__fingers'): { 'level wound': [what is in the way, x, y, how many times seen] }. */
 export const WATCH_FINGERS = `window.__fingers = {}; setInterval(() => { const g = window.__COZY__; if (!g || !document.body.classList.contains('ready')) return; const s = g.state(); if (s.phase !== 'care' && s.phase !== 'treat') return;
