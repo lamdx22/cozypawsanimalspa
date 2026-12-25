@@ -3,7 +3,7 @@
 Dữ liệu cho đợt 1 của `docs/M10_DESIGN.md`, cùng định dạng với `docs/LEVELS.md` để chép thẳng vào `src/data/levels.ts`. Trong lúc QA còn kiểm bản 11 thì `docs/LEVELS.md` vẫn là bản đúng; file này chỉ thay nó khi producer bảo.
 Cách đọc `id`, `part`, `dir`, `appears`, `twist`, thứ tự khay và thứ tự nhiệm vụ: giữ như `docs/LEVELS.md`. Chỉ ghi ở đây những gì khác.
 
-**Đã kiểm:** chữ, thứ tự khay, màu, vị trí trên file GLB thật, số giây, mức sao và các phép đếm chống lặp, cho **cả sáu bước**, bằng `node tests/m10/check.mjs`. `// n, cần đo` trong dữ liệu là chỗ dev phải ngắm lại trong game (mục 5). **Chưa kiểm:** chưa ai chơi thử. Số giây của việc mới và của câu đố là ước lượng.
+**Đã kiểm:** chữ, thứ tự khay, màu, vị trí trên file GLB thật, số giây, mức sao và các phép đếm chống lặp, cho **cả sáu bước**, bằng `node tests/m10/check.mjs`. `// n, cần đo` trong dữ liệu là chỗ dev phải ngắm lại trong game (mục 5). **Chưa kiểm:** chưa có người chơi thử; số giây do máy đo (mục 3), riêng `fleece`, `shell`, `bones`, `locket`, `mix` còn là ước lượng.
 
 ## 1. Bật dần theo sáu bước
 
@@ -22,7 +22,7 @@ Sáu bước dưới đây là thứ tự làm, và là sáu bộ 30 level mà `
 | Bước | Cần có trong game | Level đổi khi bật |
 |---|---|---|
 | 1 | vết và dụng cụ của bản 11; đủ 13 loài bằng model thật và màu lông mới ở mục 4; `DRAIN_IDLE_SEC` (mục 3); bỏ đút bánh; `goo` ở lượt không tắm | cả bảng ở mục 2 |
-| 2 | `glove` (`stuck`, `sand_ear`), `quill`, `shed`, `ice`, `cough`, `rinse`, `dull_shell` | 12, 13, 14, 17, 20, 21, 26, 27, 28, 29 |
+| 2 | `glove` (`stuck`, `sand_ear`), `quill`, `shed`, `ice`, `cough`, `rinse`, `dull_shell` | 13, 14, 17, 20, 21, 26, 27, 28, 29 |
 | 3 | phần chung của câu đố, `vines`, `germ` | 9, 12, 18, 24, 27 |
 | 4 | `fleece` | 10, 25 |
 | 5 | `shell`, `bones`, `locket`, `mix` | 15, 21, 22, 30 |
@@ -41,36 +41,36 @@ Số sau tên câu đố là mức. **In đậm** ở cột "Lần đầu gặp"
 <!-- tables.mjs: overview -->
 | # | Bé, loài, màu | Việc | Lần đầu gặp | Giây | Có từ bước |
 |---|---|---|---|---|---|
-| 1 | Biscuit, `puppy` gold | **spa:** tắm cả người, bùn | tắm cả người, bùn | 46 | 1 |
-| 2 | Mango, `kitten` orange | **khám:** 3 vết trầy | vết trầy | 44 | 1 |
-| 3 | Clover, `bunny` gray | **khám:** 4 ong đốt | ong đốt | 41 | 1 |
-| 4 | Bao, `panda` classic | **spa:** tắm cả người, bùn, 2 lá, 2 gai | lá, gai | 46 | 1 |
-| 5 | Dumpling, `pug` fawn | **khám:** sốt, 2 vết trầy | sốt | 45 | 1 |
-| 6 | Maple, `fox` red | **spa:** 4 lông rối, 5 lá | lông rối | 39 | 1 |
-| 7 | Peanut, `golden` honey | **spa:** tắm cả người, 2 bùn → **khám:** vết trầy, 2 vết xước | vết xước | 60 | 1 |
-| 8 | Pepper, `tabby` silver | **spa:** 2 lá, gai → **khám:** gãy xương, 2 vết xước | gãy xương | 40 | 1 |
-| 9 | Domino, `hedgehog` brown | **khám:** Gỡ dây 1, 2 bọ, 2 vết xước | **Gỡ dây**, bọ | 36 | 3 |
-| 10 | Daisy, `lamb` blackface | **spa:** cắt len, 3 dằm, vết xước | **cắt len**, dằm | 33 | 4 |
-| 11 | Pudding, `pug` apricot | **spa:** 3 kẹo nhầy → **khám:** 2 ong đốt | kẹo nhầy | 47 | 1 |
-| 12 | Rusty, `fox` amber | **khám:** đau bụng + Tìm bệnh 1 → **spa:** 2 lá, rửa một chỗ | đau bụng, **Tìm bệnh**, **rửa một chỗ** | 56 | 3 |
-| 13 | Cocoa, `bunny` agouti | **khám:** 2 tai đầy cát, 2 mắt đỏ, vết xước | **tai đầy cát**, mắt đỏ | 39 | 2 |
-| 14 | Smokey, `kitten` gray_tabby | **spa:** 2 lá, gỡ cái xô, rửa một chỗ | **gỡ cái xô** | 34 | 2 |
-| 15 | Brownie, `turtle` sea | **khám:** Ghép mai 1, cục u, vết trầy | **Ghép mảnh**, cục u | 40 | 5 |
-| 16 | Noodle, `lamb` cocoa | **spa:** tắm cả người, bùn, 2 lá → **khám:** sốt | - | 56 | 1 |
-| 17 | Scout, `golden` red | **khám:** rụng lông, vết trầy, 2 dằm | **rụng lông** | 48 | 2 |
-| 18 | Momo, `shihtzu` gold | **spa:** Gỡ dây 2, 3 quả ké, 2 lông rối | quả ké | 41 | 3 |
-| 19 | Luna, `tabby` ginger | **khám:** 4 lớp khô, 2 mắt đỏ | **lớp khô** | 34 | 6 |
-| 20 | Juniper, `hedgehog` chestnut | **khám:** 5 đồ cắm trên gai, dằm, cục u | **đồ cắm trên gai** | 35 | 2 |
-| 21 | Bobo, `penguin` gray | **spa:** lá, rửa một chỗ → **khám:** gãy xương + Ghép xương 2 | - | 56 | 5 |
-| 22 | Bean, `pug` silver | **khám:** nốt ngứa + Pha thuốc 1, 2 nốt ngứa, sốt | nốt ngứa, **Pha thuốc** | 41 | 5 |
-| 23 | Mochi, `bunny` dutch | **spa:** tắm cả người, bẩn khô, kẹo nhầy | bẩn khô | 44 | 1 |
-| 24 | Sunny, `puppy` cream | **khám:** Gỡ dây 3, cục u, vết trầy | - | 50 | 3 |
-| 25 | Snowball, `lamb` cream | **spa:** 2 lá, cắt len → **khám:** khép vết rách, vết xước | **khép vết rách** | 46 | 6 |
-| 26 | Olive, `turtle` moss | **spa:** 2 bùn, rửa một chỗ, 2 lớp khô, đánh bóng mai | **đánh bóng mai** | 42 | 6 |
+| 1 | Biscuit, `puppy` gold | **spa:** tắm cả người, bùn | tắm cả người, bùn | 52 | 1 |
+| 2 | Mango, `kitten` orange | **khám:** 3 vết trầy | vết trầy | 48 | 1 |
+| 3 | Clover, `bunny` gray | **khám:** 4 ong đốt | ong đốt | 45 | 1 |
+| 4 | Bao, `panda` classic | **spa:** tắm cả người, bùn, 2 lá, 2 gai | lá, gai | 55 | 1 |
+| 5 | Dumpling, `pug` fawn | **khám:** sốt, 2 vết trầy | sốt | 49 | 1 |
+| 6 | Maple, `fox` red | **spa:** 4 lông rối, 5 lá | lông rối | 44 | 1 |
+| 7 | Peanut, `golden` honey | **spa:** tắm cả người, 2 bùn → **khám:** vết trầy, 2 vết xước | vết xước | 67 | 1 |
+| 8 | Pepper, `tabby` silver | **spa:** 2 lá, gai → **khám:** gãy xương, 2 vết xước | gãy xương | 43 | 1 |
+| 9 | Domino, `hedgehog` brown | **khám:** Gỡ dây 1, 2 bọ, 2 vết xước | **Gỡ dây**, bọ | 39 | 3 |
+| 10 | Daisy, `lamb` blackface | **spa:** cắt len, 3 dằm, vết xước | **cắt len**, dằm | 36 | 4 |
+| 11 | Pudding, `pug` apricot | **spa:** 3 kẹo nhầy → **khám:** 2 ong đốt | kẹo nhầy | 49 | 1 |
+| 12 | Rusty, `fox` amber | **khám:** đau bụng + Tìm bệnh 1 → **spa:** 2 lá, rửa một chỗ | đau bụng, **Tìm bệnh**, **rửa một chỗ** | 61 | 3 |
+| 13 | Cocoa, `bunny` agouti | **khám:** 2 tai đầy cát, 2 mắt đỏ, vết xước | **tai đầy cát**, mắt đỏ | 46 | 2 |
+| 14 | Smokey, `kitten` gray_tabby | **spa:** 2 lá, gỡ cái xô, rửa một chỗ | **gỡ cái xô** | 42 | 2 |
+| 15 | Brownie, `turtle` sea | **khám:** Ghép mai 1, cục u, vết trầy | **Ghép mảnh**, cục u | 43 | 5 |
+| 16 | Noodle, `lamb` cocoa | **spa:** tắm cả người, bùn, 2 lá → **khám:** sốt | - | 62 | 1 |
+| 17 | Scout, `golden` red | **khám:** rụng lông, vết trầy, 2 dằm | **rụng lông** | 58 | 2 |
+| 18 | Momo, `shihtzu` gold | **spa:** Gỡ dây 2, 3 quả ké, 2 lông rối | quả ké | 47 | 3 |
+| 19 | Luna, `tabby` ginger | **khám:** 4 lớp khô, 2 mắt đỏ | **lớp khô** | 37 | 6 |
+| 20 | Juniper, `hedgehog` chestnut | **khám:** 5 đồ cắm trên gai, dằm, cục u | **đồ cắm trên gai** | 46 | 2 |
+| 21 | Bobo, `penguin` gray | **spa:** lá, rửa một chỗ → **khám:** gãy xương + Ghép xương 2 | - | 62 | 5 |
+| 22 | Bean, `pug` silver | **khám:** nốt ngứa + Pha thuốc 1, 2 nốt ngứa, sốt | nốt ngứa, **Pha thuốc** | 44 | 5 |
+| 23 | Mochi, `bunny` dutch | **spa:** tắm cả người, bẩn khô, kẹo nhầy | bẩn khô | 52 | 1 |
+| 24 | Sunny, `puppy` cream | **khám:** Gỡ dây 3, cục u, vết trầy | - | 58 | 3 |
+| 25 | Snowball, `lamb` cream | **spa:** 2 lá, cắt len → **khám:** khép vết rách, vết xước | **khép vết rách** | 48 | 6 |
+| 26 | Olive, `turtle` moss | **spa:** 2 bùn, rửa một chỗ, 2 lớp khô, đánh bóng mai | **đánh bóng mai** | 50 | 6 |
 | 27 | Truffle, `penguin` cocoa | **khám:** chân kẹt băng, sốt + Tìm bệnh 2 | **chân kẹt băng** | 43 | 3 |
-| 28 | Bamboo, `panda` cocoa | **spa:** 2 quả ké, rửa một chỗ → **khám:** đau bụng, sốt | - | 49 | 2 |
-| 29 | Frost, `fox` arctic | **khám:** ho, 2 cục u, sốt | **ho** | 44 | 2 |
-| 30 | Lucky, `puppy` red | **spa:** tắm cả người, bùn, lông rối, quả ké → **khám:** 2 vết trầy, Ghép mặt dây 3 | - | 98 | 5 |
+| 28 | Bamboo, `panda` cocoa | **spa:** 2 quả ké, rửa một chỗ → **khám:** đau bụng, sốt | - | 52 | 2 |
+| 29 | Frost, `fox` arctic | **khám:** ho, 2 cục u, sốt | **ho** | 47 | 2 |
+| 30 | Lucky, `puppy` red | **spa:** tắm cả người, bùn, lông rối, quả ké → **khám:** 2 vết trầy, Ghép mặt dây 3 | - | 106 | 5 |
 <!-- / -->
 
 ### Nội dung tạm
@@ -80,30 +80,29 @@ Level không có trong bảng này thì đã là bản cuối ngay từ bước 
 <!-- tables.mjs: interim -->
 | # | Ở bước | Bé, loài, màu | Việc | Giây | `drain` |
 |---|---|---|---|---|---|
-| 9 | 1 tới 2 | Domino, `hedgehog` brown | **khám:** 2 gai, 2 bọ, 2 vết xước | 29 | 0.0105 |
-| 10 | 1 tới 3 | Daisy, `lamb` blackface | **spa:** 2 gai, 3 lông rối, 2 vết xước | 32 | 0.0094 |
-| 12 | 1 | Rusty, `fox` amber | **khám:** đau bụng → **spa:** 2 lá, kẹo nhầy | 36 | 0.0091 |
-| 12 | 2 | Rusty, `fox` amber | **khám:** đau bụng → **spa:** 2 lá, rửa một chỗ | 40 | 0.0079 |
-| 13 | 1 | Cocoa, `bunny` agouti | **khám:** 2 mắt đỏ, 2 vết xước, vết trầy | 39 | 0.0078 |
-| 14 | 1 | Smokey, `kitten` gray_tabby | **spa:** 2 lá, 2 kẹo nhầy, lông rối | 31 | 0.01 |
-| 15 | 1 tới 4 | Brownie, `turtle` sea | **khám:** 2 cục u, vết trầy | 30 | 0.0101 |
-| 17 | 1 | Scout, `golden` red | **khám:** vết trầy, cục u, 2 dằm | 48 | 0.0063 |
-| 18 | 1 tới 2 | Momo, `shihtzu` gold | **spa:** 2 lông rối, 3 quả ké, 2 bọ | 37 | 0.0081 |
-| 19 | 1 tới 5 | Luna, `tabby` ginger | **khám:** 2 mắt đỏ, 2 nốt ngứa, cục u | 33 | 0.0092 |
-| 20 | 1 | Juniper, `hedgehog` chestnut | **khám:** 3 dằm, cục u, vết trầy | 52 | 0.0058 |
-| 21 | 1 | Bobo, `penguin` gray | **spa:** 2 lá, lông rối → **khám:** gãy xương, sốt | 45 | 0.0071 |
-| 21 | 2 tới 4 | Bobo, `penguin` gray | **spa:** lá, rửa một chỗ → **khám:** gãy xương | 36 | 0.009 |
-| 22 | 1 tới 4 | Bean, `pug` silver | **khám:** 3 nốt ngứa, sốt | 29 | 0.0105 |
-| 24 | 1 tới 2 | Sunny, `puppy` cream | **khám:** 2 gai, cục u, 2 vết trầy | 41 | 0.0073 |
-| 25 | 1 tới 3 | Snowball, `lamb` cream | **khám:** 2 cục u, 2 gai, 2 dằm | 38 | 0.008 |
-| 25 | 4 tới 5 | Snowball, `lamb` cream | **spa:** 2 lá, cắt len → **khám:** vết trầy, 2 vết xước | 46 | 0.0069 |
-| 26 | 1 | Olive, `turtle` moss | **spa:** 3 lá, 2 gai, 2 kẹo nhầy | 30 | 0.0101 |
-| 26 | 2 tới 5 | Olive, `turtle` moss | **spa:** 2 bùn, rửa một chỗ, đánh bóng mai | 31 | 0.0098 |
-| 27 | 1 | Truffle, `penguin` cocoa | **khám:** gãy xương, vết trầy, cục u | 40 | 0.0076 |
-| 27 | 2 | Truffle, `penguin` cocoa | **khám:** chân kẹt băng, sốt, cục u | 32 | 0.0094 |
-| 28 | 1 | Bamboo, `panda` cocoa | **spa:** 3 quả ké, lông rối → **khám:** đau bụng, sốt | 45 | 0.007 |
-| 29 | 1 | Frost, `fox` arctic | **khám:** 3 cục u, 2 mắt đỏ, sốt | 45 | 0.0067 |
-| 30 | 1 tới 4 | Lucky, `puppy` red | **spa:** tắm cả người, bùn, bẩn khô, lông rối, quả ké → **khám:** vết trầy, vết xước, sốt | 84 | 0.0036 |
+| 9 | 1 tới 2 | Domino, `hedgehog` brown | **khám:** 2 gai, 2 bọ, 2 vết xước | 31 | 0.0093 |
+| 10 | 1 tới 3 | Daisy, `lamb` blackface | **spa:** 2 gai, 3 lông rối, 2 vết xước | 39 | 0.0074 |
+| 12 | 1 tới 2 | Rusty, `fox` amber | **khám:** đau bụng → **spa:** 2 lá, kẹo nhầy | 39 | 0.0077 |
+| 13 | 1 | Cocoa, `bunny` agouti | **khám:** 2 mắt đỏ, 2 vết xước, vết trầy | 45 | 0.0063 |
+| 14 | 1 | Smokey, `kitten` gray_tabby | **spa:** 2 lá, 2 kẹo nhầy, lông rối | 36 | 0.0079 |
+| 15 | 1 tới 4 | Brownie, `turtle` sea | **khám:** 2 cục u, vết trầy | 33 | 0.0087 |
+| 17 | 1 | Scout, `golden` red | **khám:** vết trầy, cục u, 2 dằm | 51 | 0.0055 |
+| 18 | 1 tới 2 | Momo, `shihtzu` gold | **spa:** 2 lông rối, 3 quả ké, 2 bọ | 39 | 0.0073 |
+| 19 | 1 tới 5 | Luna, `tabby` ginger | **khám:** 2 mắt đỏ, 2 nốt ngứa, cục u | 39 | 0.0073 |
+| 20 | 1 | Juniper, `hedgehog` chestnut | **khám:** 3 dằm, cục u, vết trầy | 55 | 0.0051 |
+| 21 | 1 | Bobo, `penguin` gray | **spa:** 2 lá, lông rối → **khám:** gãy xương, sốt | 48 | 0.0062 |
+| 21 | 2 tới 4 | Bobo, `penguin` gray | **spa:** lá, rửa một chỗ → **khám:** gãy xương | 42 | 0.0071 |
+| 22 | 1 tới 4 | Bean, `pug` silver | **khám:** 3 nốt ngứa, sốt | 32 | 0.0091 |
+| 24 | 1 tới 2 | Sunny, `puppy` cream | **khám:** 2 gai, cục u, 2 vết trầy | 45 | 0.0063 |
+| 25 | 1 tới 3 | Snowball, `lamb` cream | **khám:** 2 cục u, 2 gai, 2 dằm | 43 | 0.0066 |
+| 25 | 4 tới 5 | Snowball, `lamb` cream | **spa:** 2 lá, cắt len → **khám:** vết trầy, 2 vết xước | 50 | 0.0059 |
+| 26 | 1 | Olive, `turtle` moss | **spa:** 3 lá, 2 gai, 2 kẹo nhầy | 36 | 0.0081 |
+| 26 | 2 tới 5 | Olive, `turtle` moss | **spa:** 2 bùn, rửa một chỗ, đánh bóng mai | 41 | 0.007 |
+| 27 | 1 | Truffle, `penguin` cocoa | **khám:** gãy xương, vết trầy, cục u | 43 | 0.0066 |
+| 27 | 2 | Truffle, `penguin` cocoa | **khám:** chân kẹt băng, sốt, cục u | 36 | 0.008 |
+| 28 | 1 | Bamboo, `panda` cocoa | **spa:** 3 quả ké, lông rối → **khám:** đau bụng, sốt | 45 | 0.0067 |
+| 29 | 1 | Frost, `fox` arctic | **khám:** 3 cục u, 2 mắt đỏ, sốt | 50 | 0.0056 |
+| 30 | 1 tới 4 | Lucky, `puppy` red | **spa:** tắm cả người, bùn, bẩn khô, lông rối, quả ké → **khám:** vết trầy, vết xước, sốt | 94 | 0.003 |
 <!-- / -->
 
 ## 3. `drain` và số sao
@@ -115,60 +114,64 @@ Giữ nguyên `STAR3` 0.70, `STAR2` 0.40, `COMFORT_WRONG` 0.05, vì vạch sao t
 ```
 Comfort lúc xong = 0.50 + 0.60 - D - 0.05 * số lần sai         D = lượng mất theo thời gian
 sai 2 lần vẫn 3 sao:  D <= 0.30          sai 3 lần còn 2 sao:  D > 0.25
-chọn D = 0 ở level 1-3,  0.26 ở level 4-6,  0.29 ở level 7-30
+chọn D = 0 ở level 1-3,  0.26 ở level 4-6,  0.275 ở level 7-30: chính giữa, sai 2 lần mà chậm hơn 9% vẫn 3 sao
 
-giây chăm sóc = 1.25 * ( tổng(giây làm việc + 1.2 s mỗi bước) + 2.2 s * số dụng cụ cần của từng lượt ) + 3 s * số dụng cụ gặp lần đầu trong game
+giây chăm sóc = 2 s + 1.25 * ( tổng(giây làm việc + 1.2 s mỗi bước) + 2.2 s * số lần cầm dụng cụ lên ) + 3 s * số dụng cụ gặp lần đầu trong game
+                + 4 s nhìn mỗi câu đố
 drain         = D / max(24, giây chăm sóc), làm tròn 4 chữ số
-tổng level    = giây chăm sóc + giây nghĩ câu đố + 1.5 s + 2.2 s nếu đổi phòng
+tổng level    = giây chăm sóc + (giây nghĩ câu đố - 4 s) + 1.5 s + 2.2 s nếu đổi phòng
 ```
 
-- **Câu đố không tính vào giây chăm sóc**, vì Comfort không tụt trong lúc nghĩ. Không còn bước đút bánh. Tắm 11.5 s.
-- Giây làm việc của vết cũ như `docs/LEVELS.md` mục 5. Vết mới, **ước lượng**: `rinse` 4 (da rùa 2), `stuck` 5 (tính 2 bước), `sand_ear` 3, `quill` 1, `shed` 5, `ice` 5, `cough` 8.4, `dull_shell` 6, `fleece` 8, `film` 2, `gash` 6 (tính 2 bước), `splinter` có `found` 0.6, `vines`, `shell`, `locket` 0.
-- Giây nghĩ theo mức 1, 2, 3: `vines`, `shell`, `bones`, `locket` 12, 17, 22; `germ` 10, 15, 20; `mix` 12, 16, 22.
+- **2 giây đầu** là lúc nhìn bé mới vào, đã đo.
+- **Số lần cầm dụng cụ lên**: cầm lại món đã cất cũng tính. Ví dụ level 14 của bước 1: nhíp gỡ lá, vòi sen làm mềm kẹo, rồi nhíp lần nữa. Bản trước chỉ đếm số món, nên đúng các level có `goo` hay vết hiện ra sau (bước 1: 4, 12, 14, 23, 25, 26, 30) bị thiếu giây.
+- **Câu đố**: Comfort ngừng tụt từ cú chạm đầu tiên tới khi giải xong, nên chỉ 4 giây nhìn trước cú chạm đó tính vào giây chăm sóc (ước lượng). Cột "Giây câu đố" ở bảng dưới là cả câu, gồm 4 giây này.
+- **Giây làm việc, đo được.** Vết của bản 11, đo trọn 30 level ở nhịp người: `bath` 13.5, `red_eye` 4.5, `mud` 1.8, `grime` 2.4, `cut` 3.7, `tangle` 2.8 (trên cừu 3.6), `fracture` 4.8, `sting` 3.5, `splinter` 3.3 (có `found` 0.6), `rash` 2.2, `leaf` 0.7, `tummy` 2.5, `burr` 0.7. Việc mới, đo bằng máy đi theo tay gợi ý chậm: `stuck` 6.5, `sand_ear` 3.6 mỗi tai, `ice` 6.3, `quill` 1.9 mỗi món, `shed` 10.5, `rinse` 6.9, `cough` 8.8, `dull_shell` 9, `film` 1.5 mỗi miếng, `gash` 4.5.
+- **Giữ số cũ:** `flea` 4 (máy tìm ra con bọ ngay, người thì phải tìm); `goo` 2.4, `fever` 3.4, `scratch` 0.5, `thorn` 0.7, `bump` 2.6 (đo lệch không quá 0.2). **Còn ước lượng:** `fleece` 9, `rinse` trên da rùa 3.5. `vines`, `shell`, `locket` là 0, tính ở giây nghĩ.
+- Giây nghĩ theo mức 1, 2, 3: `vines` 13, 21, 27; `germ` 10, 12 (đo, lấy giữa người đã biết và người làm theo bàn tay; mức 3 chưa dùng, đặt 15). **Còn ước lượng:** `shell`, `bones`, `locket` 12, 17, 22; `mix` 12, 16, 22.
 - Sai trong câu đố trừ riêng, mỗi câu tối đa 0.06. Chỉ sai trong câu đố thì vẫn 3 sao; sai 2 dụng cụ cộng sai hết mức ở câu đố thì còn 2 sao.
 - Level nào giữ nguyên qua nhiều bước mà số tính ra hơi khác nhau (một dụng cụ gặp lần đầu ở đó tại bước này, đã gặp ở level trước tại bước khác) thì lấy một số ở giữa, lệch không quá 0.0004.
-- Level 1-3 cố ý để `drain` 0 vì là phần dạy, nên sai 3 lần vẫn 3 sao. Muốn áp cùng luật thì đặt 0.0058, 0.0062, 0.0066.
+- Level 1-3 cố ý để `drain` 0 vì là phần dạy, nên sai 3 lần vẫn 3 sao. Muốn áp cùng luật thì đặt 0.0052, 0.0056, 0.0060.
 
-Kết quả, bước 6. Tính cả sáu bước: không sai 0.80-0.84, sai 2 lần 0.70-0.74, sai 3 lần 0.65-0.69.
+Kết quả, bước 6. Tính cả sáu bước: không sai 0.82-0.84, sai 2 lần 0.72-0.74, sai 3 lần 0.67-0.69.
 
 <!-- tables.mjs: stars -->
 | # | Giây chăm sóc | Giây câu đố | `drain` | Không sai | Không sai, chậm hơn 1.3 lần | Sai 2 | Sai 3 |
 |---|---|---|---|---|---|---|---|
-| 1 | 45 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
-| 2 | 42 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
-| 3 | 40 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
-| 4 | 44 | - | 0.0059 | 0.84 | 0.76 | 0.74 | 0.69 |
-| 5 | 44 | - | 0.006 | 0.84 | 0.76 | 0.74 | 0.69 |
-| 6 | 37 | - | 0.007 | 0.84 | 0.76 | 0.74 | 0.69 |
-| 7 | 56 | - | 0.0052 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 8 | 36 | - | 0.008 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 9 | 23 | 12 | 0.0121 | 0.82 | 0.74 | 0.72 | 0.67 |
-| 10 | 32 | - | 0.0092 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 11 | 43 | - | 0.0067 | 0.81 | 0.73 | 0.71 | 0.66 |
-| 12 | 42 | 10 | 0.0068 | 0.81 | 0.73 | 0.71 | 0.66 |
-| 13 | 37 | - | 0.0078 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 14 | 33 | - | 0.0089 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 15 | 27 | 12 | 0.0108 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 16 | 52 | - | 0.0056 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 17 | 46 | - | 0.006 | 0.82 | 0.74 | 0.72 | 0.67 |
-| 18 | 23 | 17 | 0.0121 | 0.82 | 0.74 | 0.72 | 0.67 |
-| 19 | 32 | - | 0.0091 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 20 | 34 | - | 0.0086 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 21 | 35 | 17 | 0.0083 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 22 | 28 | 12 | 0.0105 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 23 | 42 | - | 0.0069 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 24 | 27 | 22 | 0.0108 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 25 | 42 | - | 0.0068 | 0.81 | 0.73 | 0.71 | 0.66 |
-| 26 | 40 | - | 0.0072 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 27 | 26 | 15 | 0.0112 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 28 | 45 | - | 0.0065 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 29 | 43 | - | 0.0068 | 0.81 | 0.72 | 0.71 | 0.66 |
-| 30 | 73 | 22 | 0.004 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 1 | 50 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
+| 2 | 47 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
+| 3 | 43 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
+| 4 | 53 | - | 0.0049 | 0.84 | 0.76 | 0.74 | 0.69 |
+| 5 | 47 | - | 0.0055 | 0.84 | 0.76 | 0.74 | 0.69 |
+| 6 | 42 | - | 0.0061 | 0.84 | 0.76 | 0.74 | 0.69 |
+| 7 | 64 | - | 0.0043 | 0.83 | 0.75 | 0.73 | 0.68 |
+| 8 | 39 | - | 0.007 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 9 | 29 | 13 | 0.0096 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 10 | 35 | - | 0.0079 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 11 | 46 | - | 0.006 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 12 | 51 | 10 | 0.0054 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 13 | 45 | - | 0.0062 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 14 | 41 | - | 0.0068 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 15 | 34 | 12 | 0.0082 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 16 | 58 | - | 0.0047 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 17 | 57 | - | 0.0047 | 0.83 | 0.75 | 0.73 | 0.68 |
+| 18 | 29 | 21 | 0.0096 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 19 | 35 | - | 0.0078 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 20 | 44 | - | 0.0062 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 21 | 46 | 17 | 0.006 | 0.83 | 0.75 | 0.73 | 0.68 |
+| 22 | 34 | 12 | 0.008 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 23 | 50 | - | 0.0055 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 24 | 34 | 27 | 0.0082 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 25 | 44 | - | 0.0062 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 26 | 49 | - | 0.0056 | 0.83 | 0.74 | 0.73 | 0.68 |
+| 27 | 34 | 12 | 0.0082 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 28 | 48 | - | 0.0057 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 29 | 45 | - | 0.0061 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 30 | 84 | 22 | 0.0033 | 0.82 | 0.74 | 0.72 | 0.67 |
 <!-- / -->
 
 ### Không chạm thì Comfort ngừng tụt
 
-`DRAIN_IDLE_SEC: 8` trong `balance.ts`. Cần có vì `drain` cao nhất nay là 0.0121 (bản 11: 0.0065): không có luật này thì bé bỏ máy xuống lúc mới vào level đó sẽ thua sau khoảng 41 giây.
+`DRAIN_IDLE_SEC: 8` trong `balance.ts`. Cần có vì `drain` cao nhất nay là 0.0096 (bản 11: 0.0065): không có luật này thì bé bỏ máy xuống lúc mới vào level đó sẽ thua sau khoảng 52 giây.
 
 - Đồng hồ đếm từ lúc **ngón tay cuối cùng rời màn hình**. Đủ 8 giây thì `drain` coi như 0. Chạm lại bất cứ đâu trong màn chơi (bé, khay, chỗ trống) thì tụt tiếp ngay, đồng hồ về 0.
 - Giữ yên ngón **vẫn là đang chạm**: đo nhiệt độ, giữ túi đá, giữ mặt nạ hơi ấm thì Comfort tụt như thường.
@@ -180,11 +183,11 @@ Kết quả, bước 6. Tính cả sáu bước: không sai 0.80-0.84, sai 2 l�
 
 | Người chơi | Kết quả |
 |---|---|
-| bỏ máy ngay từ đầu | không thua, Comfort dừng ở 0.40-0.47 |
-| ngón luôn trên màn hình mà không làm xong việc nào | thua ở mọi level từ 4, sau 41-139 giây |
-| 12 giây mới chạm một cái, không làm xong việc nào | thua ở mọi level từ 4, sau 56-198 giây |
-| chỉ toàn làm sai | thua ở **mọi** level, kể cả 1-3, sau 8 tới 10 lần sai |
-| chậm gấp 2 và cứ 6 giây sai một lần | thua ở 23 trong 27 level (bước 6) |
+| bỏ máy ngay từ đầu | không thua, Comfort dừng ở 0.42-0.48 |
+| ngón luôn trên màn hình mà không làm xong việc nào | thua ở mọi level từ 4, sau 52-166 giây |
+| 12 giây mới chạm một cái, không làm xong việc nào | thua ở mọi level từ 4, sau 74-240 giây |
+| chỉ toàn làm sai | thua ở **mọi** level, kể cả 1-3, sau 9 hoặc 10 lần sai |
+| chậm gấp 2 và cứ 6 giây sai một lần | thua ở cả 27 level từ 4 (bước 6) |
 | chậm gấp 3, không sai | thắng, 1 sao |
 | chậm gấp 5, không sai | thua ở mọi level từ 4 |
 
@@ -192,7 +195,13 @@ Test phải sửa khi lên M10 (chưa sửa `docs/TEST_PLAN.md`): F-04 đang đ�
 
 ### Đo giây
 
-Mọi số giây ở trên là **ước lượng**. QA sẽ đo ở bước 1 bằng script chơi như người, người dùng cũng chơi thử. Có số đo thì sửa `WORK` và `THINK` trong `tests/m10/rules.mjs`, chạy `node tests/m10/tables.mjs --write`: nó tính lại mọi `drain` và mọi bảng trong file này. Nếu lệch đều một phía thì chỉ cần chỉnh `DRAIN_SCALE` = giây ước lượng / giây đo được.
+Dev đã cho máy chơi trọn 30 level ở nhịp người (`tests/qa/through.mjs`: 1.5 giây tìm chỗ, 2.75 giây đổi dụng cụ, tắm theo hàng). So với công thức:
+
+- **Bước 1:** giây đo bằng 0.95-1.07 lần giây tính ở mọi level chỉ có vết cũ, trừ level 29 (0.86) và hai level có bọ (9, 18), nơi máy nhanh hơn người. Trước lần chỉnh này là 0.97-1.28.
+- **Nội dung bước 6** (chưa có `bones`, `locket`, `mix`): 0.94-1.04 ở các level không có việc mới. Level có việc mới là 0.66-0.93, vì ở đó máy làm nhanh hơn số "gợi ý chậm" đã nhập, và `rinse` được sấy luôn mà không tính giây đổi dụng cụ. Ai nhanh như máy thì ở các level đó sai 3 lần vẫn có thể 3 sao. Cố ý để lệch về phía dễ.
+- **Sai 2 lần, theo đúng giây đo được:** mọi level từ 4 còn 0.71 trở lên, ở cả bước 1 lẫn bước 6. Bảy level từng mất sao thứ ba: 10, 13, 14, 19, 25, 26 nay còn 0.72-0.73, level 23 còn 0.71.
+
+Đo thêm thì sửa `WORK` và `THINK` trong `tests/m10/rules.mjs`, chạy `node tests/m10/tables.mjs --write` rồi `node tests/m10/copy.mjs`: `drain` và mọi bảng được tính lại. Nếu lệch đều một phía thì chỉ cần chỉnh `DRAIN_SCALE` = giây tính / giây đo.
 
 ## 4. Loài, màu lông, phụ kiện
 
@@ -298,7 +307,7 @@ Mọi `dir` đã thử bằng tia trên GLB thật, ở bốn khổ màn, tư th
 
 - **Loài thiếu tai hoặc đuôi** (`turtle`, `penguin` không có tai): lúc tắm không đòi phần đó, cả ở thanh tiến độ lẫn chỗ bé chỉ cho người chơi. Đợt 1 không có level nào tắm hai loài này.
 - `germ` đứng ngay trước thuốc: `thermometer` hoặc `stethoscope`, rồi `magnifier`, rồi `syrup`. `bones`: `xray`, `glove`, `wrap`. `mix`: pha xong mới bôi được `ointment`, và **mọi** `rash` của lượt cùng chờ.
-- Số việc để chia Comfort: mỗi bước dụng cụ một việc, cộng một việc cho mỗi `germ`, `bones`, `mix`. `vines`, `shell`, `locket` là một việc.
+- Số việc để chia Comfort là tổng số bước của `stepsOf` trong `src/data/care.ts`: mỗi bước dụng cụ một việc. `stuck` và `gash` là **hai** việc (cùng một dụng cụ), `germ` và `bones` là **một** việc thêm, `vines`, `shell`, `locket` là một việc. `mix` không có dụng cụ riêng, vẫn cộng một việc.
 - `rinse` trên da rùa chỉ cần `shower`. Loài khác cần `shower` rồi `dryer`.
 - Khay: `vines` đứng đầu, `quill` xếp chung với những thứ gỡ ra trước, `mud` đứng trước cả `rinse` như đứng trước `bath`.
 
@@ -367,7 +376,7 @@ Ba lệnh sau đọc thẳng file này; thêm `--levels src/data/levels.ts` đ�
 2. **Dụng cụ cần có** phụ thuộc bé và câu đố, không còn là bảng `NEEDS` cố định: dùng `stepsOf(def)`, thêm `rinse` trên da trơn (chỉ `shower`), `splinter` có `found` (chỉ `tweezers`), `bones` (thêm `glove`), `germ` (thêm `magnifier`).
 3. **Phòng.** Chỉ ở spa: thêm `rinse`, `fleece`, `stuck`. Chỉ ở phòng khám: thêm `sand_ear`, `quill`, `shed`, `ice`, `cough`, `shell`, `locket`, `gash`. `splinter` có `found` thì được ở spa, không có thì vẫn chỉ ở phòng khám. Hai phòng đều được: `vines`, `film`, `dull_shell`. Lược và máy sấy được có ở phòng khám.
 4. **Bẩn nặng khi không tắm.** `goo` được phép. `mud` được phép khi lượt có `rinse`. `grime` vẫn phải có tắm. Lượt có tắm giữ luật cũ: một hoặc hai chỗ bẩn nặng. Bỏ luật "có `scrubber` thì phải tắm".
-5. **Thời gian** theo mục 3: một level từ 28 tới 105 giây (cũ 40 tới 100), `bath` 11.5 (cũ 19.3), bỏ 4 giây đút bánh, thêm giây nghĩ của câu đố. Kiểm thêm `drain`: lệch công thức quá 0.0004 là lỗi.
+5. **Thời gian** theo mục 3: một level từ 28 tới 110 giây (cũ 40 tới 100), `bath` 13.5 (cũ 19.3), bỏ 4 giây đút bánh, thêm giây nghĩ của câu đố. Kiểm thêm `drain`: lệch công thức quá 0.0004 là lỗi.
 6. **Độ dài lông.** `bald skin` đang chặn ở 0.2, trong khi lông ngắn thật của golden, pug, nhím chỉ 0.06 tới 0.2. Đổi theo `bare` của `MAKES` trong `src/pet/hide.ts`: `plush` 0.25, các kiểu khác 0.1, `skin` không kiểm. Áp cho `mud`, `grime`, `goo` và vết phẳng (`cut`, `scratch`, `rash`, `film`, `gash`), vì `settle()` dời vết phẳng khỏi chỗ ngắn hơn số này. `tangle` giữ 0.2.
 7. **Loài thiếu bộ phận.** `turtle`, `penguin` có `ear_*` là node rỗng: không báo lỗi khi thiếu lông, chỉ báo khi có vết đặt vào đó.
 8. **`quill`** nằm ở vành gai: không kiểm "bị che", góc nhìn chỉ cần từ -0.3.
@@ -392,8 +401,9 @@ Xét **mọi** cụm level liền nhau, không chỉ các cụm chia sẵn. Ba t
 | Loài trong chương | một chương 6 level có hai bé cùng loài | 1 |
 | Việc chính (loại vết tốn nhiều giây nhất của level, tính cả giây nghĩ; `germ`, `bones`, `mix` tính riêng) | trùng nhau trong 3 level liền | 1 |
 | Tắm cả người | nhiều hơn 8 level | 1 |
-| Level dài | hai level liền đều từ 55 giây | 1 |
-| Level ngắn | 3 level liền không có level nào từ 45 giây trở xuống | 1 |
+| Level dài | hai level liền đều từ 62 giây | 1 |
+| Việc dài | `shed` và `dull_shell`, hai việc dài nhất, ở hai level liền | 1 |
+| Level ngắn | 3 level liền không có level nào từ 51 giây trở xuống | 1 |
 | Phòng | 3 lượt liền cùng một phòng (đã có) | 1 |
 | Khay một món | mọi lượt của level chỉ có một dụng cụ | 1 |
 | Thứ mới | từ level 7, hai level liền không có loại vết hay câu đố nào gặp lần đầu | 6 |
@@ -401,17 +411,19 @@ Xét **mọi** cụm level liền nhau, không chỉ các cụm chia sẵn. Ba t
 | Số sao | theo `drain` và giây chăm sóc: không sai mà dưới 0.70, kể cả khi chậm 1.3 lần; sai 2 mà dưới 0.70; sai 3 mà vẫn từ 0.70. Bỏ qua level 1-3 | 1 |
 | Khớp câu đố | `puzzle.kind` không hợp với `type`: `bones` chỉ ở `fracture`, `germ` ở `tummy` hoặc `fever`, `mix` ở `rash`; `vines`, `shell`, `locket` thiếu `puzzle` | 3 |
 
+Mốc giây dời theo số đo: cùng nội dung, 30 level nay tính ra dài hơn 1.12 lần, nên 55, 45, 105 giây thành 62, 51, 110.
+
 Hiện nay:
 
 <!-- tables.mjs: repeat -->
 | Bước | Số loài | Level 7-30 có thứ gặp lần đầu | Level có câu đố | Ngắn nhất - dài nhất |
 |---|---|---|---|---|
-| 1 | 13 | 11/24 | - | 29-84 giây |
-| 2 | 13 | 16/24 | - | 29-84 giây |
-| 3 | 13 | 16/24 | 9, 12, 18, 24, 27 | 29-84 giây |
-| 4 | 13 | 17/24 | 9, 12, 18, 24, 27 | 29-84 giây |
-| 5 | 13 | 18/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 31-98 giây |
-| 6 | 13 | 19/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 33-98 giây |
+| 1 | 13 | 11/24 | - | 31-94 giây |
+| 2 | 13 | 16/24 | - | 31-94 giây |
+| 3 | 13 | 16/24 | 9, 12, 18, 24, 27 | 32-94 giây |
+| 4 | 13 | 17/24 | 9, 12, 18, 24, 27 | 32-94 giây |
+| 5 | 13 | 18/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 36-106 giây |
+| 6 | 13 | 19/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 36-106 giây |
 <!-- / -->
 
 ## 9. Nếu sau này `bunny` và `panda` có dáng mới
@@ -545,7 +557,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 4. Mới: Comfort bắt đầu tụt theo thời gian, lá và gai, khúc ngoặt đầu tiên. Như bản 11
   {
-    pet: 'panda', name: 'Bao', coat: 'classic', accessory: 'acc_collar', drain: 0.0059,
+    pet: 'panda', name: 'Bao', coat: 'classic', accessory: 'acc_collar', drain: 0.0049,
     story: {
       chapter: 0,
       call: 'Bao rolled down the hill like a big fluffy ball. Wheee! Bump!',
@@ -574,7 +586,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 5. Dạy: sốt: đo nhiệt độ -> siro. Như bản 11
   {
-    pet: 'pug', name: 'Dumpling', coat: 'fawn', accessory: 'acc_bow', drain: 0.006,
+    pet: 'pug', name: 'Dumpling', coat: 'fawn', accessory: 'acc_bow', drain: 0.0055,
     story: {
       chapter: 0,
       call: 'Dumpling ran for help in the hot sun. His short legs got so tired!',
@@ -599,7 +611,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 6. Dạy: lược chải lông rối. Spa không tắm. Như bản 11
   {
-    pet: 'fox', name: 'Maple', coat: 'red', accessory: 'acc_flower', drain: 0.007,
+    pet: 'fox', name: 'Maple', coat: 'red', accessory: 'acc_flower', drain: 0.0061,
     story: {
       chapter: 0,
       call: 'No one can find Maple. Wait... why is that pile of leaves snoring?',
@@ -629,7 +641,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 7. Mới: hai lượt, tắm xong chuyển sang phòng khám. Như bản 11, đổi loài
   {
-    pet: 'golden', name: 'Peanut', coat: 'honey', accessory: 'acc_leafhat', drain: 0.0052,
+    pet: 'golden', name: 'Peanut', coat: 'honey', accessory: 'acc_leafhat', drain: 0.0043,
     story: {
       chapter: 1,
       call: 'Hide and seek! Peanut hid in a ditch. It was a very muddy ditch.',
@@ -663,7 +675,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 8. Dạy: gãy xương: soi X-quang -> quấn bột. Gỡ lá ở spa trước, rồi mới sang phòng khám
   {
-    pet: 'tabby', name: 'Pepper', coat: 'silver', accessory: 'acc_partyhat', drain: 0.008,
+    pet: 'tabby', name: 'Pepper', coat: 'silver', accessory: 'acc_partyhat', drain: 0.007,
     story: {
       chapter: 1,
       call: 'Pepper hid at the top of a tall tree. Then the branch went CRACK!',
@@ -696,7 +708,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 9. Dạy: Gỡ dây mức 1 và bọ nhảy. Gỡ xong dây mới thấy con bọ thứ hai. Từ bước 3
   {
-    pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0121,
+    pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0096,
     story: {
       chapter: 1,
       call: 'Domino hid in a hollow log full of fleas. The vines hugged him tight!',
@@ -725,7 +737,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 10. Dạy: cắt len theo luống. Dằm lộ ra dưới len, nhổ thẳng bằng nhíp (`found`), chưa cần kính lúp. Từ bước 4
   {
-    pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0092,
+    pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0079,
     story: {
       chapter: 1,
       call: 'Daisy squeezed under an old wooden fence. It was a very tight fit.',
@@ -753,7 +765,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 11. Dạy: kẹo nhầy: xối mềm -> kéo dãn. Spa không tắm
   {
-    pet: 'pug', name: 'Pudding', coat: 'apricot', accessory: 'acc_leafhat', drain: 0.0067,
+    pet: 'pug', name: 'Pudding', coat: 'apricot', accessory: 'acc_leafhat', drain: 0.006,
     story: {
       chapter: 1,
       call: 'Pudding hid in the picnic basket. The pink candy had melted. Oops!',
@@ -784,7 +796,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 12. Dạy: đau bụng: nghe bụng -> Tìm bệnh mức 1 -> siro. Khám trước, rồi rửa một chỗ. Từ bước 3
   {
-    pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0068,
+    pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0054,
     story: {
       chapter: 1,
       call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
@@ -815,7 +827,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 13. Dạy: dốc cát trong tai, rồi mắt đỏ: nhỏ thuốc lúc bé mở mắt. Từ bước 2
   {
-    pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0078,
+    pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0062,
     story: {
       chapter: 2,
       call: 'Cocoa found a torn treasure map! Then the wind blew sand everywhere.',
@@ -842,7 +854,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 14. Dạy: gỡ cái xô (lắc rồi nhấc), rửa một chỗ. Mặt dính cát chỉ thấy khi xô ra. Từ bước 2
   {
-    pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0089,
+    pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0068,
     story: {
       chapter: 2,
       call: 'Smokey dug for map piece two. Is it in this bucket? Pop! Stuck!',
@@ -869,7 +881,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 15. Dạy: Ghép mảnh mức 1 trên mai, rồi cục u: giữ yên túi đá. Từ bước 5
   {
-    pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0108,
+    pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0082,
     story: {
       chapter: 2,
       call: 'Brownie ran after the crab. Slowly. Then came a slippery rock!',
@@ -894,7 +906,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 16. Level tắm lớn giữa game: lá, cát ướt, tắm cả người, rồi sốt hiện ra
   {
-    pet: 'lamb', name: 'Noodle', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0056,
+    pet: 'lamb', name: 'Noodle', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0047,
     story: {
       chapter: 2,
       call: 'Noodle napped under a shady tree. The shade moved. Noodle did not.',
@@ -928,7 +940,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 17. Mới: chải lông rụng thành cục lông có mắt. Dằm nằm dưới lớp lông đó, phải soi kính lúp. Từ bước 2
   {
-    pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.006,
+    pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0047,
     story: {
       chapter: 2,
       call: 'Scout saw piece five under the pier. He jumped. It was a long way down!',
@@ -955,7 +967,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 18. Gỡ dây mức 2. Mới: quả ké phải kéo xa hơn. Vòi sen là món thừa. Từ bước 3
   {
-    pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0121,
+    pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0096,
     story: {
       chapter: 2,
       call: 'Momo has the last map piece! She rolled in the beach grass with it.',
@@ -983,7 +995,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 19. Mới: bóc lớp sơn khô, mỗi miếng một màu, rồi nhỏ mắt. Từ bước 6
   {
-    pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0091,
+    pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0078,
     story: {
       chapter: 3,
       call: 'Hats and painted faces for the fair! Luna painted hers. And her eyes.',
@@ -1010,7 +1022,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 20. Mới: đồ cắm trên gai, kéo xuôi chiều gai. Từ bước 2
   {
-    pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0086,
+    pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0062,
     story: {
       chapter: 3,
       call: 'Juniper built the stage all by herself. Everything stuck to her. OUCH!',
@@ -1040,7 +1052,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 21. Ghép xương mức 2, sau khi soi X-quang. Từ bước 5
   {
-    pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0083,
+    pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.006,
     story: {
       chapter: 3,
       call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
@@ -1070,7 +1082,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 22. Dạy: Pha thuốc mức 1 cho kem bôi. Mới: nốt ngứa. Băng dán là món thừa. Từ bước 5
   {
-    pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0105,
+    pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.008,
     story: {
       chapter: 3,
       call: 'Bean guarded the cupcake table. Now there are no cupcakes.',
@@ -1095,7 +1107,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 23. Mới: sô-cô-la khô cứng: xà phòng trước rồi chải thật nhanh mới bong. Có cả caramel
   {
-    pet: 'bunny', name: 'Mochi', coat: 'dutch', accessory: 'acc_bow', drain: 0.0069,
+    pet: 'bunny', name: 'Mochi', coat: 'dutch', accessory: 'acc_bow', drain: 0.0055,
     story: {
       chapter: 3,
       call: 'Mochi took one tiny sip from the chocolate fountain. Plop!',
@@ -1120,7 +1132,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 24. Gỡ dây mức 3: dây đèn. Từ bước 3
   {
-    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0108,
+    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0082,
     story: {
       chapter: 3,
       call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
@@ -1145,7 +1157,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 25. Mới: khép vết rách bằng ruy băng. Vết nằm dưới lớp len. Từ bước 6
   {
-    pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0068,
+    pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0062,
     story: {
       chapter: 4,
       call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
@@ -1179,7 +1191,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 26. Mới: đánh bóng mai. Bùn, xối mai, bóc vảy cũ, rồi mới bóng được. Từ bước 6
   {
-    pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0072,
+    pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0056,
     story: {
       chapter: 4,
       call: 'Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!',
@@ -1208,7 +1220,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 27. Mới: sấy tan tảng băng quanh chân. Tìm bệnh mức 2. Từ bước 3
   {
-    pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0112,
+    pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0082,
     story: {
       chapter: 4,
       call: 'Truffle took a short cut over the ice. He stopped to look. Too long!',
@@ -1231,7 +1243,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 28. Rửa bụi than trên mặt, rồi mới biết trong bụng toàn tuyết. Từ bước 2
   {
-    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0065,
+    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0057,
     story: {
       chapter: 4,
       call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
@@ -1265,7 +1277,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 29. Mới: ho: giữ mặt nạ hơi ấm theo nhịp thở. Băng bột là món thừa. Từ bước 2
   {
-    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0068,
+    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0061,
     story: {
       chapter: 4,
       call: 'Frost saw who holds the light! But first, a giant snowball fight.',
@@ -1292,7 +1304,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 30. Kết: ca lớn nhất, và Ghép mặt dây trái tim mức 3. Từ bước 5
   {
-    pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.004,
+    pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.0033,
     story: {
       chapter: 4,
       call: 'The light is here! L. is for Lucky! He walked all night to see Quack.',
@@ -1339,7 +1351,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 9, before: 3,
     def: {
-      pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0105,
+      pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0093,
       story: {
         chapter: 1,
         call: 'Domino hid in a hollow log. The log was already full of fleas!',
@@ -1372,7 +1384,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 10, before: 4,
     def: {
-      pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0094,
+      pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0074,
       story: {
         chapter: 1,
         call: 'Daisy squeezed under an old wooden fence. It was a very tight fit.',
@@ -1400,11 +1412,11 @@ export const EARLIER: readonly EarlierDef[] = [
       ],
     },
   },
-  // 12. Rusty, fox: bước 1
+  // 12. Rusty, fox: bước 1 và 2
   {
-    level: 12, before: 2,
+    level: 12, before: 3,
     def: {
-      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0091,
+      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0077,
       story: {
         chapter: 1,
         call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
@@ -1434,45 +1446,11 @@ export const EARLIER: readonly EarlierDef[] = [
       ],
     },
   },
-  // 12. Rusty, fox: bước 2
-  {
-    level: 12, before: 3,
-    def: {
-      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0079,
-      story: {
-        chapter: 1,
-        call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
-        hello: 'His tummy makes funny sounds!',
-        ending: 'Rusty wins hide and seek! And Quack gets a new letter.',
-      },
-      quests: [
-        { text: 'Help his sore tummy', icon: 'tummy', ids: [0] },
-        { text: 'Pick out the leaves', icon: 'leaf', ids: [1, 2] },
-        { text: 'Wash off the berry juice', icon: 'rinse', ids: [3] },
-      ],
-      visits: [
-        {
-          station: 'clinic', tray: ['stethoscope', 'syrup'],
-          ailments: [
-            { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1] }, // 0
-          ],
-        },
-        {
-          station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
-          ailments: [
-            { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
-            { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
-          ],
-        },
-      ],
-    },
-  },
   // 13. Cocoa, bunny: bước 1
   {
     level: 13, before: 2,
     def: {
-      pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0078,
+      pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0063,
       story: {
         chapter: 2,
         call: 'Cocoa found a torn treasure map! Then the wind blew sand in her eyes.',
@@ -1503,7 +1481,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 14, before: 2,
     def: {
-      pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.01,
+      pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0079,
       story: {
         chapter: 2,
         call: 'Smokey dug for map piece two. First he dug up a lost, sticky lollipop!',
@@ -1533,7 +1511,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 15, before: 5,
     def: {
-      pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0101,
+      pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0087,
       story: {
         chapter: 2,
         call: 'Brownie ran after the crab. Slowly. Then came a slippery rock!',
@@ -1560,7 +1538,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 17, before: 2,
     def: {
-      pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0063,
+      pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0055,
       story: {
         chapter: 2,
         call: 'Scout saw piece five under the pier. He jumped. It was a long way down!',
@@ -1590,7 +1568,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 18, before: 3,
     def: {
-      pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0081,
+      pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0073,
       story: {
         chapter: 2,
         call: 'Momo has the last map piece! She rolled in the beach grass with it.',
@@ -1622,7 +1600,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 19, before: 6,
     def: {
-      pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0092,
+      pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0073,
       story: {
         chapter: 3,
         call: 'Hats and painted faces for the fair! Luna painted hers. And her eyes.',
@@ -1653,7 +1631,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 20, before: 2,
     def: {
-      pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0058,
+      pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0051,
       story: {
         chapter: 3,
         call: 'Juniper built the stage all by herself. Bang! Bang! OUCH!',
@@ -1684,7 +1662,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 21, before: 2,
     def: {
-      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0071,
+      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0062,
       story: {
         chapter: 3,
         call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
@@ -1721,7 +1699,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 21, before: 5,
     def: {
-      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.009,
+      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0071,
       story: {
         chapter: 3,
         call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
@@ -1754,7 +1732,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 22, before: 5,
     def: {
-      pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0105,
+      pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0091,
       story: {
         chapter: 3,
         call: 'Bean guarded the cupcake table. Now there are no cupcakes.',
@@ -1782,7 +1760,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 24, before: 3,
     def: {
-      pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0073,
+      pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0063,
       story: {
         chapter: 3,
         call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
@@ -1812,7 +1790,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 25, before: 4,
     def: {
-      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.008,
+      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0066,
       story: {
         chapter: 4,
         call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
@@ -1844,7 +1822,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 25, before: 6,
     def: {
-      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0069,
+      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0059,
       story: {
         chapter: 4,
         call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
@@ -1882,7 +1860,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 26, before: 2,
     def: {
-      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0101,
+      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0081,
       story: {
         chapter: 4,
         call: 'Olive ran after the light. Slowly. Crunch, crunch, right into a bush!',
@@ -1913,7 +1891,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 26, before: 6,
     def: {
-      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0098,
+      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.007,
       story: {
         chapter: 4,
         call: 'Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!',
@@ -1942,7 +1920,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 27, before: 2,
     def: {
-      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0076,
+      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0066,
       story: {
         chapter: 4,
         call: 'Truffle took a short cut over the ice. Truffle has no ice skates.',
@@ -1970,7 +1948,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 27, before: 3,
     def: {
-      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0094,
+      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.008,
       story: {
         chapter: 4,
         call: 'Truffle took a short cut over the ice. He stopped to look. Too long!',
@@ -1998,7 +1976,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 28, before: 2,
     def: {
-      pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.007,
+      pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0067,
       story: {
         chapter: 4,
         call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
@@ -2035,7 +2013,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 29, before: 2,
     def: {
-      pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0067,
+      pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0056,
       story: {
         chapter: 4,
         call: 'Frost saw who holds the light! But first, a giant snowball fight.',
@@ -2067,7 +2045,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 30, before: 5,
     def: {
-      pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.0036,
+      pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.003,
       story: {
         chapter: 4,
         call: 'The light is here! L. is for Lucky! He walked all night to see Quack.',

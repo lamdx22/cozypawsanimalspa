@@ -179,7 +179,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 4. Mới: Comfort bắt đầu tụt theo thời gian, lá và gai, khúc ngoặt đầu tiên. Như bản 11
   {
-    pet: 'panda', name: 'Bao', coat: 'classic', accessory: 'acc_collar', drain: 0.0059,
+    pet: 'panda', name: 'Bao', coat: 'classic', accessory: 'acc_collar', drain: 0.0049,
     story: {
       chapter: 0,
       call: 'Bao rolled down the hill like a big fluffy ball. Wheee! Bump!',
@@ -208,7 +208,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 5. Dạy: sốt: đo nhiệt độ -> siro. Như bản 11
   {
-    pet: 'pug', name: 'Dumpling', coat: 'fawn', accessory: 'acc_bow', drain: 0.006,
+    pet: 'pug', name: 'Dumpling', coat: 'fawn', accessory: 'acc_bow', drain: 0.0055,
     story: {
       chapter: 0,
       call: 'Dumpling ran for help in the hot sun. His short legs got so tired!',
@@ -233,7 +233,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 6. Dạy: lược chải lông rối. Spa không tắm. Như bản 11
   {
-    pet: 'fox', name: 'Maple', coat: 'red', accessory: 'acc_flower', drain: 0.007,
+    pet: 'fox', name: 'Maple', coat: 'red', accessory: 'acc_flower', drain: 0.0061,
     story: {
       chapter: 0,
       call: 'No one can find Maple. Wait... why is that pile of leaves snoring?',
@@ -263,7 +263,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 7. Mới: hai lượt, tắm xong chuyển sang phòng khám. Như bản 11, đổi loài
   {
-    pet: 'golden', name: 'Peanut', coat: 'honey', accessory: 'acc_leafhat', drain: 0.0052,
+    pet: 'golden', name: 'Peanut', coat: 'honey', accessory: 'acc_leafhat', drain: 0.0043,
     story: {
       chapter: 1,
       call: 'Hide and seek! Peanut hid in a ditch. It was a very muddy ditch.',
@@ -297,7 +297,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 8. Dạy: gãy xương: soi X-quang -> quấn bột. Gỡ lá ở spa trước, rồi mới sang phòng khám
   {
-    pet: 'tabby', name: 'Pepper', coat: 'silver', accessory: 'acc_partyhat', drain: 0.008,
+    pet: 'tabby', name: 'Pepper', coat: 'silver', accessory: 'acc_partyhat', drain: 0.007,
     story: {
       chapter: 1,
       call: 'Pepper hid at the top of a tall tree. Then the branch went CRACK!',
@@ -330,7 +330,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 9. Dạy: Gỡ dây mức 1 và bọ nhảy. Gỡ xong dây mới thấy con bọ thứ hai. Từ bước 3
   {
-    pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0121,
+    pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0096,
     story: {
       chapter: 1,
       call: 'Domino hid in a hollow log full of fleas. The vines hugged him tight!',
@@ -359,7 +359,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 10. Dạy: cắt len theo luống. Dằm lộ ra dưới len, nhổ thẳng bằng nhíp (`found`), chưa cần kính lúp. Từ bước 4
   {
-    pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0092,
+    pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0079,
     story: {
       chapter: 1,
       call: 'Daisy squeezed under an old wooden fence. It was a very tight fit.',
@@ -387,7 +387,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 11. Dạy: kẹo nhầy: xối mềm -> kéo dãn. Spa không tắm
   {
-    pet: 'pug', name: 'Pudding', coat: 'apricot', accessory: 'acc_leafhat', drain: 0.0067,
+    pet: 'pug', name: 'Pudding', coat: 'apricot', accessory: 'acc_leafhat', drain: 0.006,
     story: {
       chapter: 1,
       call: 'Pudding hid in the picnic basket. The pink candy had melted. Oops!',
@@ -418,7 +418,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 12. Dạy: đau bụng: nghe bụng -> Tìm bệnh mức 1 -> siro. Khám trước, rồi rửa một chỗ. Từ bước 3
   {
-    pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0068,
+    pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0054,
     story: {
       chapter: 1,
       call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
@@ -449,7 +449,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 13. Dạy: dốc cát trong tai, rồi mắt đỏ: nhỏ thuốc lúc bé mở mắt. Từ bước 2
   {
-    pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0078,
+    pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0062,
     story: {
       chapter: 2,
       call: 'Cocoa found a torn treasure map! Then the wind blew sand everywhere.',
@@ -476,7 +476,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 14. Dạy: gỡ cái xô (lắc rồi nhấc), rửa một chỗ. Mặt dính cát chỉ thấy khi xô ra. Từ bước 2
   {
-    pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0089,
+    pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0068,
     story: {
       chapter: 2,
       call: 'Smokey dug for map piece two. Is it in this bucket? Pop! Stuck!',
@@ -503,7 +503,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 15. Dạy: Ghép mảnh mức 1 trên mai, rồi cục u: giữ yên túi đá. Từ bước 5
   {
-    pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0108,
+    pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0082,
     story: {
       chapter: 2,
       call: 'Brownie ran after the crab. Slowly. Then came a slippery rock!',
@@ -528,7 +528,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 16. Level tắm lớn giữa game: lá, cát ướt, tắm cả người, rồi sốt hiện ra
   {
-    pet: 'lamb', name: 'Noodle', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0056,
+    pet: 'lamb', name: 'Noodle', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0047,
     story: {
       chapter: 2,
       call: 'Noodle napped under a shady tree. The shade moved. Noodle did not.',
@@ -562,7 +562,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 17. Mới: chải lông rụng thành cục lông có mắt. Dằm nằm dưới lớp lông đó, phải soi kính lúp. Từ bước 2
   {
-    pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.006,
+    pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0047,
     story: {
       chapter: 2,
       call: 'Scout saw piece five under the pier. He jumped. It was a long way down!',
@@ -589,7 +589,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 18. Gỡ dây mức 2. Mới: quả ké phải kéo xa hơn. Vòi sen là món thừa. Từ bước 3
   {
-    pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0121,
+    pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0096,
     story: {
       chapter: 2,
       call: 'Momo has the last map piece! She rolled in the beach grass with it.',
@@ -617,7 +617,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 19. Mới: bóc lớp sơn khô, mỗi miếng một màu, rồi nhỏ mắt. Từ bước 6
   {
-    pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0091,
+    pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0078,
     story: {
       chapter: 3,
       call: 'Hats and painted faces for the fair! Luna painted hers. And her eyes.',
@@ -644,7 +644,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 20. Mới: đồ cắm trên gai, kéo xuôi chiều gai. Từ bước 2
   {
-    pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0086,
+    pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0062,
     story: {
       chapter: 3,
       call: 'Juniper built the stage all by herself. Everything stuck to her. OUCH!',
@@ -674,7 +674,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 21. Ghép xương mức 2, sau khi soi X-quang. Từ bước 5
   {
-    pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0083,
+    pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.006,
     story: {
       chapter: 3,
       call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
@@ -704,7 +704,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 22. Dạy: Pha thuốc mức 1 cho kem bôi. Mới: nốt ngứa. Băng dán là món thừa. Từ bước 5
   {
-    pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0105,
+    pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.008,
     story: {
       chapter: 3,
       call: 'Bean guarded the cupcake table. Now there are no cupcakes.',
@@ -729,7 +729,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 23. Mới: sô-cô-la khô cứng: xà phòng trước rồi chải thật nhanh mới bong. Có cả caramel
   {
-    pet: 'bunny', name: 'Mochi', coat: 'dutch', accessory: 'acc_bow', drain: 0.0069,
+    pet: 'bunny', name: 'Mochi', coat: 'dutch', accessory: 'acc_bow', drain: 0.0055,
     story: {
       chapter: 3,
       call: 'Mochi took one tiny sip from the chocolate fountain. Plop!',
@@ -754,7 +754,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 24. Gỡ dây mức 3: dây đèn. Từ bước 3
   {
-    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0108,
+    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0082,
     story: {
       chapter: 3,
       call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
@@ -779,7 +779,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 25. Mới: khép vết rách bằng ruy băng. Vết nằm dưới lớp len. Từ bước 6
   {
-    pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0068,
+    pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0062,
     story: {
       chapter: 4,
       call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
@@ -813,7 +813,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 26. Mới: đánh bóng mai. Bùn, xối mai, bóc vảy cũ, rồi mới bóng được. Từ bước 6
   {
-    pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0072,
+    pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0056,
     story: {
       chapter: 4,
       call: 'Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!',
@@ -842,7 +842,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 27. Mới: sấy tan tảng băng quanh chân. Tìm bệnh mức 2. Từ bước 3
   {
-    pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0112,
+    pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0082,
     story: {
       chapter: 4,
       call: 'Truffle took a short cut over the ice. He stopped to look. Too long!',
@@ -865,7 +865,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 28. Rửa bụi than trên mặt, rồi mới biết trong bụng toàn tuyết. Từ bước 2
   {
-    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0065,
+    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0057,
     story: {
       chapter: 4,
       call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
@@ -899,7 +899,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 29. Mới: ho: giữ mặt nạ hơi ấm theo nhịp thở. Băng bột là món thừa. Từ bước 2
   {
-    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0068,
+    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0061,
     story: {
       chapter: 4,
       call: 'Frost saw who holds the light! But first, a giant snowball fight.',
@@ -926,7 +926,7 @@ export const FINAL: readonly LevelDef[] = [
   },
   // 30. Kết: ca lớn nhất, và Ghép mặt dây trái tim mức 3. Từ bước 5
   {
-    pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.004,
+    pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.0033,
     story: {
       chapter: 4,
       call: 'The light is here! L. is for Lucky! He walked all night to see Quack.',
@@ -968,7 +968,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 9, before: 3,
     def: {
-      pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0105,
+      pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0093,
       story: {
         chapter: 1,
         call: 'Domino hid in a hollow log. The log was already full of fleas!',
@@ -1001,7 +1001,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 10, before: 4,
     def: {
-      pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0094,
+      pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0074,
       story: {
         chapter: 1,
         call: 'Daisy squeezed under an old wooden fence. It was a very tight fit.',
@@ -1029,11 +1029,11 @@ export const EARLIER: readonly EarlierDef[] = [
       ],
     },
   },
-  // 12. Rusty, fox: bước 1
+  // 12. Rusty, fox: bước 1 và 2
   {
-    level: 12, before: 2,
+    level: 12, before: 3,
     def: {
-      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0091,
+      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0077,
       story: {
         chapter: 1,
         call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
@@ -1063,45 +1063,11 @@ export const EARLIER: readonly EarlierDef[] = [
       ],
     },
   },
-  // 12. Rusty, fox: bước 2
-  {
-    level: 12, before: 3,
-    def: {
-      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0079,
-      story: {
-        chapter: 1,
-        call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
-        hello: 'His tummy makes funny sounds!',
-        ending: 'Rusty wins hide and seek! And Quack gets a new letter.',
-      },
-      quests: [
-        { text: 'Help his sore tummy', icon: 'tummy', ids: [0] },
-        { text: 'Pick out the leaves', icon: 'leaf', ids: [1, 2] },
-        { text: 'Wash off the berry juice', icon: 'rinse', ids: [3] },
-      ],
-      visits: [
-        {
-          station: 'clinic', tray: ['stethoscope', 'syrup'],
-          ailments: [
-            { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1] }, // 0
-          ],
-        },
-        {
-          station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
-          ailments: [
-            { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
-            { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
-          ],
-        },
-      ],
-    },
-  },
   // 13. Cocoa, bunny: bước 1
   {
     level: 13, before: 2,
     def: {
-      pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0078,
+      pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0063,
       story: {
         chapter: 2,
         call: 'Cocoa found a torn treasure map! Then the wind blew sand in her eyes.',
@@ -1132,7 +1098,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 14, before: 2,
     def: {
-      pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.01,
+      pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0079,
       story: {
         chapter: 2,
         call: 'Smokey dug for map piece two. First he dug up a lost, sticky lollipop!',
@@ -1162,7 +1128,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 15, before: 5,
     def: {
-      pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0101,
+      pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0087,
       story: {
         chapter: 2,
         call: 'Brownie ran after the crab. Slowly. Then came a slippery rock!',
@@ -1189,7 +1155,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 17, before: 2,
     def: {
-      pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0063,
+      pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0055,
       story: {
         chapter: 2,
         call: 'Scout saw piece five under the pier. He jumped. It was a long way down!',
@@ -1219,7 +1185,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 18, before: 3,
     def: {
-      pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0081,
+      pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0073,
       story: {
         chapter: 2,
         call: 'Momo has the last map piece! She rolled in the beach grass with it.',
@@ -1251,7 +1217,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 19, before: 6,
     def: {
-      pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0092,
+      pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0073,
       story: {
         chapter: 3,
         call: 'Hats and painted faces for the fair! Luna painted hers. And her eyes.',
@@ -1282,7 +1248,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 20, before: 2,
     def: {
-      pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0058,
+      pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0051,
       story: {
         chapter: 3,
         call: 'Juniper built the stage all by herself. Bang! Bang! OUCH!',
@@ -1313,7 +1279,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 21, before: 2,
     def: {
-      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0071,
+      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0062,
       story: {
         chapter: 3,
         call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
@@ -1350,7 +1316,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 21, before: 5,
     def: {
-      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.009,
+      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0071,
       story: {
         chapter: 3,
         call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
@@ -1383,7 +1349,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 22, before: 5,
     def: {
-      pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0105,
+      pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0091,
       story: {
         chapter: 3,
         call: 'Bean guarded the cupcake table. Now there are no cupcakes.',
@@ -1411,7 +1377,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 24, before: 3,
     def: {
-      pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0073,
+      pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0063,
       story: {
         chapter: 3,
         call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
@@ -1441,7 +1407,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 25, before: 4,
     def: {
-      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.008,
+      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0066,
       story: {
         chapter: 4,
         call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
@@ -1473,7 +1439,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 25, before: 6,
     def: {
-      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0069,
+      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0059,
       story: {
         chapter: 4,
         call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
@@ -1511,7 +1477,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 26, before: 2,
     def: {
-      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0101,
+      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0081,
       story: {
         chapter: 4,
         call: 'Olive ran after the light. Slowly. Crunch, crunch, right into a bush!',
@@ -1542,7 +1508,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 26, before: 6,
     def: {
-      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0098,
+      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.007,
       story: {
         chapter: 4,
         call: 'Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!',
@@ -1571,7 +1537,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 27, before: 2,
     def: {
-      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0076,
+      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0066,
       story: {
         chapter: 4,
         call: 'Truffle took a short cut over the ice. Truffle has no ice skates.',
@@ -1599,7 +1565,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 27, before: 3,
     def: {
-      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0094,
+      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.008,
       story: {
         chapter: 4,
         call: 'Truffle took a short cut over the ice. He stopped to look. Too long!',
@@ -1627,7 +1593,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 28, before: 2,
     def: {
-      pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.007,
+      pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0067,
       story: {
         chapter: 4,
         call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
@@ -1664,7 +1630,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 29, before: 2,
     def: {
-      pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0067,
+      pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0056,
       story: {
         chapter: 4,
         call: 'Frost saw who holds the light! But first, a giant snowball fight.',
@@ -1696,7 +1662,7 @@ export const EARLIER: readonly EarlierDef[] = [
   {
     level: 30, before: 5,
     def: {
-      pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.0036,
+      pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.003,
       story: {
         chapter: 4,
         call: 'The light is here! L. is for Lucky! He walked all night to see Quack.',

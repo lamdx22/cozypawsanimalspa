@@ -1,5 +1,5 @@
-// Order of trays and quests, seconds, drain: M10_LEVELS.md sections 3 and 6. Seconds of new jobs and of puzzles are ESTIMATES until QA has timed them:
-// put the measured ones into WORK and THINK here, then run `node tests/m10/tables.mjs --write`.
+// Order of trays and quests, seconds, drain: M10_LEVELS.md sections 3 and 6. Once more is timed,
+// put it into WORK and THINK here, then run `node tests/m10/tables.mjs --write`.
 export const STEPS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['sponge', 'scrubber', 'shower'], goo: ['shower', 'tweezers'], tangle: ['brush'], leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'], fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'],
@@ -17,6 +17,10 @@ export function stepsOf(a, pet) {
 }
 /** What has to be in the tray for it. */
 export const needsOf = (a, pet) => (a.type === 'grime' ? ['scrubber'] : stepsOf(a, pet));
+/** Two steps with one and the same tool. */
+const TWICE = ['stuck', 'gash'];
+/** What Comfort is shared out over: the steps of `stepsOf` in src/data/care.ts. A puzzle with a tool of its own is in there; `mix` has none. */
+export const jobsOf = (a, pet) => (TWICE.includes(a.type) ? 2 : needsOf(a, pet).length) + (a.puzzle && a.puzzle.kind !== a.type && !PUZZLE_TOOL[a.puzzle.kind] ? 1 : 0);
 export const PULL = ['leaf', 'thorn', 'burr', 'flea', 'sting', 'splinter', 'quill'];
 const NEAR = { wrap: 'bandage', bandage: 'ointment', cotton: 'ointment', shower: 'brush', scrubber: 'sponge' };
 
@@ -53,6 +57,25 @@ export function trayOrder(level, visit) {
   }
   return out;
 }
+/** How often a tool is taken from the tray in one visit: the one in hand is used up first, then the tray goes from left to right, and
+ * the whole-body wash waits for the single spots. Goo is wetted, then pulled off: whoever pulled leaves before it takes the tweezers twice. */
+export function takesOf(level, visit) {
+  const v = level.visits[visit], from = level.visits.slice(0, visit).reduce((n, x) => n + x.ailments.length, 0), order = trayOrder(level, visit);
+  const left = v.ailments.map((a) => [...needsOf(a, level.pet)]), bath = v.ailments.findIndex((a) => a.type === 'bath');
+  const early = ['leaf', 'thorn', 'burr', 'mud', 'bath'], soaped = [...early, 'grime', 'goo'];
+  const open = (i) => {
+    const a = v.ailments[i], wash = left[bath]?.length ?? 0;
+    return left[i].length > 0 && (a.appears === undefined || !left[a.appears - from]?.length) && (!wash || (wash === 3 ? early : soaped).includes(a.type));
+  };
+  let hand, n = 0;
+  while (left.some((l) => l.length)) {
+    const all = left.flatMap((l, i) => (open(i) ? [i] : [])), jobs = all.filter((i) => i !== bath), can = (jobs.length ? jobs : all).map((i) => left[i][0]);
+    if (!can.includes(hand)) { hand = order.find((t) => can.includes(t)); n++; }
+    if (!hand) throw new Error(`${level.name}: nothing in the tray does ${can}`);
+    for (const i of jobs.length ? jobs : all) if (left[i][0] === hand) left[i].shift();
+  }
+  return n;
+}
 export function questOrder(level) {
   const all = level.visits.flatMap((v, visit) => v.ailments.map((a) => ({ ...a, visit })));
   const rank = (q) => {
@@ -66,45 +89,54 @@ export function questOrder(level) {
   return level.quests.map((q, k) => ({ q, k })).sort((a, b) => visit(a.q) - visit(b.q) || rank(a.q) - rank(b.q) || a.k - b.k).map(({ q }) => q);
 }
 
-/** Seconds of work, all steps of the ailment together. */
+/** Seconds of work, all steps of the ailment together; the formula takes them 1.25 times. Jobs of build 11: timed on 30 whole levels at the pace of a
+ * person (tests/qa/through.mjs), but `flea`, which a machine finds at once, and those within 0.2 s of the old number keep the old one. Jobs
+ * of M10: a machine that follows the hint slowly. `fleece` is an ESTIMATE. */
 export const WORK = {
-  bath: 11.5, mud: 0.9, grime: 1.6, goo: 2.4, tangle: 2.4, leaf: 0.5, thorn: 0.7, burr: 1, flea: 4, scratch: 0.5, cut: 3, sting: 3.2, bump: 2.6, rash: 2, fracture: 4.4, fever: 3.4, tummy: 3.7, red_eye: 3, splinter: 3.1,
-  rinse: 4, stuck: 5, sand_ear: 3, quill: 1, shed: 5, ice: 5, cough: 8.4, dull_shell: 6, fleece: 8, film: 2, gash: 6, vines: 0, shell: 0, locket: 0,
+  bath: 13.5, mud: 1.8, grime: 2.4, goo: 2.4, tangle: 2.8, leaf: 0.7, thorn: 0.7, burr: 0.7, flea: 4, scratch: 0.5, cut: 3.7, sting: 3.5, bump: 2.6, rash: 2.2, fracture: 4.8, fever: 3.4, tummy: 2.5, red_eye: 4.5, splinter: 3.3,
+  rinse: 6.9, stuck: 6.5, sand_ear: 3.6, quill: 1.9, shed: 10.5, ice: 6.3, cough: 8.8, dull_shell: 9, fleece: 9, film: 1.5, gash: 4.5, vines: 0, shell: 0, locket: 0,
 };
-const HANDS = { gash: 2, stuck: 2 };
+/** Wool takes the brush longer; bare skin needs no drying (ESTIMATE). */
+const WORK_ON = { 'tangle lamb': 3.6, 'rinse turtle': 3.5 };
 export const workOf = (a, pet) => {
   if (['vines', 'shell', 'locket'].includes(a.type)) return 0;
-  const s = a.type === 'splinter' && a.found ? 0.6 : a.type === 'rinse' && SKIN.includes(pet) ? 2 : WORK[a.type];
+  const s = a.type === 'splinter' && a.found ? 0.6 : WORK_ON[`${a.type} ${pet}`] ?? WORK[a.type];
   const plain = { ...a, puzzle: undefined };
-  return s + 1.2 * (HANDS[a.type] ?? stepsOf(plain, pet).length - (a.type === 'grime' ? 2 : 0));
+  return s + 1.2 * jobsOf(plain, pet);
 };
-export const THINK = { vines: [12, 17, 22], shell: [12, 17, 22], bones: [12, 17, 22], locket: [12, 17, 22], germ: [10, 15, 20], mix: [12, 16, 22] };
+/** Seconds for the whole puzzle. `vines` and `germ` timed, between one who knows them and one who follows the hand; the others and hard 3 of `germ` are ESTIMATES. */
+export const THINK = { vines: [13, 21, 27], shell: [12, 17, 22], bones: [12, 17, 22], locket: [12, 17, 22], germ: [10, 12, 15], mix: [12, 16, 22] };
 export const thinkOf = (a) => (a.puzzle ? THINK[a.puzzle.kind][a.puzzle.hard - 1] : 0);
+/** Looking the pet over when it has come in, before the first touch. */
+export const ARRIVE = 2;
+/** Of those, the ones before the first touch: Comfort still falls then, so they count as care. ESTIMATE. */
+export const LOOK = 4;
 /** A puzzle that is a step more of a wound there already is. `vines`, `shell` and `locket` are the wound themselves. */
 export const extraPuzzle = (a) => !!a.puzzle && a.puzzle.kind !== a.type;
 
 /** Comfort a first-time player loses to time alone, and the shortest care time it is spread over. */
-export const LOSE = { first: 0.26, later: 0.29, from: 24 };
+export const LOSE = { first: 0.26, later: 0.275, from: 24 };
 export function times(levels) {
   const known = new Set();
   return levels.map((L, i) => {
-    let work = 0, think = 0, learn = 0;
+    let work = 0, think = 0, look = 0, learn = 0;
     const by = {};
-    for (const v of L.visits) {
+    for (const [n, v] of L.visits.entries()) {
       const need = new Set(v.ailments.flatMap((a) => needsOf(a, L.pet)));
       for (const a of v.ailments) {
         const w = workOf(a, L.pet), t = thinkOf(a);
-        work += w; think += t;
+        work += w;
+        think += t; if (t) look += LOOK;
         by[a.type] = (by[a.type] ?? 0) + w + (extraPuzzle(a) ? 0 : t);
         if (extraPuzzle(a)) by[`?${a.puzzle.kind}`] = t;
       }
-      work += 2.2 * need.size;
+      work += 2.2 * takesOf(L, n);
       for (const t of need) if (!known.has(t)) { known.add(t); learn += 3; }
     }
-    const care = 1.25 * work + learn;
+    const care = ARRIVE + 1.25 * work + look + learn;
     const main = Object.entries(by).sort((p, q) => q[1] - p[1])[0][0];
     const lose = i < 3 ? 0 : i < 6 ? LOSE.first : LOSE.later;
     const drain = lose ? Math.round((lose / Math.max(LOSE.from, care)) * 1e4) / 1e4 : 0;
-    return { care, think, total: care + think + 1.5 + (L.visits.length - 1) * 2.2, drain, main };
+    return { care, think, total: care + think - look + 1.5 + (L.visits.length - 1) * 2.2, drain, main };
   });
 }

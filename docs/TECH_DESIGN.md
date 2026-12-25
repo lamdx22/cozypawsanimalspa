@@ -153,6 +153,8 @@ ui/                HUD, khay dụng cụ, popup, hướng dẫn bàn tay, style.
 ## 9. Chất lượng
 
 Chọn `high` / `mid` / `low` lúc mở theo thiết bị, sau đó đo 2 giây: dưới 40 fps thì hạ một bậc (vỏ lông, pixel ratio, bóng). Ép bằng `?q=high|mid|low`.
+
+`?fps=1` mở bảng đo ở góc trái dưới (`src/ui/meter.ts`), để chụp màn hình trên điện thoại thật. Từ trên xuống: fps nửa giây vừa qua và thấp nhất trong 10 giây; khung chậm nhất; thời gian mã chạy mỗi khung (trung bình, lâu nhất); mức chất lượng (`high>mid` là đã tự hạ) và số lớp lông; tỉ lệ điểm ảnh đang dùng trên tỉ lệ của máy; cỡ khung vẽ; GPU; bộ nhớ máy và bộ nhớ JS nếu trình duyệt cho biết; level. Mã chạy ít mà fps thấp thì chỗ nghẽn là GPU. Đổi level thì đếm lại từ đầu. Không có tham số thì bảng không được tạo.
 Ngân sách: dưới 120 draw call, cả game (một file `dist/index.html`) dưới 8 MB, vào level dưới 3 giây.
 
 ## 10. Cổng test (chỉ đọc, trừ `debug`)
