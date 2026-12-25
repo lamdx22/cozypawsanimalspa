@@ -695,6 +695,14 @@ export class Level {
     return this.pet.raycast(RIM);
   }
 
+  /** The water, or the air, falls beside the finger: a finger that never leaves the pet gets done as well. */
+  private help(t: Touch, tool: RubberTool, dt: number): boolean {
+    const c = this.care;
+    if (this.actions[tool].help?.(c, t, dt)) return true;
+    // RIM is the finger's own ray by now.
+    return c.bath?.a.verdict(tool) === 'V' && c.bath.help(t, () => this.pet.raycast(RIM), dt);
+  }
+
   /** What the finger does this frame. True while a tool is out in the hand. */
   private follow(t: Touch, dt: number): boolean {
     const { stage, hud } = this.w, pet = this.pet;
@@ -727,9 +735,7 @@ export class Level {
       if (this.tool === null) this.stroking(t, dt);
       else if (this.tool !== 'treat') {
         this.useTool(t, this.tool, dt);
-        const { bath } = this.care;
-        // RIM is the finger's own ray by now.
-        if (this.touch === t && bath && isHeld(this.tool) && bath.a.verdict(this.tool) === 'V' && bath.help(t, () => pet.raycast(RIM), dt)) {
+        if (this.touch === t && isHeld(this.tool) && this.help(t, this.tool, dt)) {
           this.busy = t.worked = true;
           t.dwell = 0;
           this.hints.worked();
