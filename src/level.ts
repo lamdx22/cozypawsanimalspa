@@ -119,6 +119,8 @@ export class Level {
   private sy = 0;
   private rx = 0; // the finger itself
   private ry = 0;
+  /** Where the finger has been since the last frame, oldest first. */
+  private trail: [number, number][] = [];
   private readonly ray = new Raycaster();
   private readonly actions: Record<RubberTool, ToolAction>;
   private readonly pick = new Tweezers();
@@ -477,11 +479,16 @@ export class Level {
     this.sy = at.y;
     this.rx = x;
     this.ry = y;
+    this.trail = [];
     if (this.tool === null) this.w.hud.nudgeTray();
   }
 
-  move(x: number, y: number): void {
-    if (this.touch) Object.assign(this.touch, this.aim(x, y));
+  /** `way`: the places the finger passed on its way here, as far as the browser knows them. */
+  move(x: number, y: number, way: readonly { clientX: number; clientY: number }[] = []): void {
+    if (!this.touch) return;
+    for (const p of way) this.trail.push([p.clientX, p.clientY]);
+    this.trail.push([x, y]);
+    Object.assign(this.touch, this.aim(x, y));
   }
 
   /** The point the tool in hand works on, for a finger at x, y. */
@@ -844,6 +851,34 @@ export class Level {
     return false;
   }
 
+  /**
+   * A quick hand is all over the pet between two frames of a slow phone, and may have turned round in between. Such a frame is
+   * played as the frames of 1/60 s it stands for, along the way the finger really went: strokes come out as on a fast phone, no
+   * stronger and without holes. At 60 fps it is one step, as ever.
+   */
+  private trace(t: Touch, dt: number): boolean {
+    const way: [number, number][] = [[this.rx, this.ry], ...this.trail], last = way.length - 1, pet = this.pet;
+    this.trail = [];
+    let far = 0;
+    for (let i = 1; i <= last; i++) far += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
+    const steps = far > B.TRACE_FROM_PX * this.k ? Math.max(1, Math.round(dt * 60)) : 1;
+    let held = false, busy = false;
+    for (let i = 1; i <= steps && this.touch === t; i++) {
+      if (steps > 1) {
+        const at = (i / steps) * last, n = Math.min(last - 1, Math.floor(at)), [ax, ay] = way[n], [bx, by] = way[n + 1];
+        Object.assign(t, this.aim(ax + (bx - ax) * (at - n), ay + (by - ay) * (at - n)));
+        pet.hold = 'none';
+        pet.zone = null;
+        pet.blow(null);
+        this.busy = false;
+      }
+      held = this.follow(t, dt / steps);
+      busy ||= this.busy;
+    }
+    this.busy = busy;
+    return held;
+  }
+
   /** What the finger does this frame. True while a tool is out in the hand. */
   private follow(t: Touch, dt: number): boolean {
     const { stage, hud } = this.w, pet = this.pet;
@@ -908,7 +943,7 @@ export class Level {
     pet.gape = Math.max(0, pet.gape - dt * 5);
     pet.blow(null);
     this.busy = false;
-    const held = t !== null && this.follow(t, dt);
+    const held = t !== null && this.trace(t, dt);
     if (this.touch === null && this.phase === 'treat') pet.hunger += (0 - pet.hunger) * damp(5, dt);
     pet.calm += ((t && t.hit ? 0.3 : 1) - pet.calm) * damp(8, dt);
 

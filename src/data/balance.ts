@@ -71,6 +71,7 @@ export const BALANCE = {
   // Tầm với. Đơn vị 3D, hoặc px nhân k với k = min(rộng, cao) / 360
   REACH: 0.16,
   REACH_MIN_PX: 30,
+  TRACE_FROM_PX: 16, // nhân k; máy chậm: giữa hai khung ngón đi xa hơn chừng này thì khung đó được chơi thành từng bước 1/60 giây, theo đúng đường ngón đã đi
   RIM_PX: 8, // lúc tắm: ngón chạm chòm lông ngoài cùng (chóp tai), dưới đó không có da, thì tính là chạm vào trong chừng này
   PICK_PX: 34,
   FLEA_PX: 44,

@@ -370,7 +370,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 window.addEventListener('pointermove', (e) => {
-  if (e.pointerId === pointer) level?.move(e.clientX, e.clientY);
+  if (e.pointerId === pointer) level?.move(e.clientX, e.clientY, e.getCoalescedEvents?.().slice(0, -1)); // the last one is `e` itself
   // A stroke that begins on a quest line belongs to the pet from where it leaves the line.
   else if (e.pointerId === onQuest && !story.quests.over(e.clientX, e.clientY)) {
     onQuest = null;

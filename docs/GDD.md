@@ -143,7 +143,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 
 - **Điểm phủ.** Lúc dựng level, rải `BATH_POINTS` (300) điểm đều theo diện tích trên lông, **chỉ ở chỗ người chơi thấy và chạm được**. Bỏ điểm ở rìa bóng dáng (mặt da nhìn về camera dưới `BATH_FACING`), điểm sát hoặc dưới mặt nước, điểm khuất sau thành bồn, điểm bị phần khác che. Bé cúi đầu hay cụp tai thì chỗ khuất đổi theo, nên đầu mỗi bước, và mỗi lần dải vàng nhắc chỗ sót bật lên, game lọc lại theo dáng ngồi lúc đó. Chỗ không thấy thì không bao giờ đòi. Mỗi điểm có một giá trị 0..1, về 0 ở đầu mỗi bước.
 - **Quét.** Mỗi khung hình điểm chạm (với `shower`, `dryer` là chỗ nước, gió trúng) ở trên lông, điểm phủ cách nó `d` (3D) nhận thêm `w * dt / SEC`, với `w` = 1 khi `d` < 0.6 bán kính, giảm thẳng về 0 ở mép bán kính.
-  Ngón đi nhanh thì nội suy: chia đường đi giữa hai khung hình thành các bước không quá nửa bán kính, chia đều `dt`. Ngón chạm vào chòm lông ngoài cùng, như chóp tai, thì tính là chạm chỗ ngay bên trong (`RIM_PX`).
+  Ngón đi nhanh thì nội suy: chia đường đi giữa hai khung hình thành các bước không quá nửa bán kính, chia đều `dt`. Máy chậm (dưới 40 fps) mà ngón đi nhanh, hơn `TRACE_FROM_PX` giữa hai khung, thì khung đó được chơi thành từng bước 1/60 giây theo đúng đường ngón đã đi, kể cả chỗ quay đầu ở giữa; mọi dụng cụ đều vậy. Tổng thời gian không đổi nên nhát chà không mạnh hơn. Ngón chạm vào chòm lông ngoài cùng, như chóp tai, thì tính là chạm chỗ ngay bên trong (`RIM_PX`).
 
 | Bước | Dụng cụ | Bán kính | `SEC` | Cả người, đo ở bản 07 | Riêng |
 |---|---|---|---|---|---|
@@ -574,6 +574,7 @@ export const BALANCE = {
   // Tầm với. Đơn vị 3D, hoặc px nhân k với k = min(rộng, cao) / 360
   REACH: 0.16,
   REACH_MIN_PX: 30,
+  TRACE_FROM_PX: 16, // nhân k; máy chậm: giữa hai khung ngón đi xa hơn chừng này thì khung đó được chơi thành từng bước 1/60 giây, theo đúng đường ngón đã đi
   RIM_PX: 8, // lúc tắm: ngón chạm chòm lông ngoài cùng (chóp tai), dưới đó không có da, thì tính là chạm vào trong chừng này
   PICK_PX: 34,
   FLEA_PX: 44,
