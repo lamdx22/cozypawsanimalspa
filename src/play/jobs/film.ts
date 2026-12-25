@@ -187,7 +187,7 @@ export class Film implements Job {
       this.spot(fold + Math.min(0.045, (this.edge - fold) * 0.6), this.grip).addScaledVector(this.a.normal, 0.03);
     }
     const long = this.edge - fold, tight = Math.sqrt(CORE * CORE + (long * TURN) / Math.PI), wave = this.flutter();
-    const r = tight + (OPEN * (1 + wave) - tight) * this.open, gap = TURN * (1 - this.open) + 1e-4;
+    const r = tight + ((OPEN * (1 + wave)) / Math.max(0.04, this.a.shown * this.a.shown) - tight) * this.open, gap = TURN * (1 - this.open) + 1e-4;
     for (let k = 0, n = all ? pos.count : loose.length; k < n; k++) {
       const i = all ? k : loose[k], x = at4[i * 4], z = at4[i * 4 + 1], s = (at4[i * 4 + 2] - fold) * (1 + this.strain * 0.55), up = i < pos.count / 2 ? 1 : -1, rim = at4[i * 4 + 3];
       const thick = THICK * 0.5 * up * Math.sqrt(Math.max(0, 1 - rim * rim));
@@ -371,7 +371,7 @@ export class Film implements Job {
     this.t += dt;
     this.call = Math.max(0, this.call - dt * 1.6);
     // Nothing of it is left: the last hair stands up.
-    const on = a.done ? 0 : a.shown, wide = (this.start - this.end) / STRIPS;
+    const on = a.done ? 0 : Math.min(1, a.shown * 1.6), wide = (this.start - this.end) / STRIPS;
     for (let n = 0; n < STRIPS; n++) {
       const want = a.progress > 0 && this.fold < this.start - wide * (n + 0.9) ? 0 : on;
       if (this.down[n] === want) continue;
@@ -394,7 +394,7 @@ export class Film implements Job {
     this.curl();
     pet.attach(a.bone, mesh, a.point, a.normal, this.turn);
     mesh.scale.setScalar(1 + Math.sin(a.bump * Math.PI * 3) * a.bump * 0.07 + (a.flash > 0 ? Math.sin(a.flash * 12) * 0.05 : 0));
-    if (a.shown < 1) mesh.position.addScaledVector(V.copy(a.normal).transformDirection(pet.boneInverse(a.bone)), -0.04 * (1 - a.shown));
+    if (a.shown < 1) mesh.position.addScaledVector(V.copy(a.normal).transformDirection(pet.boneInverse(a.bone)), -0.02 * (1 - a.shown)); // rises through the wet hair
   }
 
   show(c: Care, path: number[]): HandKind {

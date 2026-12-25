@@ -24,4 +24,9 @@ export const TRIAL: readonly LevelDef[] = [
   level('golden', 'cream', 'Biscuit', 'clinic', ['ribbon', 'bandage'], one('Close the long scrape', gash([0, -0.25, 1]))),
   level('turtle', 'moss', 'Shelly', 'clinic', ['ribbon', 'bandage'], one('Close the long scrape', gash([0.1, 0.5, 0.8]))),
   level('tabby', 'silver', 'Pixel', 'clinic', ['ribbon', 'bandage'], one('Close the long scrape', { type: 'gash', part: 'leg_L', dir: [0.35, 0.4, 0.85] })),
+  // 13: both under the dirt, they come to light in the bath
+  level('puppy', 'cream', 'Sunny', 'spa', ['sponge', 'shower', 'dryer', 'tweezers', 'ribbon'], [
+    [{ type: 'bath', part: 'body', dir: [0, 0, 1] }, { ...film('head', [-0.3, 0.8, 0.55], '#2F7BD9'), appears: 0 }, { ...gash([0.1, -0.1, 0.95]), appears: 0 }],
+    [{ text: 'Give her a bath', icon: 'bath', ids: [0] }, { text: 'Peel off the dry paint', icon: 'film', ids: [1] }, { text: 'Close the long scrape', icon: 'gash', ids: [2] }],
+  ]),
 ].map((make, i) => make(i));
