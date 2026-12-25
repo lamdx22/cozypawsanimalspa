@@ -136,6 +136,12 @@ export const BALANCE = {
   EAR_TILT_DEG: 70, // sand_ear: nghiêng tai khỏi đầu chừng này thì cát chảy hết cỡ
   EAR_SOFT_DEG: 45, // từ đây cát đã rỉ, chảy chậm
   EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
+  STAIN_RADIUS: 0.16, // rinse: vòi và máy sấy rửa rộng chừng này trên bộ phận đang bẩn, đơn vị 3D
+  STAIN_RINSE_SEC: 0.7, // để một điểm ngay dưới vòi sạch hẳn
+  STAIN_DRY_SEC: 0.5,
+  STAIN_ENOUGH: 0.9, // sạch (hoặc khô) chừng này phần thấy được thì phần còn lại tự xong
+  STAIN_ENOUGH_LEAST: 0.72, // làm quá STAIN_SURE_SEC giây thì chừng này là đủ: không ai bị kẹt
+  STAIN_SURE_SEC: 7,
   QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
   QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
   QUILL_SHOW_AFTER: 2, // sau chừng này lần kéo lệch thì món đồ tự rướn dọc theo gai, chấm sáng chạy nhanh

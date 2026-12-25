@@ -5,7 +5,7 @@ import type { AilmentType } from '../data/levels';
 import { propGeometry } from '../core/props';
 
 /** Main colours of the things as they are modelled or drawn by the fur shader. */
-export const PLAIN: Partial<Record<AilmentType, string>> = { mud: '#6B4930', grime: '#635546', leaf: '#5FC23A', goo: '#FF5FA6' };
+export const PLAIN: Partial<Record<AilmentType, string>> = { mud: '#6B4930', grime: '#635546', rinse: '#6B4930', leaf: '#5FC23A', goo: '#FF5FA6' };
 
 const light = (r: number, g: number, b: number): number => r * 0.3 + g * 0.5 + b * 0.2;
 

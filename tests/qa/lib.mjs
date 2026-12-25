@@ -277,11 +277,12 @@ export class Game {
    * of it. `pace` 1 is an easy hand, `think` the milliseconds it waits before each; `onBit` is told before each one. Returns the seconds it took, or false. */
   async chore(id, { pace = 1, limit = 40, onBit, think = 0 } = {}) {
     const t0 = Date.now(), first = await this.a(id), TOOLS = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish' };
-    await this.tool(TOOLS[first.type]);
-    let bit = 0;
+    const needs = (a) => (a.type === 'rinse' ? (a.stage === 'wet' ? 'dryer' : 'shower') : TOOLS[a.type]);
+    let bit = 0, now = null;
     while (Date.now() - t0 < limit * 1000) {
       const a = await this.a(id);
       if (!a || a.done || !a.job) { if (this.touches.size) await this.up(); return (Date.now() - t0) / 1000; }
+      if (needs(a) !== now) await this.tool((now = needs(a)));
       const { do: how, path } = a.job, end = path.at(-1);
       if (think) await sleep(think);
       await onBit?.(a, bit++);
@@ -300,6 +301,9 @@ export class Game {
         case 'hold': await this.down(...path[0]);
           for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done || n.job.path[0].some((v, j) => Math.abs(v - path[0][j]) > 0.04)) break; await onBit?.(n, bit++); }
           await this.up(); break;
+        case 'sweep': await this.down(...path[0]);
+          for (const p of path.slice(1)) { await this.go([p], 230 / pace); const n = await this.a(id); if (!n || n.stage !== a.stage) break; await onBit?.(n, bit++); }
+          await sleep(120); await this.up(); break;
         default: throw new Error('no gesture ' + how);
       }
       await sleep(250);
