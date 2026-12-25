@@ -276,6 +276,7 @@ Mọi `dir` đã thử bằng tia trên GLB thật, ở bốn khổ màn, tư th
 - **Cáo thật** ngồi chống chân trước, chân sau nép hai bên: `dir` ở level 6 viết lại hết. Nếu game còn vẽ cáo bằng thân mèo thì level 6 trông lệch; đó là lỗi model, đừng sửa số ở đây.
 - **Mèo mướp, level 8:** chân trước ngắn, chỉ thấy 56% chiều dài, 41 px ở màn 360. Thấp hơn luật cũ (65%, 50 px). Xem thật trên máy nhỏ; khó quấn thì nới vùng chạm của `wrap`, đừng đổi loài.
 - **`FLEA_HOPS[4]`** đổi thành `{ part: 'body', dir: [0, -0.2, 0.98] }`: số cũ rơi vào miệng của nhím, mèo mướp và golden. Số mới đúng trên mọi loài đang có bọ ở cả sáu bước.
+- **Trong bồn tắm:** thành bồn che mọi thứ thấp hơn mép trước của nó: chân sau, bàn chân, mặt dưới của thân. `check.mjs` báo `hidden by the tub`, và `settle()` cũng không dời vết xuống dưới mép đó. Ngang chân thì chỉ đặt vật lớn (`tangle`, `goo`) ở nửa trên của chân.
 - Các loại không đọc `dir`: `bath`, `vines`, `fleece`, `shed`, `ice`, `cough`, `shell`, `dull_shell`, `stuck`, `locket`. `sand_ear` và `rinse` chỉ đọc `part`.
 
 ## 6. Luật đi kèm dữ liệu
@@ -800,7 +801,7 @@ export const FINAL: readonly LevelDef[] = [
         station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
         ailments: [
           { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-          { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+          { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
           { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
         ],
       },
@@ -852,7 +853,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'spa', tray: ['tweezers', 'glove', 'shower', 'dryer'],
         ailments: [
-          { type: 'leaf', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+          { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 0
           { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 1
           { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] }, // 2
           { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#B07A34', appears: 2 }, // 3
@@ -1056,7 +1057,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['xray', 'glove', 'wrap'],
         ailments: [
-          { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1], puzzle: { kind: 'bones', hard: 2 } }, // 2, cần đo
+          { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1], puzzle: { kind: 'bones', hard: 2 } }, // 2
         ],
       },
     ],
@@ -1420,7 +1421,7 @@ export const EARLIER: readonly EarlierDef[] = [
           station: 'spa', tray: ['tweezers', 'shower'],
           ailments: [
             { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+            { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
             { type: 'goo', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
           ],
         },
@@ -1454,7 +1455,7 @@ export const EARLIER: readonly EarlierDef[] = [
           station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
           ailments: [
             { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+            { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
             { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
           ],
         },
@@ -1737,7 +1738,7 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'clinic', tray: ['xray', 'wrap'],
           ailments: [
-            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 2, cần đo
+            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
           ],
         },
       ],

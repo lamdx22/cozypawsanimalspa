@@ -441,7 +441,7 @@ export const FINAL: readonly LevelDef[] = [
         station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
         ailments: [
           { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-          { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+          { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
           { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
         ],
       },
@@ -493,7 +493,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'spa', tray: ['tweezers', 'glove', 'shower', 'dryer'],
         ailments: [
-          { type: 'leaf', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+          { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 0
           { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 1
           { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] }, // 2
           { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#B07A34', appears: 2 }, // 3
@@ -697,7 +697,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['xray', 'glove', 'wrap'],
         ailments: [
-          { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1], puzzle: { kind: 'bones', hard: 2 } }, // 2, cần đo
+          { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1], puzzle: { kind: 'bones', hard: 2 } }, // 2
         ],
       },
     ],
@@ -1056,7 +1056,7 @@ export const EARLIER: readonly EarlierDef[] = [
           station: 'spa', tray: ['tweezers', 'shower'],
           ailments: [
             { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+            { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
             { type: 'goo', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
           ],
         },
@@ -1090,7 +1090,7 @@ export const EARLIER: readonly EarlierDef[] = [
           station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
           ailments: [
             { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+            { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37] }, // 2
             { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
           ],
         },
@@ -1373,7 +1373,7 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'clinic', tray: ['xray', 'wrap'],
           ailments: [
-            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 2, cần đo
+            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
           ],
         },
       ],
