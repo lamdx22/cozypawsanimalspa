@@ -37,13 +37,13 @@ export const KNOTS: Record<Hard, KnotDef> = {
     ],
     over: [[2, 1], [1, 0]],
   },
-  // A over B and C, B and C over D, D over E. B and C look the same
+  // A over B and C, B and C over D, D over E
   2: {
     vines: [
       { end: 'star', color: PLUM, look: 'twist', way: [[-150, 0.14], [-96, 0.16], [-66, 0.28], [-55, 0.46], [-57, 0.6, 0.04], [-65, 0.67, 0.08]] }, // E
       { end: 'leaf', color: CORAL, look: 'rings', way: [[-140, 0.52], [-70, 0.47], [0, 0.42], [52, 0.48], [64, 0.51, 0.03], [68, 0.53, 0.06]] }, // D
       { end: 'leaf', color: GREEN, look: 'plain', way: [[-30, 1.06, -0.24], [-27, 0.92], [-20, 0.66], [-18, 0.42], [-26, 0.29, 0.03], [-42, 0.29, 0.07]] }, // C
-      { end: 'leaf', color: GREEN, look: 'plain', way: [[30, 1.06, -0.24], [27, 0.92], [21, 0.66], [20, 0.42], [28, 0.28, 0.03], [43, 0.26, 0.07]] }, // B
+      { end: 'star', color: SUN, look: 'rings', way: [[30, 1.06, -0.24], [27, 0.92], [21, 0.66], [20, 0.42], [28, 0.28, 0.03], [43, 0.26, 0.07]] }, // B
       { end: 'star', color: TEAL, look: 'twist', way: [[-140, 0.92], [-70, 0.84], [0, 0.66], [52, 0.76], [63, 0.8, 0.04], [67, 0.81, 0.08]] }, // A
     ],
     over: [[4, 3], [4, 2], [3, 1], [2, 1], [1, 0]],

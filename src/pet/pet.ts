@@ -12,7 +12,7 @@ import { clamp, damp, lerp, rand, Spring } from '../core/tween';
 import { BathField, bathAttribute } from './bath';
 import { makeDetailMaterial, type DetailUniforms } from './details';
 import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
-import { BONES, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
+import { BONES, freeShells, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
 import { Nap } from './nap';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
 
@@ -227,7 +227,9 @@ export class Pet {
   }
 
   setShells(n: number): void {
+    const old = this.fur.geometry;
     this.fur.geometry = shellGeometry(this.model.fur, n, this.own());
+    freeShells(old, this.fur.geometry);
     this.furU.uShells.value = n;
   }
 
@@ -241,6 +243,7 @@ export class Pet {
 
   dispose(): void {
     this.group.removeFromParent();
+    freeShells(this.fur.geometry, this.model.fur);
     this.group.traverse((o) => { if (o instanceof Mesh && o.geometry.userData.own) o.geometry.dispose(); });
     const kind = Object.keys(this.fur.material.defines).sort().join();
     if (KEPT.has(kind)) this.fur.material.dispose();

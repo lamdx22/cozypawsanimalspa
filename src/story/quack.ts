@@ -82,8 +82,14 @@ export class Quack {
     const u = parseFloat(getComputedStyle(this.words).fontSize) / 15;
     this.box.classList.toggle('row', !this.land);
     // Off the frame of the bubble: 12 inside and 6 outside, at each side.
-    const room = (this.land ? this.free : this.box.parentElement!.clientWidth) - this.box.offsetLeft - this.bubble.offsetLeft - 32 * u;
-    if (this.land) s.width = `${Math.max(120 * u, room)}px`;
+    this.box.classList.remove('stack');
+    let room = (this.land ? this.free : this.box.parentElement!.clientWidth) - this.box.offsetLeft - this.bubble.offsetLeft - 32 * u;
+    // Too narrow beside him: the bubble goes over his head.
+    if (this.land && room < 120 * u) {
+      this.box.classList.add('stack');
+      room = Math.max(96 * u, this.free - this.box.offsetLeft - 32 * u);
+    }
+    if (this.land) s.width = `${room}px`;
     const width = this.text.offsetWidth;
     // Balanced lines leave the box as wide as the room: close it around the words.
     if (this.land) s.width = `${width + 1}px`;

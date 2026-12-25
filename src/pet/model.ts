@@ -238,6 +238,13 @@ export function shellGeometry(fur: BufferGeometry, shells: number, own: Record<s
   return g;
 }
 
+/** Takes a shell version out of the memory of the graphics card, all but `keep`: buffers that others still draw with. */
+export function freeShells(g: BufferGeometry, keep: BufferGeometry): void {
+  g.index = null;
+  for (const name of Object.keys(keep.attributes)) g.deleteAttribute(name);
+  g.dispose();
+}
+
 function mergeDetails(meshes: Mesh[], index: Map<Object3D, number>): BufferGeometry {
   const s = sink(meshes);
   const color = new Float32Array(s.pos.length);

@@ -95,10 +95,10 @@ export class Story {
     this.reunion.leave();
   }
 
-  /** `free` is the width left of the pet. */
-  resize(land: boolean, free: number): void {
+  /** `free` is the width left of the pet, `low` of what lies at its sides down where Quack speaks. */
+  resize(land: boolean, free: number, low = free): void {
     this.quests.resize(land, free);
-    this.quack.resize(land, free);
+    this.quack.resize(land, low);
   }
 
   update(dt: number): void {

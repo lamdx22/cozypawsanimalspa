@@ -69,6 +69,8 @@ const held = { menu: false, shell: false }; // who stops the game: the pause car
 let paused = false;
 let place = 0; // every change of place cancels loads still on the way
 let stale = false; // the tray or the room changed: frame the pet again
+/** From the middle of a tied up pet to the tips of the leaves, world units. */
+const KNOT_HALF = 0.68;
 let nearer: number | null = null; // the camera has gone up to a puzzle
 let firstTime = false; // the pet just won was never saved before
 let leading = false; // the first level of a new player: the tray shows whose turn it is
@@ -300,7 +302,7 @@ function relayout(snap: boolean): void {
     const lo = near ? -0.06 : -0.12, hi = near ?? top + 0.06, boxW = Math.max(1.34, half * 2 + 0.2);
     stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: new Vector3(0, 1.22, 4.6), boxW, boxH: hi - lo }, snap ? 0 : 3);
     const px = Math.min((width - clear.left - clear.right) / boxW, (height - clear.top - clear.bottom) / (hi - lo));
-    story.resize(landscape, width / 2 - half * px);
+    story.resize(landscape, width / 2 - half * px, width / 2 - (near ? Math.max(half, KNOT_HALF) : half) * px);
   }
 }
 
