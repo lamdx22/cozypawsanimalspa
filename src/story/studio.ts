@@ -8,7 +8,7 @@ import { buildAilments } from '../pet/ailments';
 import { dress } from '../pet/dress';
 import { loadPet } from '../pet/model';
 import { Pet } from '../pet/pet';
-import { portrait, type Picture } from './photo';
+import { portraitSoon, type Picture } from './photo';
 
 type Mood = 'sad' | 'happy';
 
@@ -16,6 +16,7 @@ type Mood = 'sad' | 'happy';
 const SIZE: Record<Mood, number> = { sad: 420, happy: 300 };
 /** Long enough for a pose to settle, short of the first blink, which never comes before 1 s. */
 const STEPS = 28, STEP = 1 / 30;
+const frame = (): Promise<unknown> => new Promise((next) => requestAnimationFrame(next));
 
 export class Studio {
   private readonly stage: Stage;
@@ -31,13 +32,13 @@ export class Studio {
 
   /**
    * The same picture is taken once; ask early to have it ready. When it is not, `later` ms may pass first: taking it
-   * costs a long frame or two, which nobody should feel while a page slides in.
+   * still costs a few long frames on a slow phone, which nobody should feel while a page slides in.
    */
   picture(level: number, mood: Mood, later = 0): Promise<Picture> {
     const key = mood + level, had = this.album.get(key);
     if (had) return had;
     const made = this.queue.then(() => new Promise((go) => setTimeout(go, later))).then(() => this.take(level, mood));
-    this.queue = made.then(() => new Promise((next) => requestAnimationFrame(next)));
+    this.queue = made.then(frame);
     this.album.set(key, made);
     return made;
   }
@@ -69,11 +70,12 @@ export class Studio {
         if (dirty) pet.bath.update(STEP);
       };
     }
+    await frame(); // building a pet and its hurts is enough for one frame
     for (let i = 0; i < STEPS; i++) {
       move();
       pet.update(STEP);
     }
-    const cv = portrait(renderer, pet.group, { size: SIZE[mood], environment: scene.environment });
+    const cv = await portraitSoon(renderer, pet.group, { size: SIZE[mood], environment: scene.environment });
     this.sitter?.dispose();
     this.sitter = pet;
     return cv;
