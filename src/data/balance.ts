@@ -6,6 +6,7 @@ export const BALANCE = {
   COMFORT_WRONG: 0.05,
   COMFORT_LOSE_AT: 0.001,
   DRAIN_SCALE: 1, // núm chỉnh độ khó cả game
+  DRAIN_IDLE_SEC: 8, // ngón cuối cùng rời màn hình chừng này thì Comfort ngừng tụt, chạm lại thì tụt tiếp
   STAR3: 0.7,
   STAR2: 0.4,
 

@@ -237,6 +237,7 @@ function hold(who: keyof typeof held, on: boolean): void {
     for (const a of frozen) if (on) a.pause(); else if (a.playState === 'paused') a.play();
   }
   paused = held.menu || held.shell;
+  level?.stir();
   audio.halt(paused || document.hidden);
   FalconSDK.pause.setOverlay(paused);
 }
@@ -331,8 +332,10 @@ canvas.addEventListener('pointerdown', (e) => {
   if (inGarden) {
     if (e.isPrimary && !story.open) tapGarden(e.clientX, e.clientY);
   } else if (level && !covered() && pointer === null) {
-    if (e.isPrimary && story.quests.press(e.clientX, e.clientY)) onQuest = e.pointerId;
-    else grab(e);
+    if (e.isPrimary && story.quests.press(e.clientX, e.clientY)) {
+      onQuest = e.pointerId;
+      level.stir();
+    } else grab(e);
   }
 });
 window.addEventListener('pointermove', (e) => {

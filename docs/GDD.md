@@ -498,7 +498,7 @@ Dụng cụ khám dùng ở chỗ không có gì vẫn vui: X-quang thấy xươ
 ## 7. Comfort, thua, sao
 
 - Bắt đầu 0.50. Mỗi việc xong cộng `0.60 / tổng số việc của cả level` (mọi lượt, cả vết còn ẩn). `bath` là ba việc, cộng ở cuối mỗi bước chứ không cộng dần. Kẹp trong 0..1.
-- Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`. Level 1-3 có `drain` = 0.
+- Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`, và khi không ngón nào chạm màn hình quá `DRAIN_IDLE_SEC` (M10_LEVELS mục 3). Level 1-3 có `drain` = 0.
 - Không mốc nào khác làm đổi Comfort.
 - **Thua** khi Comfort <= 0.001 trong `care`. So với 0.001 chứ không phải 0, vì trừ 0.05 mười lần từ 0.50 để lại số dư rất nhỏ. Level 1-3 vẫn thua được nếu sai 10 lần mà chưa xong việc nào.
 - **Sao** tính theo Comfort lúc `care` cuối cùng kết thúc: từ 0.70 là 3 sao, từ 0.40 là 2 sao, còn lại 1 sao. Thắng luôn có ít nhất 1 sao.
@@ -515,6 +515,7 @@ export const BALANCE = {
   COMFORT_WRONG: 0.05,
   COMFORT_LOSE_AT: 0.001,
   DRAIN_SCALE: 1, // núm chỉnh độ khó cả game
+  DRAIN_IDLE_SEC: 8, // ngón cuối cùng rời màn hình chừng này thì Comfort ngừng tụt, chạm lại thì tụt tiếp
   STAR3: 0.7,
   STAR2: 0.4,
 

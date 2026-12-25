@@ -606,12 +606,12 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 0
           { type: 'tangle', part: 'head', dir: [-0.36, 0.83, 0.43] }, // 1
           { type: 'tangle', part: 'leg_L', dir: [0.45, 0.53, 0.72] }, // 2
-          { type: 'tangle', part: 'leg_R', dir: [-0.34, 0.53, 0.77] }, // 3
+          { type: 'tangle', part: 'leg_R', dir: [0.26, 0.28, 0.92] }, // 3
           { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98], tint: '#F2C12E' }, // 4
           { type: 'leaf', part: 'ear_R', dir: [-0.08, 0.83, 0.55], tint: '#F2C12E' }, // 5
-          { type: 'leaf', part: 'head', dir: [-0.26, -0.28, 0.92], tint: '#F2C12E' }, // 6
-          { type: 'leaf', part: 'arm_L', dir: [0, -0.83, 0.56], tint: '#F2C12E' }, // 7
-          { type: 'leaf', part: 'arm_R', dir: [0, -0.53, 0.85], tint: '#F2C12E' }, // 8
+          { type: 'leaf', part: 'head', dir: [-0.76, -0.53, 0.37], tint: '#F2C12E' }, // 6
+          { type: 'leaf', part: 'head', dir: [0.7, -0.53, 0.47], tint: '#F2C12E' }, // 7
+          { type: 'leaf', part: 'body', dir: [0.18, -0.74, 0.64], tint: '#F2C12E' }, // 8
         ],
       },
     ],
@@ -676,7 +676,7 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['xray', 'wrap', 'bandage'],
         ailments: [
-          { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 3, cần đo
+          { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 3
           { type: 'scratch', part: 'body', dir: [0, 0, 1] }, // 4
           { type: 'scratch', part: 'ear_L', dir: [-0.4, 0.14, 0.9] }, // 5
         ],
@@ -904,7 +904,7 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#E3B25C' }, // 1
           { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98], tint: '#8FB52C' }, // 2
-          { type: 'leaf', part: 'arm_R', dir: [-0.27, 0.14, 0.95], tint: '#8FB52C' }, // 3, cần đo
+          { type: 'leaf', part: 'ear_R', dir: [-0.3, 0, 0.95], tint: '#8FB52C' }, // 3
         ],
       },
       {
@@ -1377,13 +1377,13 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'spa', tray: ['tweezers', 'brush', 'bandage'],
           ailments: [
-            { type: 'thorn', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'thorn', part: 'arm_R', dir: [-0.5, 0, 0.87] }, // 0
             { type: 'thorn', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
-            { type: 'tangle', part: 'body', dir: [-0.74, 0, 0.67] }, // 2, cần đo
+            { type: 'tangle', part: 'body', dir: [-0.74, 0, 0.67] }, // 2
             { type: 'tangle', part: 'head', dir: [0, 0.8, 0.6] }, // 3
-            { type: 'tangle', part: 'body', dir: [0.8, 0.3, 0.5] }, // 4, cần đo
+            { type: 'tangle', part: 'body', dir: [0.8, 0.3, 0.5] }, // 4
             { type: 'scratch', part: 'ear_L', dir: [0.43, 0.74, 0.51] }, // 5
-            { type: 'scratch', part: 'arm_R', dir: [-0.27, 0.14, 0.95] }, // 6
+            { type: 'scratch', part: 'arm_L', dir: [0.3, 0.2, 0.9] }, // 6
           ],
         },
       ],
@@ -1595,11 +1595,11 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'spa', tray: ['tweezers', 'shower', 'brush'],
           ailments: [
-            { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 0
+            { type: 'tangle', part: 'body', dir: [0, -0.34, 0.94] }, // 0
             { type: 'tangle', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
             { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
-            { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 3, cần đo
-            { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 4, cần đo
+            { type: 'burr', part: 'body', dir: [0.6, -0.34, 0.72] }, // 3
+            { type: 'burr', part: 'body', dir: [-0.6, -0.34, 0.72] }, // 4
             { type: 'flea', part: 'arm_R', dir: [0, 0.1, 1] }, // 5
             { type: 'flea', part: 'leg_L', dir: [0, 0, 1] }, // 6
           ],
@@ -1699,7 +1699,7 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'clinic', tray: ['xray', 'wrap', 'thermometer', 'syrup'],
           ailments: [
-            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 3, cần đo
+            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 3
             { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 3 }, // 4
           ],
         },
@@ -1818,12 +1818,12 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'clinic', tray: ['tweezers', 'cotton', 'icepack', 'magnifier'],
           ailments: [
-            { type: 'bump', part: 'head', dir: [0, 0.59, 0.81] }, // 0, cần đo
+            { type: 'bump', part: 'head', dir: [0, 0.61, 0.79] }, // 0
             { type: 'bump', part: 'arm_R', dir: [-0.27, 0.14, 0.95] }, // 1
             { type: 'thorn', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
             { type: 'thorn', part: 'arm_L', dir: [0, 0.7, 0.7] }, // 3
             { type: 'splinter', part: 'arm_L', dir: [0.19, -0.41, 0.89], appears: 0 }, // 4
-            { type: 'splinter', part: 'leg_L', dir: [0, -0.74, 0.67], appears: 0 }, // 5
+            { type: 'splinter', part: 'leg_L', dir: [0.88, -0.34, 0.32], appears: 0 }, // 5
           ],
         },
       ],
@@ -1888,11 +1888,11 @@ export const EARLIER: readonly EarlierDef[] = [
           ailments: [
             { type: 'leaf', part: 'head', dir: [0, 0.8, 0.6], tint: '#D9482E' }, // 0
             { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85], tint: '#D9482E' }, // 1
-            { type: 'leaf', part: 'body', dir: [0.6, 0, 0.8], tint: '#D9482E' }, // 2, cần đo
+            { type: 'leaf', part: 'body', dir: [0.6, 0, 0.8], tint: '#D9482E' }, // 2
             { type: 'thorn', part: 'arm_L', dir: [0, 0.1, 1] }, // 3
             { type: 'thorn', part: 'arm_R', dir: [0, 0.1, 1] }, // 4
-            { type: 'goo', part: 'body', dir: [0, 0.15, 1], tint: '#E8A21C' }, // 5, cần đo
-            { type: 'goo', part: 'body', dir: [0.3, 0.7, 0.65], tint: '#E8A21C' }, // 6, cần đo
+            { type: 'goo', part: 'body', dir: [0, 0.15, 1], tint: '#E8A21C' }, // 5
+            { type: 'goo', part: 'body', dir: [0.3, 0.7, 0.65], tint: '#E8A21C' }, // 6
           ],
         },
       ],
@@ -1947,7 +1947,7 @@ export const EARLIER: readonly EarlierDef[] = [
         {
           station: 'clinic', tray: ['xray', 'wrap', 'cotton', 'ointment', 'bandage', 'icepack'],
           ailments: [
-            { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 0, cần đo
+            { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 0
             { type: 'cut', part: 'body', dir: [0, -0.1, 0.99] }, // 1
             { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 2
           ],
@@ -2005,7 +2005,7 @@ export const EARLIER: readonly EarlierDef[] = [
           station: 'spa', tray: ['tweezers', 'brush'],
           ailments: [
             { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
-            { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 1
+            { type: 'burr', part: 'leg_R', dir: [0, 0.35, 0.93] }, // 1
             { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
             { type: 'tangle', part: 'head', dir: [0, 0.8, 0.6] }, // 3
           ],

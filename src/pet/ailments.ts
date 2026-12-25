@@ -15,7 +15,7 @@ import type { Limb, Pet, SkinSpot } from './pet';
 import { settle } from './seat';
 
 /** How far the middle of the thing sits above the skin. */
-const LIFT: Record<AilmentType, number> = {
+const LIFT: Partial<Record<AilmentType, number>> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
 };
@@ -80,8 +80,8 @@ export class Ailment {
   /** Lets the hair under the plaster stand up again, 1 flat .. 0 free. */
   private press: ((amount: number) => void) | null = null;
 
-  /** `taken`: where the other ailments of the level are. */
-  constructor(id: number, visit: number, def: AilmentDef, pet: Pet, level: number, locked: boolean, fleaNo: number, taken: readonly Vector3[] = []) {
+  /** `taken`: where the other ailments of the level are, `tub`: it is cared for in the spa. */
+  constructor(id: number, visit: number, def: AilmentDef, pet: Pet, level: number, locked: boolean, fleaNo: number, taken: readonly Vector3[] = [], tub = false) {
     this.id = id;
     this.visit = visit;
     this.def = def;
@@ -94,7 +94,7 @@ export class Ailment {
     const spot = pet.place(def.part, def.dir), room = ROOM[def.type];
     if (spot.missed && def.type !== 'bath') console.warn(`[level ${level + 1}] ailment ${id} (${def.type} on ${def.part}) misses the skin, using the nearest point`);
     this.bone = pet.part(def.part);
-    const seat = room ? settle(pet, this.bone, spot.point, spot.normal, room, taken, def.type === 'rash' ? 3 : 1) : spot; // every dot of a rash has to be found
+    const seat = room ? settle(pet, this.bone, spot.point, spot.normal, room, taken, def.type === 'rash' ? 3 : 1, tub) : spot; // every dot of a rash has to be found
     this.point.copy(seat.point);
     this.normal.copy(seat.normal);
     this.workAt.copy(this.point);
@@ -169,7 +169,7 @@ export class Ailment {
   /** Its place on the coat, whatever it is doing there. */
   seat(pet: Pet, out: Vector3): Vector3 {
     pet.toWorld(this.bone, this.point, out);
-    return out.addScaledVector(pet.normalToWorld(this.bone, this.normal, N), LIFT[this.type]);
+    return out.addScaledVector(pet.normalToWorld(this.bone, this.normal, N), LIFT[this.type] ?? 0);
   }
 
   /** A point on the sore leg in the world, 0 at the joint, 1 at the end of the paw. */
@@ -227,7 +227,7 @@ export function buildAilments(visits: readonly VisitDef[], index: number, pet: P
     const bath = v.ailments.some((a) => a.type === 'bath');
     let fleas = 0;
     for (const a of v.ailments) {
-      const made = new Ailment(out.length, visit, a, pet, index, bath && (a.type === 'scratch' || a.type === 'tangle'), a.type === 'flea' ? fleas++ : 0, spots.filter((_, i) => i !== out.length));
+      const made = new Ailment(out.length, visit, a, pet, index, bath && (a.type === 'scratch' || a.type === 'tangle'), a.type === 'flea' ? fleas++ : 0, spots.filter((_, i) => i !== out.length), v.station === 'spa');
       spots[made.id].copy(made.point);
       made.asleep = visit > 0;
       made.buried = a.appears !== undefined && out[a.appears].type === 'bath' && SEEN.includes(a.type);

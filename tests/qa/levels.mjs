@@ -1,9 +1,5 @@
 // Plays whole levels by hand, then Next to the postcard that follows. Usage: levels.mjs [P|L|<w>x<h>] 3 10 14 ...   (held sideways: every lesson already learned)
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT, WATCH_FINGERS } from './lib.mjs';
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8');
-const from = md.indexOf('export const LEVELS'), LEVELS = new Function('return ' + md.slice(md.indexOf('= [', from) + 2, md.indexOf('\n];', from) + 2))();
+import { connect, serve, sleep, Report, LEVELS, WATCH_FINGERS } from './lib.mjs';
 const [way, ...nums] = process.argv.slice(2), [w, h] = way === 'L' ? [960, 540] : way === 'P' ? [540, 960] : way.split('x').map(Number), land = w > h;
 const c = await connect(), srv = await serve(), r = new Report('levels ' + way);
 const LESSONS = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];

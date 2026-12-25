@@ -4,7 +4,7 @@
 import { Vector3 } from 'three';
 import { BONES, coated, type BoneId } from './model';
 import type { Pet } from './pet';
-import { clearOf, EYE, facing, sightOf } from './sight';
+import { belowRim, clearOf, EYE, facing, sightOf } from './sight';
 
 /** A place this good is left alone. */
 const FINE = { whole: 0.9, facing: 0.62 };
@@ -41,14 +41,14 @@ export function openOn(pet: Pet, bone: BoneId): (at: Vector3) => boolean {
 }
 
 /** The spot itself, or a better one near it. `radius` is the half width of the wound, `taken` the places of all others,
- * `free` how much room counts against the way there. */
-export function settle(pet: Pet, bone: BoneId, point: Vector3, normal: Vector3, radius: number, taken: readonly Vector3[], free = 1): { point: Vector3; normal: Vector3 } {
+ * `free` how much room counts against the way there, `tub` says the pet sits in it. */
+export function settle(pet: Pet, bone: BoneId, point: Vector3, normal: Vector3, radius: number, taken: readonly Vector3[], free = 1, tub = false): { point: Vector3; normal: Vector3 } {
   const fur = pet.model.fur, sight = sightOf(fur);
   const pos = fur.getAttribute('position'), nor = fur.getAttribute('normal'), hair = coated(fur), tag = fur.getAttribute('aBone');
   const b = BONES.indexOf(bone), mine: number[] = [];
   for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b) mine.push(i);
   const pads = pet.nap.padded, clear = clearOf(fur, b);
-  const good = mine.map((i) => (sight.seen[i] && clear[i] && sight.facing[i] > 0.3 && hair(i) && !pads[i] ? 1 : 0));
+  const good = mine.map((i) => (sight.seen[i] && clear[i] && sight.facing[i] > 0.3 && hair(i) && !pads[i] && !(tub && belowRim(P.fromBufferAttribute(pos, i))) ? 1 : 0));
   /** Share of the skin under the wound that the player can see and that is plain coat. */
   const whole = (p: Vector3, n: Vector3): number => {
     let sum = 0, all = 0;

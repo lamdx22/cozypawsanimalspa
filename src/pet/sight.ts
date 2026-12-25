@@ -19,6 +19,8 @@ const cache = new WeakMap<BufferGeometry, Sight>();
 const parts = new WeakMap<BufferGeometry, Map<number, Uint8Array>>();
 /** How far the hair of one part reaches out over the next. */
 const HAIR = 0.055;
+/** The front edge of the tub: in the spa it hides the feet. Its height, and how far it stands from the middle of the room. */
+const RIM = { y: 0.165, z: 0.58 };
 /** A pet that needs help hangs its head: its chin comes down this far over the chest. */
 const SAG = 0.065;
 /** The picture they are looked up in: its size, its corner and the size of a cell, at distance 1 from the eye. */
@@ -30,6 +32,9 @@ const N = new Vector3();
 export function facing(point: Vector3, normal: Vector3): number {
   return P.copy(EYE).sub(point).normalize().dot(normal);
 }
+
+/** The tub is between this place and the camera. */
+export const belowRim = (at: Vector3): boolean => at.z < RIM.z && EYE.y + ((at.y - EYE.y) * (EYE.z - RIM.z)) / (EYE.z - at.z) < RIM.y;
 
 export function sightOf(fur: BufferGeometry): Sight {
   let hit = cache.get(fur);

@@ -1,10 +1,6 @@
 // Free play that the numbered cases leave out. Usage: free.mjs [wrong|hints|small|last|slow|many|garden|monkey|hand6|tangle|earstroke ...]
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT } from './lib.mjs';
+import { connect, serve, sleep, Report, LEVELS } from './lib.mjs';
 const c = await connect(), srv = await serve(), r = new Report('free'), U = srv.url;
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8');
-const from = md.indexOf('export const LEVELS'), LEVELS = new Function('return ' + md.slice(md.indexOf('= [', from) + 2, md.indexOf('\n];', from) + 2))();
 const only = process.argv.slice(2), want = (n) => !only.length || only.includes(n);
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];
 const saved = (o = {}) => `if (!localStorage.dev_save) localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL, ...o }))};`;

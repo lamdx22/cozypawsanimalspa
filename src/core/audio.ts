@@ -12,10 +12,10 @@ const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, 
 
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
-const TOOL_NOTE: Record<ToolId, number> = {
+const TOOL_NOTE = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
   cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82,
-};
+} as Record<ToolId, number>;
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
 const MELODY = [

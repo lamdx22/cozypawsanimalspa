@@ -12,7 +12,8 @@ export const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(
 export const flag = (name) => argv.includes(name);
 export const FILE = at(opt('--levels', 'docs/M10_LEVELS.md'));
 
-const run = (code) => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(code.replace(/^import .*$/gm, ''), { compilerOptions: { target: 'es2022', module: 'esnext' } }).outputText).toString('base64'));
+/** The exports of a piece of TypeScript that imports nothing but types. */
+export const run = (code) => import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(code.replace(/^import .*$/gm, ''), { compilerOptions: { target: 'es2022', module: 'esnext' } }).outputText).toString('base64'));
 const text = (file) => fs.readFileSync(file, 'utf8').replace(/\r/g, '');
 /** The TypeScript of a file; in a Markdown file that is every ```ts block. */
 const code = (file) => (file.endsWith('.md') ? [...text(file).matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n') : text(file));

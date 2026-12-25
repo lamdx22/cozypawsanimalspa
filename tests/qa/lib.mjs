@@ -5,9 +5,12 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { run } from '../m10/load.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '../..');
+/** The levels as the game plays them today. */
+export const { LEVELS } = await run(fs.readFileSync(path.join(ROOT, 'src/data/levels.ts'), 'utf8'));
 export const SHOTS = process.env.QA_SHOTS ?? path.join(ROOT, '.qa-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

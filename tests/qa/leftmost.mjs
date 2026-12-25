@@ -1,11 +1,8 @@
 // R-11: (a) the order of the buttons and of the quest icons as they really stand on the screen, every visit; (b) the level is played by a hand that always holds
 // the LEFTMOST tool that has work, does all of its work and only then takes the next. Usage: leftmost.mjs <w>x<h> <first level> <last level> [look]   (look = (a) only,
 // first visits only)
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT } from './lib.mjs';
+import { connect, serve, sleep, Report, LEVELS } from './lib.mjs';
 const [size = '540x960', from = '1', to = '30', only = ''] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8'), at = md.indexOf('export const LEVELS'), LEVELS = new Function('return ' + md.slice(md.indexOf('= [', at) + 2, md.indexOf('\n];', at) + 2))();
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];
 const c = await connect(), srv = await serve(), r = new Report(`leftmost ${size} L${from}-${to}`);
 const g = await c.page(srv.url + '?mock=1', w, h, { init: `localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL }))};` }); await g.care();

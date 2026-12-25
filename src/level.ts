@@ -117,6 +117,8 @@ export class Level {
   private readonly hints: Hints;
   private readonly ending: Ending;
   private time = 0;
+  /** Seconds since the last finger left the screen. */
+  private away = 0;
   /** Extra seconds before the bubbles come: something new has just turned up. */
   private linger = 0;
   private tearAt = 1.2;
@@ -143,7 +145,7 @@ export class Level {
       tweezers: this.pick, sponge: new Sponge(), scrubber: new Scrubber(), shower: new Shower(), dryer: new Dryer(), bandage: new Bandage(), brush: new Brush(),
       cotton: new Cotton(), ointment: new Ointment(), icepack: new IcePack(), xray: new XRayScan(), wrap: new Wrap(), thermometer: this.thermo, syrup: this.syrup,
       stethoscope: new Stethoscope(), eyedrops: new EyeDrops(), magnifier: this.lens,
-    };
+    } as Partial<Record<RubberTool, ToolAction>> as Record<RubberTool, ToolAction>;
     const { stage } = world;
     this.care = {
       ...world, pet, all: this.ailments, bath: null, k: this.k,
@@ -224,7 +226,7 @@ export class Level {
   private go(phase: Phase): void {
     const from = this.phase;
     this.phase = phase;
-    this.time = 0;
+    this.time = this.away = 0;
     this.lastVoice = -9;
     levelBus.emit('phase', { phase, from });
   }
@@ -356,6 +358,7 @@ export class Level {
 
   /** The tray: choose a tool; the same press may go on to the pet. */
   selectTool(id: ToolId): void {
+    this.stir();
     if (id === 'treat') this.hungry = true;
     if (this.phase === 'intro') this.begin();
     if (this.phase !== 'care' && this.phase !== 'treat') return;
@@ -372,7 +375,13 @@ export class Level {
     hud.setTool(id);
   }
 
+  /** The player is there: comfort runs out as before. */
+  stir(): void {
+    this.away = 0;
+  }
+
   down(x: number, y: number): void {
+    this.stir();
     this.hints.touched();
     if (this.phase === 'intro') {
       this.begin(); // this touch only skips the entrance
@@ -739,7 +748,8 @@ export class Level {
     if (this.phase === 'intro' && this.time >= B.INTRO_SEC) this.begin();
     if (this.phase === 'move') this.moving(before);
     if (this.phase === 'care' && this.def.drain > 0) {
-      this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
+      this.away = t ? 0 : this.away + dt;
+      if (this.away < B.DRAIN_IDLE_SEC) this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
       pet.setComfort(this.comfort);
       hud.setComfort(this.comfort);
       this.checkLost();

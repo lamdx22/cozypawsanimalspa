@@ -178,6 +178,9 @@ async function checkPlacement() {
   const VIEWS = [{ w: 360, h: 640, gap: 44 }, { w: 390, h: 844, gap: 44 }, { w: 960, h: 540, gap: 26 }, { w: 844, h: 390, gap: 26 }];
   /** How far a prop's middle stands off the skin (src/pet/ailments.ts). */
   const LIFT = 0.04;
+  /** The front edge of the tub, which hides the feet in the spa: RIM of src/pet/sight.ts. */
+  const RIM = { y: 0.165, z: 0.58 };
+  const belowRim = (eye, at) => at.z < RIM.z && eye.y + ((at.y - eye.y) * (eye.z - RIM.z)) / (eye.z - at.z) < RIM.y;
 
   async function loadPet(id, shorn = false) {
     const buf = fs.readFileSync(model(id));
@@ -300,6 +303,7 @@ async function checkPlacement() {
     if (a.type !== 'red_eye') {
       const by = a.type === 'quill' ? '' : hider(p, cams[0].cam, v) || hider(p, cams[2].cam, v);
       if (by) out.push(`hidden by ${by}`);
+      if (L.visits?.[a.visit]?.station === 'spa' && cams.some((c) => belowRim(c.cam.position, w.point))) out.push('hidden by the tub');
       const facing = cams[0].cam.position.clone().sub(w.point).normalize().dot(w.normal);
       if (facing < (a.type === 'quill' ? -0.3 : 0.25)) out.push(`seen edge-on (${facing.toFixed(2)})`);
       const m = p.node('head').matrixWorld.clone().multiply(p.inv.head);

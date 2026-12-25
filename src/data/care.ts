@@ -10,7 +10,9 @@ export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
 
-export const STEPS: Record<AilmentType, readonly Step[]> = {
+/** What the levels to come ask for and nobody has written yet is missing here: tests/check_levels.mjs refuses a level of today that needs it.
+ * The same goes for the tools in HOLD of tools/toolbox.ts. */
+export const STEPS = {
   bath: [['dirty', 'sponge'], ['soapy', 'shower'], ['wet', 'dryer']],
   mud: [['mud', 'scrubber']],
   grime: [['caked', 'scrubber']],
@@ -30,7 +32,7 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   tummy: [['achy', 'stethoscope'], ['heard', 'syrup']],
   red_eye: [['teary', 'eyedrops']],
   splinter: [['hidden', 'magnifier'], ['found', 'tweezers']],
-};
+} as Partial<Record<AilmentType, readonly Step[]>> as Record<AilmentType, readonly Step[]>;
 
 /** Looking and listening never hurts: harmless on every stage they do not end. */
 export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier'];

@@ -1,11 +1,8 @@
 // Q3-5: does what Quack says stay inside his bubble, and the bubble inside the screen? Usage:
 //   bubble.mjs <w>x<h> [first 1] [last 30]          the first line of every level, then with the screen turned, then turned back
 //   bubble.mjs <w>x<h> [first 1] [last 30] twist    the second line of the levels that have one: plays up to it, about 25 s a level
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT } from './lib.mjs';
+import { connect, serve, sleep, Report, LEVELS } from './lib.mjs';
 const [size = '844x390', a = '1', b = '30', mode = 'hello'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), LEAST = 4; // px between the words and the edge of the bubble
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8'), from = md.indexOf('export const LEVELS'), LEVELS = new Function('return ' + md.slice(md.indexOf('= [', from) + 2, md.indexOf('\n];', from) + 2))();
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];
 const c = await connect(), srv = await serve(), r = new Report(`bubble ${size} ${mode} ${a}-${b}`), g = await c.page(srv.url + '?mock=1', w, h, { scale: 2, init: `localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL }))};` }); await g.care();
 /** Room between the letters and the paper on every side, the least of the title and the line; and between the bubble and the screen. The pop of the bubble is over by then. */

@@ -25,7 +25,7 @@ interface Grip {
   hang?: boolean;
 }
 
-const HOLD: Record<ToolId, Grip> = {
+const HOLD = {
   tweezers: { at: [0, 0, 0.05], face: 'camera', scale: 0.95 },
   sponge: { at: [0, 0, 0.035], face: 'skin', scale: 0.7 },
   scrubber: { at: [0, 0, 0.05], face: 'skin', scale: 0.78 },
@@ -44,7 +44,7 @@ const HOLD: Record<ToolId, Grip> = {
   stethoscope: { at: [0, 0, 0.045], face: 'skin', scale: 0.82 },
   eyedrops: { at: [0, 0.1, 0.12], face: 'camera', scale: 0.8 },
   magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
-};
+} as Record<ToolId, Grip>;
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** World z where a tool that works from afar is held: every pet in the tub ends at 0.51, so it never runs into one. */
 const FRONT = 0.78;
