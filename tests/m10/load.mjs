@@ -1,4 +1,4 @@
-// The 30 levels of M10, wave 1, at any of its six steps. Read from docs/M10_LEVELS.md, or from src/data/levels.ts once FINAL, EARLIER and STEP are there.
+// The 30 levels of M10, wave 1, at any of its six steps or as the game plays them now. Read from docs/M10_LEVELS.md or from src/data/levels.ts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +27,8 @@ export const FLEA_HOPS = own.FLEA_HOPS ?? game.FLEA_HOPS.map((h, n) => (n === 4 
 export const COATS = { ...coats.COATS };
 for (const [pet, more] of Object.entries(own.NEW_COATS ?? {})) COATS[pet] = { ...more, ...COATS[pet] };
 
-export const levelsAt = (step) => FINAL.map((def, i) => EARLIER.find((e) => e.level === i + 1 && step < e.before)?.def ?? def);
+/** Of a step 1 to 6, or 'now': what the game plays, with its own list of what is still WAITING. */
+export const levelsAt = (step) => step === 'now' ? game.LEVELS : FINAL.map((def, i) => EARLIER.find((e) => e.level === i + 1 && step < e.before)?.def ?? def);
 /** The levels of a step with their seconds: care, think, total, the drain the formula asks for, and the main job. */
 export function timed(step) {
   const ls = levelsAt(step), t = times(ls);

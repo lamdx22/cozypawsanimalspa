@@ -1,9 +1,9 @@
 // Checks the 30 levels of M10, wave 1: data and texts, trays, seconds and stars, what keeps them from feeling the same, and every wound on the real models.
 //
-//   node tests/m10/check.mjs [--step 1] [--level 7] [--suggest] [--data-only] [--levels docs/M10_LEVELS.md] [--pets <folder>]
+//   node tests/m10/check.mjs [--step 1|now] [--level 7] [--suggest] [--data-only] [--levels docs/M10_LEVELS.md] [--pets <folder>]
 //
-// Without --step all six steps run, one after the other.
-// --levels   docs/M10_LEVELS.md, or src/data/levels.ts once FINAL, EARLIER and STEP are in it
+// Without --step all six steps run, one after the other, and then the levels as the game plays them now.
+// --levels   docs/M10_LEVELS.md, or src/data/levels.ts
 // --suggest  prints a nearby `dir` for every spot that fails; put it into the document by hand
 // --scan 3   with --level: every direction from which wound 3 can be seen, with its pixel at 390x844 and how squarely it faces the camera
 //
@@ -18,10 +18,10 @@ import { SKIN, extraPuzzle, needsOf, questOrder, times, trayOrder } from './rule
 
 if (!flag('--step')) {
   let wrong = 0;
-  for (let s = 1; s <= 6; s++) wrong |= spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--step', String(s), ...argv], { stdio: 'inherit' }).status;
+  for (const s of [1, 2, 3, 4, 5, 6, 'now']) wrong |= spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--step', String(s), ...argv], { stdio: 'inherit' }).status;
   process.exit(wrong);
 }
-const STEP = Number(opt('--step')), only = Number(opt('--level', 0));
+const STEP = opt('--step') === 'now' ? 'now' : Number(opt('--step')), only = Number(opt('--level', 0));
 
 // ---- rules -------------------------------------------------------------------------------------------------------
 

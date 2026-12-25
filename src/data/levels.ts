@@ -1,6 +1,6 @@
 // FINAL and EARLIER are copied from docs/M10_LEVELS.md: change them there, then run `node tests/m10/copy.mjs`.
-// An ailment or a tool can stand here before it has code; `node tests/check_levels.mjs` refuses a level of today that needs one.
-import type { PuzzleDef } from './puzzles';
+// An ailment or a tool can stand here before it has code, as long as WAITING at the end names it: `node tests/check_levels.mjs` sees to that.
+import type { PuzzleDef, PuzzleKind } from './puzzles';
 
 export type PetId = 'puppy' | 'pug' | 'kitten' | 'bunny' | 'panda' | 'fox' | 'golden' | 'tabby' | 'lamb' | 'hedgehog' | 'turtle' | 'penguin' | 'shihtzu';
 export type PartId = 'head' | 'body' | 'arm_L' | 'arm_R' | 'leg_L' | 'leg_R' | 'ear_L' | 'ear_R' | 'eye_L' | 'eye_R';
@@ -71,7 +71,7 @@ export interface LevelDef {
   visits: readonly VisitDef[];
 }
 
-/** Nội dung tạm của một level (đếm từ 1), dùng khi STEP < before. */
+/** Nội dung tạm của một level (đếm từ 1), từ trước khi xong bước `before` (docs/M10_LEVELS.md mục 1). */
 export interface EarlierDef { level: number; before: number; def: LevelDef }
 
 export interface ChapterDef {
@@ -805,8 +805,8 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['ribbon', 'bandage'],
         ailments: [
-          { type: 'gash', part: 'body', dir: [-0.4, -0.21, 0.89], appears: 2 }, // 3, cần đo
-          { type: 'scratch', part: 'body', dir: [0.79, -0.41, 0.46], appears: 2 }, // 4, cần đo
+          { type: 'gash', part: 'body', dir: [0.76, -0.3, 0.55], appears: 2 }, // 3
+          { type: 'scratch', part: 'body', dir: [-0.4, -0.3, 0.86], appears: 2 }, // 4
         ],
       },
     ],
@@ -833,8 +833,8 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
-          { type: 'film', part: 'body', dir: [0.3, 0.7, 0.65], tint: '#E9DDC0' }, // 3, cần đo
-          { type: 'film', part: 'body', dir: [-0.27, 0.74, 0.61], tint: '#E9DDC0' }, // 4, cần đo
+          { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3, cần đo
+          { type: 'film', part: 'body', dir: [-0.39, 0.62, 0.68], tint: '#E9DDC0' }, // 4, cần đo
           { type: 'dull_shell', part: 'body', dir: [0, 0, 1] }, // 5
         ],
       },
@@ -1734,7 +1734,7 @@ export const EARLIER: readonly EarlierDef[] = [
   },
 ];
 
-/** Bước của M10 đã làm xong, 1 tới 6. */
-export const STEP: number = 1;
-export const levelsAt = (step: number): readonly LevelDef[] => FINAL.map((def, i) => EARLIER.find((e) => e.level === i + 1 && step < e.before)?.def ?? def);
-export const LEVELS: readonly LevelDef[] = levelsAt(STEP);
+/** Việc chưa có trong game. Level nào cần tới một việc ở đây thì chơi nội dung tạm mới nhất không cần tới nó; làm xong việc nào thì xoá tên việc đó. */
+export const WAITING: readonly (AilmentType | PuzzleKind)[] = ['dull_shell', 'shell', 'bones', 'locket', 'mix'];
+const canPlay = (def: LevelDef): boolean => !def.visits.some((v) => v.ailments.some((a) => WAITING.some((w) => w === a.type || w === a.puzzle?.kind)));
+export const LEVELS: readonly LevelDef[] = FINAL.map((def, i) => [def, ...EARLIER.filter((e) => e.level === i + 1).map((e) => e.def).reverse()].find(canPlay) ?? def);

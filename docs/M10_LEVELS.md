@@ -1165,8 +1165,8 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['ribbon', 'bandage'],
         ailments: [
-          { type: 'gash', part: 'body', dir: [-0.4, -0.21, 0.89], appears: 2 }, // 3, cần đo
-          { type: 'scratch', part: 'body', dir: [0.79, -0.41, 0.46], appears: 2 }, // 4, cần đo
+          { type: 'gash', part: 'body', dir: [0.76, -0.3, 0.55], appears: 2 }, // 3
+          { type: 'scratch', part: 'body', dir: [-0.4, -0.3, 0.86], appears: 2 }, // 4
         ],
       },
     ],
@@ -1193,8 +1193,8 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
           { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
-          { type: 'film', part: 'body', dir: [0.3, 0.7, 0.65], tint: '#E9DDC0' }, // 3, cần đo
-          { type: 'film', part: 'body', dir: [-0.27, 0.74, 0.61], tint: '#E9DDC0' }, // 4, cần đo
+          { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3, cần đo
+          { type: 'film', part: 'body', dir: [-0.39, 0.62, 0.68], tint: '#E9DDC0' }, // 4, cần đo
           { type: 'dull_shell', part: 'body', dir: [0, 0, 1] }, // 5
         ],
       },
