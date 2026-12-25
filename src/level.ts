@@ -2,7 +2,7 @@
 // Reach, bath, hints and the end scenes are in play/; every tool is in tools/.
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { BALANCE as B } from './data/balance';
-import { HURTS, STEPS, WASH, type RubberTool } from './data/care';
+import { HURTS, WASH, type RubberTool } from './data/care';
 import { COATS, type Coat } from './data/coats';
 import { levelBus, type LevelPhase } from './data/events';
 import { LEVELS, type LevelDef, type StationId, type ToolId, type VisitDef } from './data/levels';
@@ -25,6 +25,7 @@ import { Pet, type Hold, type SkinHit } from './pet/pet';
 import { BathRun } from './play/bath';
 import { Ending } from './play/ending';
 import { Hints, lessonOf } from './play/hints';
+import { JobTool, type Job } from './play/jobs/job';
 import { reach } from './play/reach';
 import { aimOf, fingerFor, isHeld } from './tools/aim';
 import { Bandage } from './tools/bandage';
@@ -138,11 +139,12 @@ export class Level {
     const pet = (this.pet = new Pet(this.def.pet, model, coatOf(this.def), SPECIES[this.def.pet], QUALITY[world.stage.quality].shells));
     world.stage.scene.add(pet.group);
     this.ailments = buildAilments(this.def.visits, index, pet);
-    this.jobs = this.ailments.reduce((n, a) => n + STEPS[a.type].length, 0);
+    this.jobs = this.ailments.reduce((n, a) => n + a.steps.length, 0);
     this.actions = {
       tweezers: this.pick, sponge: new Sponge(), scrubber: new Scrubber(), shower: new Shower(), dryer: new Dryer(), bandage: new Bandage(), brush: new Brush(),
       cotton: new Cotton(), ointment: new Ointment(), icepack: new IcePack(), xray: new XRayScan(), wrap: new Wrap(), thermometer: this.thermo, syrup: this.syrup,
       stethoscope: new Stethoscope(), eyedrops: new EyeDrops(), magnifier: this.lens,
+      glove: new JobTool((c) => { c.pet.hold = 'pet'; }), polish: new JobTool((c) => { c.pet.hold = 'pet'; }), mist: new JobTool((c) => { c.pet.hold = 'watch'; }),
     };
     const { stage } = world;
     this.care = {
@@ -202,6 +204,8 @@ export class Level {
     hud.thought(null);
     this.ending.dispose();
     this.care.bath?.stop();
+    for (const a of this.ailments) a.job?.dispose?.();
+    audio.muffled = false;
     this.pet.dispose();
   }
 
@@ -462,7 +466,7 @@ export class Level {
     screenPx(this.w.stage, at, V);
     hud.gain(this.comfort, V.x, V.y);
     this.hints.worked();
-    if (a.type !== 'goo' || a.done) save.learn(lesson);
+    if ((a.type !== 'goo' && !a.job) || a.done) save.learn(lesson);
     this.tickTools();
     levelBus.emit('step', { id: a.id, type: a.type, stage: a.stage });
     if (a.done) {
@@ -563,7 +567,7 @@ export class Level {
   /** Every job a tool has in this visit is done. Tools without a job never finish. */
   private toolFinished(id: RubberTool): boolean {
     const mine = this.mine();
-    if (!mine.some((a) => STEPS[a.type].some((s) => s[1] === id))) return false;
+    if (!mine.some((a) => a.steps.some((s) => s[1] === id))) return false;
     // Soaped all over: the step only waits for the scrubbing brush, the sponge has done its share.
     return !mine.some((a) => a.left.some((s) => s[1] === id && !(s[0] === 'dirty' && this.soaped)));
   }
@@ -604,18 +608,18 @@ export class Level {
       this.pick.drag(c, t, dt);
       return;
     }
+    if (act instanceof JobTool && act.holding) {
+      this.used(act.drag(c, t, dt));
+      return;
+    }
     if (tool === 'syrup' && this.atMouth(t, dt)) return;
     const near = reach(c, t, tool), good = near.filter((a) => a.verdict(tool) === 'V');
     const washing = bath !== null && t.hit !== null && bath.a.verdict(tool) === 'V';
     if (good.length || washing) {
       t.dwell = 0;
       this.spent = false;
-      this.busy = act.work(c, t, good, dt); // may finish the step, and so set `spent` again
+      this.used(act.work(c, t, good, dt)); // may finish the step, and so set `spent` again
       if (washing && !this.busy) this.spent = true; // soaped all over: the sponge only plays
-      if (this.busy) {
-        if (this.touch) t.worked = true;
-        this.hints.worked();
-      }
       return;
     }
     // The tools of the bath are judged by the bath alone while it lasts, all others by what is close.
@@ -638,6 +642,14 @@ export class Level {
     }
   }
 
+  /** The tool was put to use this frame; `good`: it helped. */
+  private used(good: boolean): void {
+    this.busy = good;
+    if (!good) return;
+    if (this.touch) this.touch.worked = true;
+    this.hints.worked();
+  }
+
   /** A spoon on its way to the mouth crosses other places; only where it stops can it be wrong. */
   private passing(t: Touch, tool: RubberTool): boolean {
     return tool === 'syrup' && t.speed > B.SYRUP_STILL_PX_PER_SEC * this.k;
@@ -652,11 +664,7 @@ export class Level {
     const ready = left.find((a) => a.stage === 'checked' || a.stage === 'heard') ?? null;
     if (ready || !left.length) {
       t.dwell = 0;
-      if (this.syrup.feed(this.care, t, ready, dt)) {
-        this.busy = true;
-        if (this.touch) t.worked = true;
-        this.hints.worked();
-      }
+      if (this.syrup.feed(this.care, t, ready, dt)) this.used(true);
       return true;
     }
     // On a short pet the tummy reaches up into the circle of the mouth: a spoon that is nearer to it only looks for the place.
@@ -764,7 +772,11 @@ export class Level {
       this.tickTools();
     }
     if (this.ailments.some((a) => a.type === 'bath')) pet.bath.update(dt);
-    for (const a of this.ailments) a.update(dt, pet, this.ailments, this.onHop);
+    for (const a of this.ailments) {
+      a.job?.tick?.(c, dt, this.phase === 'care' && !a.asleep && a.cure === this.tool);
+      a.update(dt, pet, this.ailments, this.onHop);
+    }
+    this.w.audio.muffled = pet.blind;
     xray.update(dt);
     chips.update(dt);
     strands.update(dt);
@@ -840,7 +852,7 @@ export class Level {
 
   /** Ailments the player knows about; `at` is null while another part of the pet hides one, `limb` runs from shoulder to hand.
    * `finger`: where to touch when that is somewhere else, because the next tool is held by its handle. */
-  inspect(): { id: number; visit: number; type: string; stage: string; done: boolean; part: string; progress: number; at: [number, number] | null; todo?: [number, number][]; limb?: [number, number][]; finger?: [number, number][] }[] {
+  inspect(): { id: number; visit: number; type: string; stage: string; done: boolean; part: string; progress: number; at: [number, number] | null; todo?: [number, number][]; limb?: [number, number][]; finger?: [number, number][]; job?: { missing: string[]; do: string; path: [number, number][] } }[] {
     const eye = this.w.stage.camera.position, bath = this.care.bath;
     return this.ailments.filter((a) => !a.hidden).map((a) => {
       const p = a.world(this.pet, new Vector3());
@@ -852,12 +864,19 @@ export class Level {
         const limb = [B.XRAY_FROM, B.XRAY_TO].map((k): [number, number] => (screenPx(this.w.stage, a.limbAt(this.pet, k, V), W), [W.x, W.y]));
         return { ...row, limb, ...hold(limb) };
       }
-      Object.assign(row, hold([[W.x, W.y]]));
+      Object.assign(row, hold([[W.x, W.y]]), a.job && !a.done && { job: this.chore(a, a.job) });
       this.ray.set(eye, V.copy(p).sub(eye).normalize());
       const hit = this.pet.raycast(this.ray);
       if (hit && hit.point.distanceTo(eye) < p.distanceTo(eye) - 0.09) row.at = null;
       return row;
     });
+  }
+
+  /** What a small job still needs, and the way of the finger that does the next bit of it. */
+  private chore(a: Ailment, job: Job): { missing: string[]; do: string; path: [number, number][] } {
+    const way: number[] = [], kind = job.show(this.care, way), path: [number, number][] = [];
+    for (let i = 0; i < way.length; i += 2) path.push(fingerFor(a.cure, way[i], way[i + 1], this.w.stage));
+    return { missing: job.missing(), do: kind, path };
   }
 
   /** How clearly every wound can be seen that the bath brings to light, 0..1, also while the player cannot work on it yet. */

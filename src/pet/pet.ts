@@ -72,6 +72,8 @@ const BRAVE = [
   { lid: 8, brow: -7, raise: 0.004, mouth: 'sad', pitch: 0, ears: 0.15, wag: 0.16, wagHz: 1.6, sway: 0.5, down: 0.05, breath: 1 },
 ] as const;
 
+const FACE = BONES.filter((name) => /^(eye|lid|brow|nose|mouth)/.test(name));
+
 const V = new Vector3();
 const V2 = new Vector3();
 const Q = new Quaternion();
@@ -104,6 +106,12 @@ export class Pet {
   air = 0;
   /** 0..1 how wide the mouth opens for a spoon. */
   gape = 0;
+  /** Something sits over its head: there is no face to see, and it feels its way about. */
+  blind = false;
+  /** The front legs may feel about in the dark: not one that is being cared for. */
+  readonly feels = { left: true, right: true };
+  /** Things in front of the coat a finger or a stream of water meets first: a bucket, a block of ice. */
+  readonly solids: Mesh[] = [];
   /** Sore eyes keep shutting, in a steady beat so a drop can be timed. */
   soreEyes = false;
   /** Seconds the eyes stay shut after a drop went in. */
@@ -333,6 +341,7 @@ export class Pet {
       const list = this.skel.skin[name];
       if (list) for (const m of list) m.raycast(ray, this.hits);
     }
+    if (!part) for (const m of this.solids) if (m.visible) m.raycast(ray, this.hits);
     let best: Intersection | null = null;
     for (const h of this.hits) if (!best || h.distance < best.distance) best = h;
     if (!best) return null;
@@ -897,6 +906,18 @@ export class Pet {
       if (p >= 1) this.act = null;
     }
 
+    if (this.blind) {
+      // The head turns this way and that, and one paw after the other reaches out into the dark.
+      const reach = Math.sin(t * 1.6), far = this.nature.cheer.paws === 'both' ? 0.9 : 0.5, free = this.hold === 'none' ? 1 : 0.25;
+      yaw = Math.sin(t * 0.8) * 0.3 * free;
+      roll += Math.sin(t * 1.1 + 1) * 0.06 * free;
+      pitch = (0.05 + Math.sin(t * 1.4) * 0.05) * free;
+      leanX = 0.03 * Math.abs(reach) * free;
+      if (this.feels.left) armL = Math.max(armL, reach * far * free);
+      if (this.feels.right) armR = Math.max(armR, -reach * far * free);
+      ears = 0.35;
+    }
+
     if (this.stage === 'treat') {
       lidL = lidR = -4;
       brow = 6;
@@ -1099,6 +1120,7 @@ export class Pet {
     this.show('nose', true);
     this.show('brow_L', true);
     this.show('brow_R', true);
+    if (this.blind) for (const name of FACE) this.show(name, false);
 
     this.group.updateMatrixWorld(true);
     if (this.field) this.wetLids();

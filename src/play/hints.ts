@@ -1,7 +1,6 @@
 // Teaching by showing (GDD section 11): which lesson is due, what the ghost hand acts out, and the quiet nudges later on.
 import { Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
-import { STEPS } from '../data/care';
 import type { AilmentType, ToolId } from '../data/levels';
 import type { Save } from '../core/save';
 import type { Ailment } from '../pet/ailments';
@@ -13,9 +12,10 @@ import type { Hud } from '../ui/hud';
 const V = new Vector3();
 const W = new Vector3();
 
-/** What a job teaches: mostly its tool; four ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
+/** What a job teaches: mostly its tool; some ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
+const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'cough', 'dull_shell'];
 export function lessonOf(type: AilmentType, tool: ToolId): string {
-  if (type === 'grime' || type === 'goo' || type === 'flea') return type;
+  if (OWN.includes(type)) return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
 }
 
@@ -48,7 +48,7 @@ export class Hints {
 
   constructor(room: Classroom) {
     this.room = room;
-    this.taught = room.care.all.some((a) => STEPS[a.type].some(([, tool]) => !room.save.seen(lessonOf(a.type, tool))));
+    this.taught = room.care.all.some((a) => a.steps.some(([, tool]) => !room.save.seen(lessonOf(a.type, tool))));
   }
 
   /** A finger came down. */
@@ -186,6 +186,10 @@ export class Hints {
       }
       if (path.length < 4) path.push(...px(a.world(c.pet, V)), ...px(V.setY(V.y - 0.12)));
       to = [path[0], path[1]];
+    } else if (a.job) {
+      path.length = 0;
+      kind = a.job.show(c, path);
+      to = [path[0], path[1]];
     } else if (a.limb) {
       kind = tool === 'xray' ? 'line' : 'zigzag';
       path.length = 0;
@@ -210,7 +214,7 @@ export class Hints {
     const spot = to;
     if (isHeld(tool)) {
       to = fingerFor(tool, ...to, c.stage);
-      if (kind === 'line') for (let i = 0; i < path.length; i += 2) [path[i], path[i + 1]] = fingerFor(tool, path[i], path[i + 1], c.stage);
+      if (kind === 'line' || a.job) for (let i = 0; i < path.length; i += 2) [path[i], path[i + 1]] = fingerFor(tool, path[i], path[i + 1], c.stage);
     }
     // Pull away from the middle of the pet, where there is room.
     const out = to[0] >= c.stage.width / 2 ? 1 : -1;

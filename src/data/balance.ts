@@ -127,6 +127,12 @@ export const BALANCE = {
   LENS_RADIUS: 0.1,
   LENS_SEC: 0.7,
 
+  // Việc chăm sóc nhỏ (M10_DESIGN mục 1), mã ở src/play/jobs. Mọi *_PX nhân k
+  WIGGLE_COUNT: 6, // stuck: đổi bên chừng này lần thì xô lỏng
+  WIGGLE_PX: 36, // mỗi lần sang bên ít nhất chừng này
+  BUCKET_SLIP_PX: 50, // xô còn chặt mà nhấc quá chừng này thì tuột tay, rơi lại
+  BUCKET_LIFT_PX: 80,
+
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
   HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ

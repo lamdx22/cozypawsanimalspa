@@ -1,0 +1,27 @@
+// Levels to try the small care jobs of src/play/jobs on, each on more than one kind of pet where that makes sense. Not part of
+// the game: see vite.config.mjs.
+import type { AilmentDef, LevelDef, PetId, QuestDef, StationId, ToolId } from '../../src/data/levels';
+
+type Made = [ailments: AilmentDef[], quests: QuestDef[]];
+
+function level(pet: PetId, coat: string, name: string, station: StationId, tray: ToolId[], [ailments, quests]: Made): (i: number) => LevelDef {
+  return (i) => ({
+    pet, name, coat, accessory: (['acc_bow', 'acc_collar', 'acc_flower', 'acc_leafhat', 'acc_crown', 'acc_partyhat'] as const)[i % 6], drain: 0.004,
+    story: { chapter: 0, call: `${name} needs you!`, hello: `Poor ${name}! Can you help?`, ending: `Hooray! ${name} feels fine again.` },
+    quests, visits: [{ station, tray, ailments }],
+  });
+}
+
+const one = (text: string, ...ailments: AilmentDef[]): Made => [ailments, [{ text, icon: ailments[0].type, ids: ailments.map((_, i) => i) }]];
+
+const bucket: AilmentDef = { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] };
+
+export const TRIAL: readonly LevelDef[] = [
+  // 1-3: the bucket
+  level('kitten', 'gray_tabby', 'Smokey', 'spa', ['tweezers', 'glove'], [
+    [{ type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, bucket],
+    [{ text: 'Pick off the leaves', icon: 'leaf', ids: [0, 1] }, { text: 'Free him from the bucket', icon: 'stuck', ids: [2] }],
+  ]),
+  level('puppy', 'cream', 'Sunny', 'spa', ['glove'], one('Free him from the bucket', bucket)),
+  level('golden', 'red', 'Biscuit', 'spa', ['glove'], one('Free him from the bucket', bucket)),
+].map((make, i) => make(i));

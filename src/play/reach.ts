@@ -22,6 +22,7 @@ export function reach(c: Care, t: Touch, tool: RubberTool): Ailment[] {
 
 /** Pixels from the finger, or null when it is out of reach. */
 function distance(c: Care, t: Touch, a: Ailment, tool: RubberTool): number | null {
+  if (a.job) return a.job.reach(c, t);
   const k = c.k;
   let px = pxTo(c, t, a.world(c.pet, V));
   // Eyes and itchy dots are also simply tapped: that counts as well, although the tool floats above the finger.

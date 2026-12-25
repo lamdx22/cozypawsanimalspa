@@ -14,7 +14,7 @@ const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const TOOL_NOTE: Record<ToolId, number> = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
-  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82,
+  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, glove: 75, polish: 87, mist: 90,
 };
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
@@ -46,6 +46,8 @@ interface Loop { gain: GainNode; want: number; last: number }
 export class GameAudio {
   sound = true;
   music = true;
+  /** The pet speaks from under something. */
+  muffled = false;
   private ctx: AudioContext | null = null;
   private sfx!: GainNode;
   private tune!: GainNode;
@@ -516,6 +518,29 @@ export class GameAudio {
     if (this.ready) [76, 72, 67].forEach((n, i) => this.bell(n - 12, 1.5, 0.24, i * 0.42));
   }
 
+  // ---- small jobs (src/play/jobs) ------------------------------------------------------------------------------
+
+  /** Tin on a head: `n` the swing it is on, 0 when it is grabbed, -1 when it falls back, -2 when it walks into something. */
+  bucket(n: number): void {
+    if (!this.ready) return;
+    if (n < 0) {
+      this.tone(n === -1 ? 150 : 215, 0.2, n === -1 ? 0.5 : 0.2, { to: n === -1 ? 95 : 180 });
+      this.tone(n === -1 ? 610 : 790, 0.1, n === -1 ? 0.13 : 0.06, { type: 'triangle' });
+      return;
+    }
+    const f = 190 + n * 24;
+    this.tone(f, 0.13, n ? 0.42 : 0.2, { to: f * 0.82 });
+    this.tone(f * 3.3, 0.12, n ? 0.12 : 0.05, { type: 'triangle' });
+    if (n) this.hiss(1500 + n * 160, 1.6, 0.09, 0.22, { to: 900 });
+  }
+
+  /** It comes off with a pop. */
+  cork(): void {
+    if (!this.ready) return;
+    this.tone(210, 0.12, 0.6, { to: 640 });
+    this.hiss(1200, 0.9, 0.06, 0.34);
+  }
+
   // ---- story ---------------------------------------------------------------------------------------------------
 
   /** Quack starts to talk: one or two short quacks, a little different for every line. */
@@ -593,9 +618,9 @@ export class GameAudio {
   /** The pet's own voice. */
   voice(pet: PetId, mood: Mood): void {
     if (!this.ready) return;
-    const ctx = this.ctx!, v = VOICE[pet], t = ctx.currentTime;
+    const ctx = this.ctx!, v = VOICE[pet], t = ctx.currentTime, shut = this.muffled ? 0.42 : 1;
     const cry = (at: number, dur: number, f0: number, f1: number, f2: number, vol: number) => {
-      const o = ctx.createOscillator(), band = this.filter('bandpass', v.q, 2.2), low = this.filter('lowpass', v.q * 2.2), g = ctx.createGain();
+      const o = ctx.createOscillator(), band = this.filter('bandpass', v.q, 2.2), low = this.filter('lowpass', v.q * 2.2 * shut), g = ctx.createGain();
       o.type = v.type;
       const s = t + at, j = rand(0.96, 1.05);
       o.frequency.setValueAtTime(f0 * j, s);

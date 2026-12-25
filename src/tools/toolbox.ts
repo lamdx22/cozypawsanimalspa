@@ -34,6 +34,9 @@ const HOLD: Record<ToolId, Grip> = {
   stethoscope: { at: [0, 0, 0.045], face: 'skin', scale: 0.82 },
   eyedrops: { at: [0, 0.1, 0.12], face: 'camera', scale: 0.8 },
   magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
+  glove: { at: [0, 0, 0.06], face: 'camera', scale: 0.85 },
+  polish: { at: [0, 0, 0.05], face: 'skin', scale: 0.8 },
+  mist: { at: [0, 0, 0.03], face: 'camera', scale: 0.85 },
 };
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** Radius of the glass inside the X-ray and the magnifier, before scaling. */

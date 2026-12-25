@@ -1,11 +1,12 @@
 // How each ailment is cured: its stages in order, each with the tool that ends it. Copied from docs/GDD.md section 5.
-import type { AilmentType, ToolId } from './levels';
+import type { AilmentDef, AilmentType, ToolId } from './levels';
 
 export type StageId =
   | 'dirty' | 'soapy' | 'wet' | 'mud' | 'caked' | 'sticky' | 'soft'
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
-  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found';
+  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found'
+  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -30,7 +31,21 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   tummy: [['achy', 'stethoscope'], ['heard', 'syrup']],
   red_eye: [['teary', 'eyedrops']],
   splinter: [['hidden', 'magnifier'], ['found', 'tweezers']],
+  rinse: [['stained', 'shower'], ['wet', 'dryer']],
+  stuck: [['jammed', 'glove'], ['wobbly', 'glove']],
+  sand_ear: [['sandy', 'glove']],
+  quill: [['stuck', 'tweezers']],
+  shed: [['shedding', 'brush']],
+  ice: [['frozen', 'dryer']],
+  cough: [['wheezy', 'mist']],
+  dull_shell: [['dull', 'polish']],
 };
+
+/** The steps of one ailment of a level. `bare`: skin without hair has nothing to dry. */
+export function stepsOf(def: AilmentDef, bare = false): readonly Step[] {
+  const steps = STEPS[def.type];
+  return def.type === 'rinse' && bare ? steps.slice(0, 1) : steps;
+}
 
 /** Looking and listening never hurts: harmless on every stage they do not end. */
 export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier'];

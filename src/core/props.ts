@@ -39,7 +39,9 @@ export function flatten(node: Object3D, keep: (m: Mesh) => boolean = () => true)
     vn += g.getAttribute('position').count;
     inn += g.index ? g.index.count : g.getAttribute('position').count;
   }
-  const pos = new Float32Array(vn * 3), nor = new Float32Array(vn * 3), col = new Float32Array(vn * 3), rough = new Float32Array(vn * 2);
+  // What can be seen through keeps how much in a fourth channel of its colour.
+  const clear = meshes.some((m) => (Array.isArray(m.material) ? m.material[0] : m.material).transparent), cn = clear ? 4 : 3;
+  const pos = new Float32Array(vn * 3), nor = new Float32Array(vn * 3), col = new Float32Array(vn * cn), rough = new Float32Array(vn * 2);
   const idx = new Uint32Array(inn);
   const p = new Vector3(), mat = new Matrix4(), nm = new Matrix3();
   let v = 0, i = 0;
@@ -54,7 +56,8 @@ export function flatten(node: Object3D, keep: (m: Mesh) => boolean = () => true)
     for (let k = 0; k < gp.count; k++) {
       p.fromBufferAttribute(gp, k).applyMatrix4(mat).toArray(pos, (v + k) * 3);
       p.fromBufferAttribute(gn, k).applyMatrix3(nm).normalize().toArray(nor, (v + k) * 3);
-      c.toArray(col, (v + k) * 3);
+      c.toArray(col, (v + k) * cn);
+      if (clear) col[(v + k) * cn + 3] = src.transparent ? src.opacity : 1;
       rough[(v + k) * 2] = src.roughness ?? 0.5;
       rough[(v + k) * 2 + 1] = src.metalness ?? 0;
     }
@@ -66,7 +69,7 @@ export function flatten(node: Object3D, keep: (m: Mesh) => boolean = () => true)
   const out = new BufferGeometry();
   out.setAttribute('position', new BufferAttribute(pos, 3));
   out.setAttribute('normal', new BufferAttribute(nor, 3));
-  out.setAttribute('color', new BufferAttribute(col, 3));
+  out.setAttribute('color', new BufferAttribute(col, cn));
   out.setAttribute('aRough', new BufferAttribute(rough, 2));
   out.setIndex(new BufferAttribute(vn < 65536 ? new Uint16Array(idx) : idx, 1));
   out.computeBoundingSphere();
@@ -78,7 +81,7 @@ const geos = new Map<string, BufferGeometry>();
 const anchors = new Map<string, Vector3>();
 
 /** Parts that move or change on their own: lifted out before the rest is merged. */
-const NODE_PARTS = new Set(['screen', 'level', 'glass']);
+const NODE_PARTS = new Set(['screen', 'level', 'glass', 'bubble', 'ice_1', 'ice_2', 'ice_3', 'liquid', 'lid']);
 const MATERIAL_PARTS: Record<string, { part: string; match: RegExp }> = {
   tool_syrup: { part: 'syrup', match: /^clinic_syrup/ },
   tool_cotton: { part: 'tip', match: /^clinic_cotton/ },
@@ -88,7 +91,7 @@ const parts = new Map<string, { geo: BufferGeometry; at: Vector3 }>();
 
 /** Load the tools and props once; anything missing gets a stand-in on first use. */
 export async function loadProps(): Promise<void> {
-  const files = await Promise.all(['tools', 'props', 'tools_clinic', 'props_clinic'].map(loadModel));
+  const files = await Promise.all(['tools', 'props', 'tools_clinic', 'props_clinic', 'props_m10', 'tools_m10'].map(loadModel));
   for (const scene of files) {
     if (!scene) continue;
     scene.updateMatrixWorld(true);
