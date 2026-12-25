@@ -20,6 +20,8 @@ const sand = (part: 'ear_L' | 'ear_R'): AilmentDef => ({ type: 'sand_ear', part,
 
 const ice: AilmentDef = { type: 'ice', part: 'body', dir: [0, 0, 1] };
 
+const quill = (part: 'head' | 'body', dir: [number, number, number], look: AilmentDef['look']): AilmentDef => ({ type: 'quill', part, dir, look });
+
 export const TRIAL: readonly LevelDef[] = [
   // 1-3: the bucket
   level('kitten', 'gray_tabby', 'Smokey', 'spa', ['tweezers', 'glove'], [
@@ -35,4 +37,8 @@ export const TRIAL: readonly LevelDef[] = [
   // 7-8: ice around the paws
   level('golden', 'cream', 'Biscuit', 'clinic', ['dryer'], one('Free his frozen feet', ice)),
   level('panda', 'classic', 'Bao', 'clinic', ['dryer'], one('Free his frozen feet', ice)),
+  // 9: things on the spines, the places of level 20
+  level('hedgehog', 'brown', 'Pip', 'clinic', ['tweezers'], one('Clear her busy spikes',
+    quill('head', [-0.75, 0.6, 0.3], 'apple'), quill('head', [0, 0.95, 0.3], 'paper'), quill('head', [0.75, 0.6, 0.3], 'leaf'),
+    quill('body', [-0.95, 0.1, 0.3], 'leaf'), quill('body', [0.95, 0.1, 0.3], 'apple'))),
 ].map((make, i) => make(i));

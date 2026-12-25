@@ -135,6 +135,8 @@ export const BALANCE = {
   EAR_TILT_DEG: 70, // sand_ear: nghiêng tai khỏi đầu chừng này thì cát chảy hết cỡ
   EAR_SOFT_DEG: 45, // từ đây cát đã rỉ, chảy chậm
   EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
+  QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
+  QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
   MELT_SEC: 1.2, // ice: gió ấm trên mỗi mặt băng, cộng dồn
 
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)

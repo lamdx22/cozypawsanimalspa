@@ -19,7 +19,7 @@ for (const [w, h] of sizes) {
       if (!a) { await sleep(80); continue; }
       let pictured = 0;
       const sec = a.job ? await g.chore(a.id, { onBit: async (x) => { const p = x.progress + (x.stage === 'wobbly' ? 1 : 0); if (p > 0.4 && !pictured) { pictured = 1; await g.shot(`${name}_${a.type}${a.id}_1`); } else if (x.stage === 'wobbly' && pictured === 1) { pictured = 2; await g.shot(`${name}_${a.type}${a.id}_2`); } } }) : await g.job(a.id);
-      if (a.job) R.ok(`${name} ${a.type}#${a.id}`, sec !== false, `${sec} s`);
+      if (a.job) R.ok(`${name} ${a.type}#${a.id}`, sec !== false && sec < 9, `${sec} s`);
       else if (!sec) R.ok(`${name} ${a.type}#${a.id}`, false);
       await sleep(250);
       await g.shot(`${name}_${a.type}${a.id}_9`);

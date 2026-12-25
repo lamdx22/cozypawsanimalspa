@@ -577,6 +577,13 @@ export class GameAudio {
     for (let i = 0; i < 6; i++) this.tone(1500 + (i % 2) * 260, 0.022, 0.07, { type: 'square', at: i * 0.062 });
   }
 
+  /** Spines on end: a dry rattle and a small huff. */
+  bristle(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 5; i++) this.hiss(2600 + i * 420, 3, 0.03, 0.2, { at: i * 0.03 });
+    this.hiss(900, 0.8, 0.14, 0.2, { at: 0.12, to: 1500 });
+  }
+
   /** A heavy ear drops back. */
   flop(): void {
     if (!this.ready) return;

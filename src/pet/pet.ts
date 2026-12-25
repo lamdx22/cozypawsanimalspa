@@ -15,7 +15,7 @@ import { shellsFor } from './hide';
 import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
 import { BONES, LIDS, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
 import { Nap } from './nap';
-import { Spines } from './spines';
+import { Spines, spineNear } from './spines';
 import { Trim } from './trim';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
 
@@ -112,6 +112,8 @@ export class Pet {
   readonly feels = { left: true, right: true };
   /** 0..1 it is cold and shivers all the time. */
   cold = 0;
+  /** 0..1 its spines stand on end; sinks by itself. */
+  bristle = 0;
   /** These two paws are held fast. */
   fixed: 'arm' | 'leg' | null = null;
   /** An ear in somebody's hand: `on` 0..1, turned round z by `turn` and forward by `lean`, radians. */
@@ -411,6 +413,11 @@ export class Pet {
       }
     }
     return { point, normal, missed: true };
+  }
+
+  /** The spine nearest to a rest-pose place, or null on a pet that has none there. */
+  spine(bone: BoneId, at: Vector3): { root: Vector3; tip: Vector3 } | null {
+    return this.model.spines && spineNear(this.model.spines, BONES.indexOf(bone), at);
   }
 
   /** Rest-pose point to where it is now, in the world. */
@@ -1172,7 +1179,12 @@ export class Pet {
       if (i < FUR_BONES) fu[i].copy(du[i]);
     }
     turnWounds(this.furU, fu, this.wounds.count);
-    this.spines?.update();
+    if (this.spines) {
+      const up = this.spines.bristle;
+      up.value += (this.bristle - up.value) * damp(14, dt);
+      this.bristle = Math.max(0, this.bristle - dt * 3);
+      this.spines.update();
+    }
     this.furU.uTime.value = t % 1000;
   }
 
