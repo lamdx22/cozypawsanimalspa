@@ -236,6 +236,7 @@ export class Pet {
     const faceMat = makeDetailMaterial();
     this.furU = furMat.uniforms;
     this.faceU = faceMat.uniforms;
+    if (model.hide === 'skin') this.faceU.uLidHair.value = 0;
     this.bathAttr = bathAttribute(model.fur);
     this.nap = new Nap(model, this.body);
     shells = shellsFor(model.hide, shells);
