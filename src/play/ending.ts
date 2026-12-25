@@ -28,8 +28,8 @@ export interface Scene {
 
 const V = new Vector3();
 const W = new Vector3();
-/** Height of the party hat with its pompom. */
-const PARTY_HAT = 0.35;
+/** How high the presents stand on the head. */
+const TALL: Record<AccessoryId, number> = { acc_bow: 0.17, acc_flower: 0.2, acc_crown: 0.18, acc_partyhat: 0.35, acc_leafhat: 0.19, acc_collar: 0 };
 
 export class Ending {
   private readonly s: Scene;
@@ -54,9 +54,9 @@ export class Ending {
     const len = pet.furU.uMaxLen;
     tweens.add({ dur: 0.9, delay: 0.3, ease: ease.elastic, update: (k) => { len.value = 0.05 + 0.006 * k; } });
     // The camera leans in while the pet shows off; the card takes the lower part of the screen (the right in landscape).
-    // One that rocks needs more room beside it, one that hops in a tall hat more room above.
+    // One that rocks needs more room beside it, one that hops with something on its head more room above.
     const { sway, hop } = pet.nature.cheer, top = pet.model.top, wide = pet.model.half * 2 + 0.16 + 2 * sway;
-    const tip = this.s.accessory === 'acc_partyhat' ? pet.model.crown.y + PARTY_HAT : top;
+    const tip = Math.max(top, pet.model.crown.y + TALL[this.s.accessory]);
     const above = Math.max(0, tip + hop - top - 0.15);
     stage.frame({ look: new Vector3(0, top * 0.56 + above / 2, 0), from: new Vector3(0.1, 1.12, 4.3), boxW: wide, boxH: top + 0.3 + above }, 2.2);
   }
