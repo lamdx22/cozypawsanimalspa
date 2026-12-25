@@ -136,6 +136,12 @@ export const BALANCE = {
   EAR_TILT_DEG: 70, // sand_ear: nghiêng tai khỏi đầu chừng này thì cát chảy hết cỡ
   EAR_SOFT_DEG: 45, // từ đây cát đã rỉ, chảy chậm
   EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
+  BREATHS: 3, // cough: số nhịp thở qua mặt nạ
+  BREATH_IN_SEC: 1.4,
+  BREATH_OUT_SEC: 1.4,
+  BREATH_HELD: 0.7, // áp mặt nạ chừng này phần của một lần hít thì tính
+  BREATH_LET_SEC: 0.45, // hít xong mà chưa nhấc ra trong chừng này thì mặt nạ bắt đầu mờ
+  MASK_PX: 62, // mặt nạ (hoặc ngón) cách miệng chừng này thì áp vào
   STAIN_RADIUS: 0.16, // rinse: vòi và máy sấy rửa rộng chừng này trên bộ phận đang bẩn, đơn vị 3D
   STAIN_RINSE_SEC: 0.7, // để một điểm ngay dưới vòi sạch hẳn
   STAIN_DRY_SEC: 0.5,

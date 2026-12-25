@@ -18,6 +18,7 @@ const HELD: Partial<Record<ToolId, { end: number; hold?: number; lean?: number }
   ointment: { end: 0.03 },
   eyedrops: { end: 0.1 },
   treat: { end: 0.09 },
+  mist: { end: 0.1 },
 };
 /** About where the pet sits: the distance must not change with what is under the tool. */
 const PET = new Vector3(0, 0.5, 0.5);

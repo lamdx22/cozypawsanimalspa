@@ -4,7 +4,7 @@ import { iconSrc } from './icons';
 
 export type HandKind =
   | 'rub' | 'slow' | 'scrub' | 'pull' | 'tap' | 'taps' | 'carry' | 'spoon' | 'hold' | 'spiral' | 'search' | 'circle'
-  | 'sweep' | 'line' | 'zigzag' | 'wiggle' | 'tug' | 'tip';
+  | 'sweep' | 'line' | 'zigzag' | 'wiggle' | 'tug' | 'tip' | 'breathe';
 
 export interface HandPlan {
   kind: HandKind;
@@ -21,15 +21,17 @@ export interface HandPlan {
   k: number;
   /** Pixels x, y, x, y... the hand goes along: `sweep`, `line` and everything in play/jobs. */
   path?: readonly number[];
+  /** 0..1: the gesture keeps time with the pet. */
+  beat?: number;
 }
 
 /** Seconds one gesture takes. */
 const ACT: Record<HandKind, number> = {
   rub: 2, slow: 3, scrub: 1.8, pull: 1.3, tap: 0.9, taps: 2.6, carry: 0.6, spoon: 1.3, hold: 2.4, spiral: 2.8, search: 3, circle: 3, sweep: 4.2, line: 2.6, zigzag: 2.8,
-  wiggle: 2.2, tug: 1.1, tip: 3,
+  wiggle: 2.2, tug: 1.1, tip: 3, breathe: 8.4,
 };
 /** These stay on one spot: a ring lies on it and fills. The number is where in the gesture it starts. */
-const RING: Partial<Record<HandKind, number>> = { hold: 0, search: 0.6, circle: 0.6, spoon: 0.1, tip: 0.4 };
+const RING: Partial<Record<HandKind, number>> = { hold: 0, search: 0.6, circle: 0.6, spoon: 0.1, tip: 0.4, breathe: 0 };
 
 /** The icons of the tools in tools/aim.ts: the working end in parts of the picture, the width of the picture in world units, and
  * where the handle points, clockwise from up, for those that turn it towards the finger. */
@@ -43,6 +45,7 @@ const HELD_ICON: Record<string, { x: number; y: number; size: number; handle?: n
   ointment: { x: 0.34, y: 0.93, size: 0.29 },
   eyedrops: { x: 0.3, y: 0.88, size: 0.3 },
   treat: { x: 0.47, y: 0.5, size: 0.24 },
+  mist: { x: 0.34, y: 0.37, size: 0.4 },
 };
 
 const HAND = `<svg viewBox="0 0 64 72"><path d="M23 6c4 0 6.500 3 6.500 7v15c1-2.300 3-3.300 5.300-3.300 2.600 0 4.700 1.600 5.200 4 1-1.300 2.500-2 4.300-2 2.800 0 5 2 5.200 4.800 1-.800 2.200-1.200 3.600-1.200 3.200 0 5.400 2.400 5.400 5.800V47c0 12.500-8 20-20 20-9.500 0-15-3.700-20-12L8.300 40.500c-1.700-3-.8-6.300 1.800-7.700 2.400-1.300 5.200-.5 7 1.900V13c0-4 2.200-7 5.900-7z" fill="#fff" stroke="#7a5244" stroke-width="3.200" stroke-linejoin="round"/><path d="M29.500 28v9M40 29.500v8M49.500 31.500v7" stroke="#e9cfc4" stroke-width="2.600" stroke-linecap="round" fill="none"/></svg>`;
@@ -132,6 +135,11 @@ export class Hand {
       press = p.kind === 'tap' ? Math.sin(a * Math.PI) : p.kind === 'taps' ? Math.max(0, Math.sin(a * Math.PI * 3)) : 1;
       const start = RING[p.kind];
       if (start !== undefined) ring = Math.max(0, (a - start) / (1 - start));
+      if (p.kind === 'breathe') { // down with the breath in, off with the breath out
+        const b = p.beat ?? 0;
+        press = b < 0.5 ? 1 : 0;
+        ring = b < 0.5 ? b * 2 : 0;
+      }
       if (t > lead + act) {
         alpha = Math.max(0, 1 - (t - lead - act) / 0.4);
         press = 0;
@@ -187,6 +195,12 @@ export class Hand {
         const go = Math.max(0, 1 - a / 0.6), r = Math.min(1, go * 3) * 26 * k;
         x += Math.cos(go * Math.PI * 2) * r;
         y += Math.sin(go * Math.PI * 2) * r;
+        break;
+      }
+      case 'breathe': {
+        const b = p.beat ?? 0, up = b < 0.5 ? Math.max(0, 1 - b * 14) : Math.min(1, (b - 0.5) * 9);
+        y += up * 30 * k;
+        x += up * 14 * k;
         break;
       }
       case 'wiggle': // from side to side, wide

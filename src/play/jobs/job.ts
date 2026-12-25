@@ -21,6 +21,8 @@ export interface Job extends Look {
   tick?(c: Care, dt: number, inHand: boolean): void;
   /** What to do now. Fills in the way of the tool, x, y, x, y... in CSS pixels: the teaching hand acts it out, the tests go along it. */
   show(c: Care, path: number[]): HandKind;
+  /** 0..1 where in its rhythm it is, for a gesture that has to keep time with the pet. */
+  beat?(): number;
   /** For the tests: what is still to be done, in one word each. */
   missing(): string[];
   dispose?(): void;

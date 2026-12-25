@@ -613,6 +613,43 @@ export class GameAudio {
     this.tone(720, 0.12, 0.2, { to: 300 });
   }
 
+  /** Two barks out of a sore chest. Small and dry: it should make one want to help, no more. */
+  cough(): void {
+    if (!this.ready) return;
+    for (const at of [0.17, 0.52]) {
+      this.hiss(1250, 1.1, 0.1, 0.42, { at, to: 620 });
+      this.tone(290, 0.1, 0.24, { at, to: 170, type: 'triangle' });
+    }
+  }
+
+  /** Air in or out; `loud` 0..1. */
+  breathe(inward: boolean, loud: number): void {
+    if (!this.ready) return;
+    this.hiss(inward ? 620 : 1300, 1.3, 1.05, 0.17 * loud, { to: inward ? 1500 : 480 });
+  }
+
+  /** Soft rubber on a snout. */
+  mask(): void {
+    if (!this.ready) return;
+    this.tone(260, 0.07, 0.22, { to: 190 });
+    this.hiss(2100, 1, 0.05, 0.14);
+  }
+
+  /** The n-th good breath. */
+  breath(n: number): void {
+    if (!this.ready) return;
+    [76, 80, 83].slice(0, n).forEach((m, i) => this.bell(m + n * 2, 0.8, 0.16, i * 0.08));
+    this.hiss(2400, 0.8, 0.12, 0.2);
+  }
+
+  /** Aah: in, and all the way out. */
+  sigh(): void {
+    if (!this.ready) return;
+    this.hiss(560, 1.2, 0.5, 0.2, { to: 1500 });
+    this.hiss(1500, 1, 1.1, 0.24, { at: 0.6, to: 380 });
+    this.tone(430, 0.7, 0.07, { at: 0.62, to: 250, type: 'triangle' });
+  }
+
   /** A heavy ear drops back. */
   flop(): void {
     if (!this.ready) return;

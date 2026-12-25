@@ -304,6 +304,9 @@ export class Game {
         case 'sweep': await this.down(...path[0]);
           for (const p of path.slice(1)) { await this.go([p], 230 / pace); const n = await this.a(id); if (!n || n.stage !== a.stage) break; await onBit?.(n, bit++); }
           await sleep(120); await this.up(); break;
+        case 'breathe': await this.down(...path[0]); // on while it breathes in, off while it breathes out
+          for (let i = 0; i < 6; i++) { await sleep(215 / pace); const n = await this.a(id); if (!n || n.done || n.job.missing.length < a.job.missing.length) break; await onBit?.(n, bit++); }
+          await this.up(); await sleep(450 / pace); break;
         default: throw new Error('no gesture ' + how);
       }
       await sleep(250);

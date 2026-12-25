@@ -55,6 +55,8 @@ export class Toolbox {
   private mercury: Mesh | null = null;
   private liquid: Mesh | null = null;
   private readonly bud = makePropMaterial();
+  private bag: Mesh | null = null;
+  private readonly film = makePropMaterial();
   private id: ToolId | null = null;
   private vis = 0;
   private readonly pos = new Vector3(0.3, 0.3, 0.9);
@@ -77,6 +79,11 @@ export class Toolbox {
   syrup = 1;
   /** 0..1 how dirty the cotton is. */
   stain = 0;
+  /** World point it is drawn to this frame: the mask sits on the mouth, wherever exactly the finger is. */
+  cling: Vector3 | null = null;
+  /** 0..1 how full the bag of the mask is, and how fogged up it is. */
+  air = 0.4;
+  fog = 0;
   /** 0..1 the ice pack does not like to be waved about. */
   shake = 0;
 
@@ -117,6 +124,13 @@ export class Toolbox {
     });
     part('syrup', 'syrup', (m) => { this.liquid = m; });
     part('cotton', 'tip', (m) => { m.material = this.bud; });
+    part('mist', 'bubble', (m) => {
+      this.film.transparent = true;
+      this.film.opacity = 0.8;
+      m.material = this.film;
+      m.renderOrder = 3;
+      this.bag = m;
+    });
     this.glasses.stethoscope = new Vector3(0, 0, 0.02);
     this.nozzles.shower = propAnchor('tool_shower', 'a_shower_nozzle', [0, 0.06, 0.08]);
     this.nozzles.dryer = propAnchor('tool_dryer', 'a_dryer_nozzle', [0, 0.03, 0.09]);
@@ -185,6 +199,7 @@ export class Toolbox {
           P.set(TOUCH.x + (h.at[0] + high * 0.2) * side, TOUCH.y + h.at[1] - high * 0.13, TOUCH.z + h.at[2]);
         } else P.copy(TOUCH).addScaledVector(N, h.at[2]);
       }
+      if (this.cling) P.lerp(this.cling, 0.92);
       if (fresh) {
         this.pos.copy(P);
         this.last.copy(P);
@@ -228,6 +243,8 @@ export class Toolbox {
     else this.nozzle.copy(this.pos);
     const glass = this.glasses[this.id];
     if (glass) this.lens.copy(glass).applyMatrix4(m.matrixWorld);
+    this.cling = null;
+    this.fog = 0;
   }
 
   private parts(): void {
@@ -235,6 +252,10 @@ export class Toolbox {
     else if (this.id === 'syrup' && this.liquid) {
       this.liquid.visible = this.syrup > 0.03;
       this.liquid.scale.setScalar(0.4 + 0.6 * this.syrup);
+    } else if (this.id === 'mist' && this.bag) {
+      this.bag.scale.setScalar(0.75 + this.air * 0.85);
+      this.film.color.setRGB(0.36 + this.fog * 0.64, 0.8 + this.fog * 0.2, 1);
+      this.film.opacity = 0.8 + this.fog * 0.2;
     } else if (this.id === 'cotton') this.bud.color.setRGB(1 - this.stain * 0.3, 1 - this.stain * 0.42, 1 - this.stain * 0.52);
   }
 }
