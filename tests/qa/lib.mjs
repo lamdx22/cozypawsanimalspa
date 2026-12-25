@@ -26,6 +26,8 @@ export async function serve(file = process.env.QA_FILE ?? path.join(ROOT, 'dist/
   return { url: `http://127.0.0.1:${srv.address().port}/`, close: () => srv.close() };
 }
 
+/** QA_FPS=20: a slow phone. Every page gets a frame that often at most; the browser goes on seeing the finger as often as ever. */
+const SLOW = process.env.QA_FPS ? `(() => { const R = window.requestAnimationFrame.bind(window), gap = 1000 / ${Number(process.env.QA_FPS)}; let last = 0, list = []; const tick = (t) => { if (t - last < gap - 4) return R(tick); last = t; const now = list; list = []; for (const f of now) f(t); }; window.requestAnimationFrame = (f) => { if (list.push(f) === 1) R(tick); return 0; }; })();` : '';
 const HOOK = `(() => {
   const log = (window.__qa = { ev: [], t0: performance.now() });
   let g;
@@ -68,7 +70,7 @@ export async function connect() {
       });
       await s('Page.enable'); await s('Runtime.enable'); await s('Log.enable'); await s('Network.enable');
       if (offline) await s('Network.setBlockedURLs', { urls: ['*://*.falcongames.com/*', 'https://*', 'wss://*'] });
-      await s('Page.addScriptToEvaluateOnNewDocument', { source: HOOK + init });
+      await s('Page.addScriptToEvaluateOnNewDocument', { source: SLOW + HOOK + init });
       const g = new Game(s, { errors, requests, w, h, scale });
       await g.size(w, h);
       await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
