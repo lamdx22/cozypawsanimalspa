@@ -31,7 +31,9 @@ export const NEEDS = {
   fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'], shell: ['glove'],
 };
 /** The tools of one ailment, with those of its puzzle; a splinter that is `found` needs no looking for. */
-const needsOf = (a) => (a.puzzle?.kind === 'germ' ? [...NEEDS[a.type], 'magnifier'] : a.found ? ['tweezers'] : NEEDS[a.type]);
+/** Puzzles that are one more step ask for one more tool. */
+const EXTRA = { germ: ['magnifier'], bones: ['glove'] };
+const needsOf = (a) => (a.found ? ['tweezers'] : [...NEEDS[a.type], ...(EXTRA[a.puzzle?.kind] ?? [])]);
 const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'fleece'];
 /** Heavier dirt: only in a visit with a bath, one or two of them. */
 const HEAVY = ['mud', 'grime', 'goo'];
@@ -49,11 +51,11 @@ const WORK = {
 /** Seconds for a splinter that already sticks out of the skin. */
 const FOUND_WORK = 0.6;
 /** Seconds to look and think, by grade of the puzzle (M10_DESIGN.md section 2). */
-const THINK = { vines: [12, 17, 22], germ: [10, 15, 20], shell: [12, 17, 22] };
-/** What each puzzle may be part of: `vines` and `shell` are the whole job, `germ` one more step before the medicine. */
-const PUZZLES = { vines: ['vines'], shell: ['shell'], germ: ['fever', 'tummy'] };
+const THINK = { vines: [12, 17, 22], germ: [10, 15, 20], shell: [12, 17, 22], bones: [12, 17, 22] };
+/** What each puzzle may be part of: `vines` and `shell` are the whole job; `germ` is one more step before the medicine, `bones` one before the cast. */
+const PUZZLES = { vines: ['vines'], shell: ['shell'], germ: ['fever', 'tummy'], bones: ['fracture'] };
 /** The grades that are made. */
-const GRADES = { vines: 3, germ: 2, shell: 1 };
+const GRADES = { vines: [1, 2, 3], germ: [1, 2], shell: [1], bones: [2] };
 const LIMIT = { call: 90, hello: 45, say: 45, ending: 70, quest: 24 };
 /** Things that lie on the coat as a prop or a patch; the others only colour or animate the pet. */
 const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines', 'fleece', 'shell'].includes(t);
@@ -155,7 +157,7 @@ LEVELS.forEach((L, i) => {
       if (L.visits[a.visit].ailments[0].type === 'bath' && foam < STANDS_OUT) bad(i, `id ${id}: ${a.type} ${a.tint ?? MAIN[a.type]} is lost in the foam (${foam.toFixed(0)}, wanted ${STANDS_OUT})`);
     }
     if (a.type === 'fracture' && !/^arm_/.test(a.part)) bad(i, `id ${id}: fracture on ${a.part}`);
-    if (a.puzzle ? !PUZZLES[a.puzzle.kind]?.includes(a.type) || !(a.puzzle.hard >= 1 && a.puzzle.hard <= GRADES[a.puzzle.kind]) : a.type in PUZZLES) bad(i, `id ${id}: puzzle ${JSON.stringify(a.puzzle)} on ${a.type}`);
+    if (a.puzzle ? !PUZZLES[a.puzzle.kind]?.includes(a.type) || !GRADES[a.puzzle.kind].includes(a.puzzle.hard) : a.type in PUZZLES) bad(i, `id ${id}: puzzle ${JSON.stringify(a.puzzle)} on ${a.type}`);
     if (a.type === 'shell' && L.pet !== 'turtle') bad(i, `id ${id}: ${L.pet} has no shell`);
     if (a.type === 'fleece' && L.pet !== 'lamb') bad(i, `id ${id}: ${L.pet} has no wool to shear`);
     if (a.found && (a.type !== 'splinter' || all[a.appears]?.type !== 'fleece')) bad(i, `id ${id}: only a splinter that comes to light under the wool can be found already`);

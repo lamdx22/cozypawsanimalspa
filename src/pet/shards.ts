@@ -3,7 +3,7 @@
 import { Box2, BufferAttribute, BufferGeometry, Color, type Group, Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, type Scene, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { loadModel } from '../core/assets';
 import { clamp, ease } from '../core/tween';
-import type { Body, Broken } from '../play/jigsaw';
+import type { Body, Broken, Lay } from '../play/jigsaw';
 import { FUR_BONES, type FurUniforms } from './fur';
 import { definesOf } from './hide';
 import type { Pet } from './pet';
@@ -178,17 +178,21 @@ class Shard implements Body {
 }
 
 export class Shards implements Broken {
+  readonly lay: readonly [Lay, Lay] = [{ size: 1, top: -0.15, low: -0.5 }, { size: 1, top: -0.08, low: -0.36 }];
+  readonly heals = { sec: 1.15, joy: 0.5, free: 0 };
   readonly bodies: readonly Shard[];
   /** The hole, with the cracks where one gap meets the next. */
   private readonly bed: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly call: Mesh<BufferGeometry, MeshBasicMaterial>;
-  /** The body as it is now. */
+  /** The body as it is now, and the middle of the hole in the rest pose. */
   private readonly body: Matrix4;
+  private readonly mid: Vector3;
 
   constructor(pet: Pet, scene: Scene, names: readonly string[]) {
     if (!model) throw new Error('shell_shards.glb is not there');
     const shell = pet.mark('a_shell');
     model.updateMatrixWorld(true);
+    this.mid = new Vector3().setFromMatrixPosition(shell);
     this.body = pet.furU.uBones.value[pet.boneIndex('body')];
     this.bodies = names.map((name) => new Shard(pet, model!.getObjectByName(name)!, shell));
     const hole = meshes(model.getObjectByName('bed')!)[0], down = new Matrix4().makeTranslation(0, 0, -DOWN), back = shell.clone().invert();
@@ -217,6 +221,14 @@ export class Shards implements Broken {
     this.call = new Mesh(this.bodies[0].plate.geometry, new MeshBasicMaterial({ color: '#ffab1a', transparent: true, depthWrite: false }));
     this.call.matrixAutoUpdate = this.call.frustumCulled = this.call.visible = false;
     scene.add(this.bed, this.call, ...this.bodies.map((b) => b.mesh));
+  }
+
+  top(): number {
+    return this.mid.y + 0.3;
+  }
+
+  heart(out: Vector3): Vector3 {
+    return out.copy(this.mid).setZ(this.mid.z + 0.03).applyMatrix4(this.body);
   }
 
   gap(body: Body, out: Matrix4): Matrix4 {

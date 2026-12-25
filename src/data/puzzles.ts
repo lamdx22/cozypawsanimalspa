@@ -1,5 +1,5 @@
 // The light puzzles (docs/M10_DESIGN.md section 2). Fixed data, nothing random: the same level always asks the same question.
-export type PuzzleKind = 'vines' | 'germ' | 'shell';
+export type PuzzleKind = 'vines' | 'germ' | 'shell' | 'bones' | 'locket';
 export type Hard = 1 | 2 | 3;
 
 export interface PuzzleDef { kind: PuzzleKind; hard: Hard }
@@ -36,7 +36,13 @@ export interface GermDef {
 }
 
 /** Something in pieces: the names of their models, from left to right as they lie on the board. None lies right under its own gap. */
-export interface FitDef { pieces: readonly string[] }
+export interface FitDef {
+  pieces: readonly string[];
+  /** One of them that belongs nowhere. */
+  spare?: string;
+  /** Which ones lie askew, and how many quarter turns to the right each needs. */
+  turned?: Readonly<Record<string, number>>;
+}
 
 const GREEN = '#6CCB3F', TEAL = '#1FB5A8', PLUM = '#9B5DE0', CORAL = '#FF7A59', SUN = '#FFC53D';
 
@@ -86,5 +92,9 @@ export const FITS: Partial<Record<PuzzleKind, Partial<Record<Hard, FitDef>>>> = 
   shell: {
     // Three big ones, each with a shape of its own
     1: { pieces: ['shard_3_2', 'shard_3_3', 'shard_3_1'] },
+  },
+  bones: {
+    // The two in the middle look alike: the pink line has to go on from one to the next
+    2: { pieces: ['bone_shard_3', 'bone_shard_4', 'bone_shard_1', 'bone_shard_2'] },
   },
 };

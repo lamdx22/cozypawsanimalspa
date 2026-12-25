@@ -14,7 +14,12 @@ const STEPS = {
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
   fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'], shell: ['glove'],
 };
-const stepsOf = (a) => (a.found ? ['tweezers'] : a.puzzle?.kind === 'germ' ? STEPS[a.type].flatMap((t) => (t === 'syrup' || t === 'ointment' ? ['magnifier', t] : [t])) : STEPS[a.type]);
+/** One more step before these tools. */
+const EXTRA = { germ: ['magnifier', 'syrup', 'ointment'], bones: ['glove', 'wrap'] };
+const stepsOf = (a) => {
+  const [tool, ...before] = EXTRA[a.puzzle?.kind] ?? [];
+  return a.found ? ['tweezers'] : STEPS[a.type].flatMap((t) => (before.includes(t) ? [tool, t] : [t]));
+};
 /** Pulled out first of all, unless it only turns up later. `goo` is not one of them: it has to be softened under the shower. */
 export const PULL = ['leaf', 'thorn', 'burr', 'flea', 'sting', 'splinter'];
 const NEAR = { wrap: 'bandage', bandage: 'ointment', cotton: 'ointment', shower: 'brush', scrubber: 'sponge' };

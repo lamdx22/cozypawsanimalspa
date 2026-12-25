@@ -111,4 +111,10 @@ export const TRIAL: readonly LevelDef[] = [
     { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
     { text: 'Care for the scrape', icon: 'cut', ids: [2] },
   ]),
+  // Level 21
+  level(3, 'penguin', 'gray', 'Bobo', 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!', 'That duck pond was muddy!', 'clinic', ['xray', 'glove', 'wrap'], [
+    { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1], puzzle: { kind: 'bones', hard: 2 } },
+  ], [
+    { text: 'Help his hurt wing', icon: 'fracture', ids: [0] },
+  ]),
 ];

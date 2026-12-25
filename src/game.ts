@@ -324,10 +324,11 @@ function grab(e: PointerEvent): void {
   level?.down(e.clientX, e.clientY);
 }
 
-function release(): void {
+/** `lifted`: by the player. A pause or a phone call takes the finger away as well. */
+function release(lifted = false): void {
   if (pointer === null) return;
   pointer = null;
-  level?.up();
+  level?.up(lifted);
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -351,9 +352,9 @@ window.addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => {
   if (e.pointerId === onQuest) onQuest = null;
-  if (e.pointerId === pointer) release();
+  if (e.pointerId === pointer) release(type === 'pointerup');
 });
-window.addEventListener('blur', release);
+window.addEventListener('blur', () => release());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) release();
