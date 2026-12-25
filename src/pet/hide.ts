@@ -35,7 +35,7 @@ const WETTER = (share: number): string => `mix(${share.toFixed(2)}, 0.85, clamp(
 export const MAKES: Record<Hide, Make> = {
   plush: { defines: {}, shells: 1, bare: 0.25, groomed: false, depth: 1 },
   groomed: make('GROOMED', 1, 1.15, 0.8, { TUFTS: '2.4', HAIRS: 'vec3(12.0, 7.4, 12.0)' }),
-  curly: make('CURLY', 0.75, 0.85, 1, { TUFTS: '2.1', HAIRS: '2.15', STRANDS: 'uCurls', EDGE: '0.10', LOCKED: WETTER(0.2) }),
+  curly: make('CURLY', 0.75, 0.85, 1, { TUFTS: '2.1', HAIRS: '2.15', STRANDS: 'uCurls', EDGE: '0.10', LOCKED: WETTER(0.2), SOAKS: 'mix(0.4, 1.0, woolly)' }),
   long: make('LONG', 0.78, 1.35, 0.9, { EDGE: '0.34', TUFTS: '2.9', HAIRS: '10.5', STRAND: 'vStrand', STRAND_X: 'dFdx(vStrand)', STRAND_Y: 'dFdy(vStrand)', WET_LOCKS: 'vec3(0.62)' }),
   velvet: make('VELVET', 0.5, 0.42, 0.3, { TUFTS: '2.1', HAIRS: '17.0', LOCKED: WETTER(0.3) }),
   down: make('DOWN', 0.72, 1.0, 0.95, { TUFTS: '2.7', HAIRS: '11.0', SOFT: '0.27', EDGE: '0.30' }),
@@ -327,7 +327,8 @@ void paint(inout vec3 col, inout vec3 nt, inout float ao, inout float h, vec3 co
 #endif
   vec3 px = dFdx(vToEye), py = dFdy(vToEye), rx = cross(py, n), ry = cross(n, px);
   float det = dot(px, rx), d1 = clamp(dFdx(curl.x), -0.25, 0.25), d2 = clamp(dFdy(curl.x), -0.25, 0.25);
-  vec3 slope = sign(det) * (d1 * rx + d2 * ry);
+  // Seen from the side the slope between two pixels is noise: it drew thin dark lines into the folds between the locks.
+  vec3 slope = sign(det) * (d1 * rx + d2 * ry) * smoothstep(0.1, 0.5, abs(det) / max(1e-12, length(px) * length(py)));
   if (woolly > 0.0) nt = normalize(mix(nt, (abs(det) * n + slope * 0.012 * (1.0 - 0.5 * cropped)) / max(1e-9, length(abs(det) * n + slope * 0.012)) + (vec3(tuft.b, tuft.a, hair.g) - 0.5) * 0.35, woolly));
   col = mix(mix(coat, mix(deep, coat * 1.04, shell), soft * 0.6), mix(mix(deep, coat, 0.45), coat * 1.06, clamp(pile * 0.75 + shell * 0.35 + cropped * 0.45, 0.0, 1.0)), woolly);
   ao *= mix(1.0, 0.74 + 0.26 * max(pile, cropped), woolly);
