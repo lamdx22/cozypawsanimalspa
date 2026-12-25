@@ -16,7 +16,7 @@ import type { Chips } from './fx/chips';
 import type { Drops } from './fx/drops';
 import type { Foam } from './fx/foam';
 import type { Glass } from './fx/glass';
-import type { Sprites } from './fx/sprites';
+import type { Sprite, Sprites } from './fx/sprites';
 import type { Strands } from './fx/strands';
 import type { XRay } from './fx/xray';
 import { buildAilments, screenPx, type Ailment } from './pet/ailments';
@@ -389,7 +389,7 @@ export class Level {
     }
     if (this.phase === 'won') {
       // Without a biscuit the winning starts in the middle of the last stroke: the hand may still be at work.
-      if (B.TREAT_STEP || this.time >= B.WIN_PRESENT_SEC) this.showCard();
+      if (B.TREAT_STEP || this.time >= B.WIN_SKIP_SEC) this.showCard();
       return;
     }
     if (this.phase !== 'care' && (this.phase !== 'treat' || !this.hungry)) return;
@@ -493,7 +493,7 @@ export class Level {
       if (this.phase === 'won' || this.phase === 'lost') return;
       for (const o of found) {
         o.hidden = false;
-        if (o.buried) this.ring(o.world(this.pet, new Vector3()), 0.17, 2, 0.8, 0.6);
+        if (o.buried) this.ring(o, 0.17, 2, 0.8, 0.6);
         else this.show(o);
       }
       if (this.care.bath) this.keepClear();
@@ -512,12 +512,23 @@ export class Level {
     o.nudge();
     o.flash = 0.9;
     o.redraw();
-    const at = o.world(this.pet, new Vector3());
-    for (let i = 0; i < 2; i++) this.w.tweens.after(0.1 + i * 0.22, () => this.ring(at, 0.12, 3, 0.5));
+    for (let i = 0; i < 2; i++) this.w.tweens.after(0.1 + i * 0.22, () => this.ring(o, 0.12, 3, 0.5));
   }
 
-  private ring(at: Vector3, size: number, grow: number, life: number, alpha = 1): void {
-    this.w.sprites.emit('ring', at, { size, grow, life, alpha, color: [1, 0.92, 0.7] });
+  private ring(o: Ailment, size: number, grow: number, life: number, alpha = 1): void {
+    this.rings.push({ o, s: this.w.sprites.emit('ring', V, { size, grow, life, alpha, color: [1, 0.92, 0.7] }), left: life });
+    this.carryRings(0);
+  }
+
+  /** A ring stays around its wound while the pet moves. What is painted on the coat has its middle on the skin, not above it. */
+  private carryRings(dt: number): void {
+    const eye = this.w.stage.camera.position;
+    this.rings = this.rings.filter((r) => (r.left -= dt) > 0);
+    for (const { o, s } of this.rings) {
+      if (o.buried) this.pet.toWorld(o.bone, o.point, s.pos);
+      else o.world(this.pet, s.pos);
+      s.pos.addScaledVector(W.copy(eye).sub(s.pos).normalize(), 0.06);
+    }
   }
 
   /** A whole step of the bath is over: each one ends with a scene of its own. */
@@ -755,7 +766,7 @@ export class Level {
       this.checkLost();
     }
 
-    pet.hurting = this.ailments.some((a) => !a.done && !a.hidden && HURTS.includes(a.type));
+    pet.hurting = this.ailments.some((a) => !a.done && (!a.hidden || (a.buried && a.shown >= B.LIGHT_HURTS)) && HURTS.includes(a.type));
     pet.hold = 'none';
     pet.zone = null;
     pet.gape = Math.max(0, pet.gape - dt * 5);
@@ -789,6 +800,7 @@ export class Level {
     if (this.thoughtLeft > 0 && (this.thoughtLeft -= dt) <= 0) hud.thought(null);
     this.ending.update(dt);
     pet.update(dt);
+    this.carryRings(dt);
     if (hud.thinking) hud.placeThought(...this.headPx());
     // Tools ask for their sound every frame; a step that is over, or no finger at all, ends it at once.
     if (this.spent || !this.touch) this.w.audio.stopLoops();
@@ -796,6 +808,7 @@ export class Level {
   }
 
   private readonly gazePoint = new Vector3();
+  private rings: { o: Ailment; s: Sprite; left: number }[] = [];
 
   private headPx(): [number, number] {
     const b = this.pet.skel.hat.getWorldPosition(V);

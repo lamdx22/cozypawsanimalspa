@@ -155,6 +155,8 @@ async function enterLevel(index: number): Promise<void> {
   leave();
   save.load();
   story.load();
+  const back = save.restart();
+  if (back !== null && back < i) return enterLevel(back);
   audio.setSound(save.sound);
   audio.setMusic(save.music);
   leading = i === 0 && !save.stars[0];

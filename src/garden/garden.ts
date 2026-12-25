@@ -1,7 +1,7 @@
 // The garden: up to twelve rescued pets sit, bob and wag. One fur mesh and one face mesh each, no fur shells.
 import { Raycaster, Vector2, Vector3 } from 'three';
 import type { Scene, Texture } from 'three';
-import { LEVELS } from '../data/levels';
+import { LEVELS, type PetId } from '../data/levels';
 import { BALANCE as B } from '../data/balance';
 import { SPECIES } from '../data/species';
 import { blobShadow, buildGarden, skyTexture, type GardenPlace } from '../core/scenery';
@@ -14,6 +14,9 @@ import { coatOf } from '../level';
 import { dress } from '../pet/dress';
 import { loadPet } from '../pet/model';
 import { Pet } from '../pet/pet';
+
+/** The turtle carries its head to the left of its shell. On the right side of the garden someone sits there: a step aside and a turn, and it looks through the gap. */
+const ASIDE: Partial<Record<PetId, { x: number; yaw: number }>> = { turtle: { x: 0.2, yaw: 0.3 } };
 
 interface Guest { index: number; pet: Pet; next: number; base: number }
 
@@ -57,6 +60,11 @@ export class Garden {
       const def = LEVELS[index];
       const pet = new Pet(def.pet, models.get(def.pet)!, coatOf(def), SPECIES[def.pet], 0);
       place.slots[slot].matrixWorld.decompose(pet.group.position, pet.group.quaternion, pet.group.scale);
+      const aside = pet.group.position.x > -0.1 ? ASIDE[def.pet] : undefined;
+      if (aside) {
+        pet.group.position.x += aside.x;
+        pet.group.rotation.y += aside.yaw;
+      }
       dress(pet, def.accessory);
       const shade = blobShadow(1.35, 1.15, '#3d5a1e', 0.42);
       shade.position.set(0, 0.012, 0.08);

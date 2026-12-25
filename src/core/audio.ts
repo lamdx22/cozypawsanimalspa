@@ -25,20 +25,21 @@ const MELODY = [
 const CHORDS = [[48, 55, 64], [47, 55, 62], [45, 52, 60], [40, 52, 59], [41, 53, 60], [48, 55, 64], [38, 50, 57], [43, 50, 59]];
 const EIGHTH = 60 / 76 / 2;
 
-const VOICE: Record<PetId, { f: number; q: number; type: OscillatorType }> = {
-  puppy: { f: 300, q: 900, type: 'sawtooth' },
-  pug: { f: 235, q: 620, type: 'sawtooth' },
-  fox: { f: 520, q: 1500, type: 'sawtooth' },
-  kitten: { f: 640, q: 1700, type: 'sawtooth' },
-  bunny: { f: 1050, q: 2600, type: 'triangle' },
-  panda: { f: 210, q: 650, type: 'sawtooth' },
-  golden: { f: 275, q: 840, type: 'sawtooth' },
-  tabby: { f: 700, q: 1850, type: 'sawtooth' },
-  lamb: { f: 430, q: 1150, type: 'sawtooth' },
-  hedgehog: { f: 960, q: 2300, type: 'triangle' },
-  turtle: { f: 330, q: 760, type: 'triangle' },
-  penguin: { f: 580, q: 1350, type: 'sawtooth' },
-  shihtzu: { f: 410, q: 1200, type: 'sawtooth' },
+/** Pitch, brightness and tone of a voice; `glad`: how many cries of what length when happy; `bleat`: it trembles so many times a second. */
+const VOICE: Record<PetId, { f: number; q: number; type: OscillatorType; glad: readonly [cries: number, sec: number]; bleat?: number }> = {
+  puppy: { f: 300, q: 900, type: 'sawtooth', glad: [2, 0.13] },
+  pug: { f: 235, q: 620, type: 'sawtooth', glad: [2, 0.13] },
+  fox: { f: 520, q: 1500, type: 'sawtooth', glad: [2, 0.13] },
+  kitten: { f: 640, q: 1700, type: 'sawtooth', glad: [1, 0.34] },
+  bunny: { f: 1050, q: 2600, type: 'triangle', glad: [2, 0.13] },
+  panda: { f: 210, q: 650, type: 'sawtooth', glad: [1, 0.36] },
+  golden: { f: 275, q: 840, type: 'sawtooth', glad: [2, 0.15] },
+  tabby: { f: 700, q: 1850, type: 'sawtooth', glad: [1, 0.3] },
+  lamb: { f: 430, q: 1150, type: 'sawtooth', glad: [1, 0.48], bleat: 9 },
+  hedgehog: { f: 960, q: 2300, type: 'triangle', glad: [3, 0.08] },
+  turtle: { f: 330, q: 760, type: 'triangle', glad: [1, 0.42] },
+  penguin: { f: 580, q: 1350, type: 'sawtooth', glad: [2, 0.17] },
+  shihtzu: { f: 410, q: 1200, type: 'sawtooth', glad: [3, 0.1] },
 };
 
 interface Loop { gain: GainNode; want: number; last: number }
@@ -608,15 +609,23 @@ export class GameAudio {
       g.gain.linearRampToValueAtTime(vol, s + dur * 0.18);
       g.gain.exponentialRampToValueAtTime(0.0008, s + dur);
       o.connect(band).connect(low).connect(g).connect(this.sfx);
+      if (v.bleat) {
+        const shake = ctx.createOscillator(), depth = ctx.createGain();
+        shake.frequency.value = v.bleat;
+        depth.gain.value = f0 * 0.09;
+        shake.connect(depth).connect(o.frequency);
+        shake.start(s);
+        shake.stop(s + dur + 0.03);
+      }
       o.start(s);
       o.stop(s + dur + 0.03);
       this.count(o);
     };
     const f = v.f, loud = v.type === 'triangle' ? 0.42 : 0.5;
     if (mood === 'happy') {
-      const n = pet === 'kitten' ? 1 : pet === 'panda' ? 1 : 2;
-      for (let i = 0; i < n; i++) cry(i * 0.15, pet === 'kitten' ? 0.34 : pet === 'panda' ? 0.36 : 0.13, f, f * 1.55, f * 1.25, loud);
-    } else if (mood === 'sad') cry(0, pet === 'bunny' ? 0.24 : 0.5, f * 1.15, f * 1.3, f * 0.72, loud * 0.55);
+      const [n, sec] = v.glad;
+      for (let i = 0; i < n; i++) cry(i * (sec + 0.02), sec, f, f * 1.55, f * 1.25, loud);
+    } else if (mood === 'sad') cry(0, f > 900 ? 0.24 : 0.5, f * 1.15, f * 1.3, f * 0.72, loud * 0.55);
     else if (mood === 'yawn') cry(0, 1, f * 0.8, f * 1.35, f * 0.55, loud * 0.6);
     else if (mood === 'giggle') for (let i = 0; i < 3; i++) cry(i * 0.11, 0.085, f * (1.35 + i * 0.12), f * (1.7 + i * 0.12), f * 1.3, loud * 0.6);
     else if (mood === 'ouch') cry(0, 0.16, f * 1.5, f * 1.7, f * 1.1, loud * 0.4);

@@ -660,6 +660,7 @@ export const BALANCE = {
   QUEST_DONE_SEC: 1.7, // dòng vừa xong còn hiện chữ
   REVEAL_DELAY_SEC: 0.3,
   WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống
+  WIN_SKIP_SEC: 1.6, // từ đây chạm vào thì ra thẻ thắng ngay
   AFTER_PRINT_SEC: 0.7, // ảnh "After" chụp sau khi phụ kiện bắt đầu rơi chừng này
   WIN_CARD_DELAY_SEC: 2.4,
   LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống
@@ -874,13 +875,13 @@ Vào tầm 60·k px: bánh hút vào miệng, ba nhịp nhai trong 1.2 s, vụn 
 
 **Thắng** (từ lúc vào `won`):
 1. 0.0 s: tim và lấp lánh nổ ra, nhạc thắng, băng dán biến mất, lông mượt lên hết cỡ. Bột và sticker ở lại.
-2. 0.9 s: phụ kiện rơi xuống từ trên, nảy vào `a_hat` (hoặc xoay vào `a_collar`). Bé làm động tác thắng của loài.
+2. 0.9 s: phụ kiện rơi xuống từ trên, nảy vào `a_hat` (hoặc xoay vào `a_collar`). Bé làm động tác thắng của loài. Nút tạm dừng mờ đi ngay từ 0.0 s. Tay có khi còn đang làm dở việc cuối, nên chạm chỉ rút ngắn được từ 1.6 s (`WIN_SKIP_SEC`).
 3. 2.4 s: thẻ kết quả trượt lên từ dưới, che không quá 50% chiều cao để vẫn thấy mặt bé. Màn ngang thì thẻ nằm bên phải. Nội dung từ trên xuống:
    - hai tấm polaroid lệch nhau, `Before` ở sau và `After` ở trước, chụp từ canvas, chỉ lấy khung quanh con thú, không có HUD. `Before` chụp ở khung hình đầu của `care`, `After` chụp ở giây 1.6 của `won`;
    - `All better!`, tên bé, `ending`; sao nảy ra từng cái cách nhau 0.25 s;
    - nút lớn `Next`, nút nhỏ `Garden`. Lần đầu cứu bé này thì có thêm dòng `New friend!`.
 
-Chạm bất kỳ trong 2.4 s đầu thì tới ngay bước 3: đặt phụ kiện vào chỗ rồi chụp `After` luôn. Chụp ngay sau khi render, trong cùng khung hình, không thì canvas trống.
+Chạm bất kỳ từ 1.6 s tới 2.4 s thì tới ngay bước 3: đặt phụ kiện vào chỗ rồi chụp `After` luôn. Chụp ngay sau khi render, trong cùng khung hình, không thì canvas trống.
 
 **Cuối chương** (level 6, 12, 18, 24, 30): bấm `Next` trên thẻ thắng thì mở trang đoàn tụ trước, **mỗi chương đúng một lần**. Ảnh chụp 3D các bé đã cứu của chương, đeo phụ kiện, đứng cùng nhau trên cảnh của chương (`ch<n>.webp`), chữ `CHAPTERS[n].reunion`. Sau 1.5 s một phong thư rơi xuống và mở ra: `letter`. Nút `reunion-next` đi tiếp tới bưu thiếp kế.
 Trang vừa hiện là chương đó được ghi vào `letters` và không hiện lại, kể cả khi chơi lại hay tải lại trang. Thắng xong mà bấm `Garden` thì chưa tính: lần sau thắng lại level đó và bấm `Next` vẫn được xem.
@@ -896,7 +897,7 @@ Trẻ chưa biết chữ phải chơi trọn được game: câu nào của Quac
 
 ## 13. Khu vườn
 
-- 12 chỗ `slot_01` đến `slot_12`. Bé mới vào chỗ trống kế tiếp; đầy thì thay bé cũ nhất, nên luôn là 12 bé gần nhất và các bé khác không đổi chỗ. Lưu `slots` (12 ô, chỉ số level hoặc null) và `nextSlot`.
+- 12 chỗ `slot_01` đến `slot_12`. Rùa để đầu lệch sang trái mai: ngồi ở nửa phải thì xích sang 0.2 và xoay một chút, để mặt lọt vào khe giữa hai bé phía trước (`ASIDE` trong `src/garden/garden.ts`). Bé mới vào chỗ trống kế tiếp; đầy thì thay bé cũ nhất, nên luôn là 12 bé gần nhất và các bé khác không đổi chỗ. Lưu `slots` (12 ô, chỉ số level hoặc null) và `nextSlot`.
   Cứu lại bé đang ở trong vườn thì chỗ giữ nguyên.
 - Bé giữ đúng loài, bộ lông và phụ kiện, mặt vui, mỗi bé lệch nhịp. Mỗi bé gộp thành một hai mesh, nhún cả con, không vỏ lông, để giữ ngân sách draw call.
 - Chạm một bé: bé nhảy, kêu, tim bay, và hiện thẻ nhỏ: tên, `ending`, sao cao nhất, nút `Care again` (chơi lại level của bé, vào thẳng). Chạm chỗ khác thì đóng thẻ.
@@ -938,7 +939,7 @@ Tổng hợp bằng WebAudio, mở khoá ở lần chạm đầu. Tối đa 8 ti
 | quack | Quack bắt đầu nói | một hai tiếng "quạc" nhỏ, cao độ đổi theo câu |
 | move | chuyển phòng | bong bóng ào qua |
 | card | bưu thiếp, polaroid, thư | giấy sột soạt / "tách" máy ảnh / phong bì mở |
-| pet_sad, pet_happy, pet_yawn | theo cảm xúc | giọng riêng: puppy trầm ấm, pug khịt mũi, kitten cao trượt, bunny rất cao ngắn, panda ấm chậm, fox "yip" lanh |
+| pet_sad, pet_happy, pet_yawn | theo cảm xúc | giọng riêng: puppy trầm ấm, pug khịt mũi, kitten cao trượt, bunny rất cao ngắn, panda ấm chậm, fox "yip" lanh, golden trầm hơn puppy, tabby một tiếng dài, lamb một tiếng dài run run, hedgehog ba tiếng chít ngắn, turtle một tiếng chậm êm, penguin hai tiếng, shihtzu ba tiếng nhỏ liền nhau |
 | munch | nhai | ba nhịp giòn |
 | win, star x3, accessory | thắng | chuông nhạc, sao cao dần |
 | rest | thua | ru ba nốt đi xuống |

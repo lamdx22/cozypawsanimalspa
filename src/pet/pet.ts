@@ -809,6 +809,9 @@ export class Pet {
       }
     }
 
+    // The bath has brought a wound to light: warm water and warm air are nice, but nobody smiles now.
+    if (this.hurting && (this.hold === 'rinse' || this.hold === 'dry')) mouth = 'sad';
+
     // Short acts.
     if (this.act) {
       this.actT += dt;

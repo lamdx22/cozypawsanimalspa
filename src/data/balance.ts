@@ -52,6 +52,7 @@ export const BALANCE = {
   LIGHT_RADIUS: 0.1,
   LIGHT_WET: 0.5, // hết bọt mà lông còn ướt đẫm thì vết đậm chừng này; lông khô là 1
   LIGHT_BARE: 0.85, // như trên, cho da trần (rùa): không có lông che, mà vết mờ trên da xanh thì thành màu bùn
+  LIGHT_HURTS: 0.6, // vết hiện rõ tới đây thì bé thấy đau, hết cười
   LIGHT_SEC: 0.5, // từ chưa thấy tới rõ hẳn không bao giờ nhanh hơn chừng này. Phần còn lại lúc tắm xong phải hiện hết trước REVEAL_DELAY_SEC
 
   // Chỗ bẩn hơn
@@ -157,7 +158,8 @@ export const BALANCE = {
   QUEST_NEWS_SEC: 2.6, // tự mở khi có dòng mới
   QUEST_DONE_SEC: 1.7, // dòng vừa xong còn hiện chữ
   REVEAL_DELAY_SEC: 0.3,
-  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống. Trước đó bé nhai bánh; TREAT_STEP tắt thì bé nhìn người chơi và vui lên, chạm vào không bỏ qua được
+  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống. Trước đó bé nhai bánh; TREAT_STEP tắt thì bé nhìn người chơi và vui lên
+  WIN_SKIP_SEC: 1.6, // từ đây chạm vào thì ra thẻ thắng ngay. Trước đó tay có khi còn đang làm dở việc cuối
   AFTER_PRINT_SEC: 0.7, // ảnh "After" chụp sau khi phụ kiện bắt đầu rơi chừng này
   WIN_CARD_DELAY_SEC: 2.4,
   LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống
