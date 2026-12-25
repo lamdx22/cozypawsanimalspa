@@ -2,7 +2,7 @@
 //   belly   level 14, only the belly for 25 s, three steps: 540x960 ±86 and ±110, 844x390 ±60, and ±86 40 px higher as in the picture of Q3-1. No step may end.
 //   parts   the shortcut needs head AND feet: belly + head, belly + feet, at 540x960; no step may end either. The heights are px from the middle of the belly.
 //   patch   the whole belly up and down, not one line (Q4-1: build 08 ends by itself at 14 s when the chin got wet): no step may end.
-//   missing stop97.mjs, everything in broad strokes but the head, the feet or ONE hind leg: no step may end, the missed part glows, and two strokes on it finish.
+//   missing stop97.mjs, everything in broad strokes but the head, the feet or ONE hind leg, neither the water nor (build 12b on) the finger near that part: no step may end, the missed part glows, and two strokes on it finish.
 //   legs    the part of `missing` that was there before: head, feet, ears, ONE hind leg.
 //   arms    the part of `missing` that leaves out arm_L, arm_R or both (build 10); with 390x844 or 844x390 behind it only that size.   latearms   the same on levels 12 and 19.
 //   late    levels 12 and 19, where the bath is the second visit: missing head, feet, one leg, and the wide sweep.      again   R-13 (a): the hand keeps rubbing the place it took last.

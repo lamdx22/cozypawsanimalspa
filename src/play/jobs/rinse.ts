@@ -31,7 +31,7 @@ export class Rinse implements Job {
   private seen = -1;
   private age = 9;
   private readonly last = new Vector3();
-  /** Progress when it last went up by a step worth seeing, and seconds of strokes of the finger itself over the spot since then. */
+  /** Progress when it last went up by a step worth seeing, and seconds the finger itself has been on the spot since then. */
   private from = 0;
   private vain = 0;
   /** Where the finger itself was on it a frame ago, in the rest pose. */
@@ -99,9 +99,9 @@ export class Rinse implements Job {
     return this.gain(c, t.hit.point, dt);
   }
 
-  /** As in the bath (play/bath.ts), but from the start: here the spot is all there is, and the finger may be on it all the time. */
+  /** As in the bath (play/bath.ts), but from the start: here the spot is all there is, and the finger may be on it all the time.
+   * It need not move either: a small child presses on the spot and keeps still. */
   help(c: Care, t: Touch, skin: () => SkinHit | null, dt: number): boolean {
-    if (this.vain < B.BATH_UNDER_SEC && t.speed <= B.MOVE_PX_PER_SEC * c.k) return false;
     const hit = skin(), was = this.onIt && t.age > dt;
     this.onIt = hit !== null && this.stain.near(c.pet.toRest(hit.bone, hit.point, V)) < TOUCH;
     if (!hit || !this.onIt) return false;

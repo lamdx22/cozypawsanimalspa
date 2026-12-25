@@ -122,7 +122,8 @@ export class BathRun {
     const { stage, field, c } = this;
     if (stage === 'done' || this.full || !this.looked) return false;
     if (this.vain < B.BATH_UNDER_SEC) {
-      if (this.cover >= B.BATH_MISSED_FROM && t.speed > B.MOVE_PX_PER_SEC * c.k) this.vain += dt;
+      // Once a part lights up, a small child presses on it and keeps still: that counts as well.
+      if (this.held || (this.cover >= B.BATH_MISSED_FROM && t.speed > B.MOVE_PX_PER_SEC * c.k)) this.vain += dt;
       return false;
     }
     const hit = skin(), was = this.onSkin && t.age > dt;
