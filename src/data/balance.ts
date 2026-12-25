@@ -50,6 +50,7 @@ export const BALANCE = {
   // Vết lộ dần khi tắm (GDD mục 5): theo các điểm đếm nằm trong LIGHT_RADIUS quanh chính nó
   LIGHT_RADIUS: 0.1,
   LIGHT_WET: 0.5, // hết bọt mà lông còn ướt đẫm thì vết đậm chừng này; lông khô là 1
+  LIGHT_BARE: 0.85, // như trên, cho da trần (rùa): không có lông che, mà vết mờ trên da xanh thì thành màu bùn
   LIGHT_SEC: 0.5, // từ chưa thấy tới rõ hẳn không bao giờ nhanh hơn chừng này. Phần còn lại lúc tắm xong phải hiện hết trước REVEAL_DELAY_SEC
 
   // Chỗ bẩn hơn

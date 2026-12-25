@@ -55,6 +55,9 @@ const ACT_SEC: Record<Act, number> = {
   relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8,
 };
 
+/** From the middle of the head to where the left ear would be. Straight ahead of an ear is the middle of the face. */
+const TEMPLE: readonly [number, number, number] = [0.62, 0.62, 0.48];
+
 /** "No": one swing of the head to each side of straight ahead, this far. Both eyes show all the time. */
 const NO_YAW = 22 * DEG;
 
@@ -353,7 +356,9 @@ export class Pet {
 
   /** Where a direction from the middle of a part leaves the skin, in the rest pose (LEVELS.md, "Cach doc du lieu"). */
   place(part: PartId, dir: readonly [number, number, number]): { point: Vector3; normal: Vector3; missed: boolean } {
-    part = this.part(part);
+    const on = this.part(part);
+    if (on === 'head' && part !== on) dir = part === 'ear_L' ? TEMPLE : [-TEMPLE[0], TEMPLE[1], TEMPLE[2]];
+    part = on;
     const pos = this.model.fur.getAttribute('position'), bone = this.model.fur.getAttribute('aBone');
     const nor = this.model.fur.getAttribute('normal');
     const index = this.model.fur.index!;
