@@ -20,7 +20,7 @@ import { Trim } from './trim';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
 
 /** What is being done to it right now. The first four react to the part under the finger. */
-export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince';
+export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince' | 'pour';
 export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle';
 export type Stage = 'normal' | 'treat' | 'glad' | 'win' | 'lose';
 
@@ -110,6 +110,8 @@ export class Pet {
   blind = false;
   /** The front legs may feel about in the dark: not one that is being cared for. */
   readonly feels = { left: true, right: true };
+  /** An ear in somebody's hand: `on` 0..1, turned round z by `turn` and forward by `lean`, radians. */
+  readonly lugs = { ear_L: { on: 0, turn: 0, lean: 0 }, ear_R: { on: 0, turn: 0, lean: 0 } };
   /** Things in front of the coat a finger or a stream of water meets first: a bucket, a block of ice. */
   readonly solids: Mesh[] = [];
   /** Sore eyes keep shutting, in a steady beat so a drop can be timed. */
@@ -557,6 +559,11 @@ export class Pet {
     this.sp.earFR.v += 5;
   }
 
+  /** A free ear twitches: 1 the left one, -1 the right one. */
+  flick(side: number): void {
+    (side > 0 ? this.sp.earL : this.sp.earR).v += 9;
+  }
+
   /** Sore or not, the eyes are open right now. */
   get eyesOpen(): boolean {
     return !this.soreEyes || (this.wince <= 0 && this.eyeT < B.EYE_OPEN_SEC);
@@ -746,6 +753,16 @@ export class Pet {
         leanZ += clamp(-this.pullX, -1, 1) * 0.11;
         leanX += clamp(-this.pullY, -1, 1) * -0.05;
         mouth = 'sad';
+        break;
+      case 'pour': // tips its head like after a swim, one eye shut, and looks where it all goes
+        wink = side >= 0 ? 1 : -1;
+        roll += -side * 0.17 + Math.sin(t * 11) * 0.01;
+        leanZ += -side * 0.03;
+        pitch += 0.04;
+        lookX = side * 0.4;
+        brow = 6;
+        raise = 0.008;
+        mouth = this.mood >= 1 ? 'open' : 'smile';
         break;
     }
 
@@ -1061,12 +1078,12 @@ export class Pet {
     const fr = sp.earFR.to(clamp(-dYaw * 0.06, -0.5, 0.5) - (sp.hop.v + rise) * 0.25, dt);
     if (this.earSad) {
       const [ex, ey, ez] = this.earSad, down = Math.max(0, ears);
-      this.pose(b.ear_L, fl + down * ex, down * ey, ears * ez + el + (this.twitchSide > 0 ? twitch : 0));
-      this.pose(b.ear_R, fr + down * ex, down * -ey, -ears * ez + er - (this.twitchSide < 0 ? twitch : 0));
+      this.poseEar('ear_L', fl + down * ex, down * ey, ears * ez + el + (this.twitchSide > 0 ? twitch : 0));
+      this.poseEar('ear_R', fr + down * ex, down * -ey, -ears * ez + er - (this.twitchSide < 0 ? twitch : 0));
     } else {
       const out = -ears * 0.12 + 0.02;
-      this.pose(b.ear_L, fl * 0.7, 0, out + el + (this.twitchSide > 0 ? Math.abs(twitch) : 0) + Math.max(0, sp.hop.v) * 0.2);
-      this.pose(b.ear_R, fr * 0.7, 0, -out + er - (this.twitchSide < 0 ? Math.abs(twitch) : 0) - Math.max(0, sp.hop.v) * 0.2);
+      this.poseEar('ear_L', fl * 0.7, 0, out + el + (this.twitchSide > 0 ? Math.abs(twitch) : 0) + Math.max(0, sp.hop.v) * 0.2);
+      this.poseEar('ear_R', fr * 0.7, 0, -out + er - (this.twitchSide < 0 ? Math.abs(twitch) : 0) - Math.max(0, sp.hop.v) * 0.2);
     }
 
     this.wagPhase += dt * wagHz * Math.PI * 2;
@@ -1237,6 +1254,11 @@ export class Pet {
     Q.copy(h.q);
     o.quaternion.premultiply(Q);
     o.position.set(h.p.x + x, h.p.y + y, h.p.z + z);
+  }
+
+  private poseEar(name: 'ear_L' | 'ear_R', rx: number, ry: number, rz: number): void {
+    const { on, turn, lean } = this.lugs[name];
+    this.pose(this.skel.bones[name], lerp(rx, lean, on), ry * (1 - on), lerp(rz, turn, on));
   }
 
   /** Look at something for a moment, then back at the player. `deep`: with the whole head, 0..1. */

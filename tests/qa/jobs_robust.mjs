@@ -35,7 +35,8 @@ for (const n of levels) {
   await g.shot(`${name}_careless`);
   // Half way: another tool, the phone turned, and back.
   let parted = false;
-  await Promise.race([g.chore(id, { limit: 3, pace: 0.8 }).catch(() => {}), sleep(1500)]);
+  const t1 = Date.now();
+  await g.chore(id, { pace: 0.8, onBit: (x) => { if (Date.now() - t1 > 1200 || x.progress > 0.35) throw new Error('enough'); } }).catch((e) => { if (e.message !== 'enough') throw e; });
   await g.cancel();
   a = await g.a(id);
   const before = a.done ? 'done' : `${a.stage} ${a.progress.toFixed(2)} ${a.job.missing.length}`;

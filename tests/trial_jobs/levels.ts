@@ -16,6 +16,8 @@ const one = (text: string, ...ailments: AilmentDef[]): Made => [ailments, [{ tex
 
 const bucket: AilmentDef = { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] };
 
+const sand = (part: 'ear_L' | 'ear_R'): AilmentDef => ({ type: 'sand_ear', part, dir: [0, 0.2, 0.98] });
+
 export const TRIAL: readonly LevelDef[] = [
   // 1-3: the bucket
   level('kitten', 'gray_tabby', 'Smokey', 'spa', ['tweezers', 'glove'], [
@@ -24,4 +26,8 @@ export const TRIAL: readonly LevelDef[] = [
   ]),
   level('puppy', 'cream', 'Sunny', 'spa', ['glove'], one('Free him from the bucket', bucket)),
   level('golden', 'red', 'Biscuit', 'spa', ['glove'], one('Free him from the bucket', bucket)),
+  // 4-6: sand in the ears, standing and hanging ones
+  level('bunny', 'agouti', 'Clover', 'clinic', ['glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
+  level('puppy', 'cream', 'Sunny', 'clinic', ['glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
+  level('golden', 'red', 'Biscuit', 'clinic', ['glove'], one('Pour the sand out', sand('ear_R'))),
 ].map((make, i) => make(i));

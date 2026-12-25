@@ -2,13 +2,13 @@
 import type { PetId, ToolId } from '../data/levels';
 import { rand } from './tween';
 
-export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray';
+export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray' | 'sand';
 export type MusicId = 'spa' | 'clinic' | 'garden' | 'off';
 export type Mood = 'sad' | 'happy' | 'yawn' | 'purr' | 'giggle' | 'ouch' | 'gasp';
 export type PopId = 'leaf' | 'thorn' | 'burr' | 'goo' | 'stinger' | 'splinter';
 
 /** How loud each loop gets. */
-const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1 };
+const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1, sand: 0.3 };
 
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
@@ -218,6 +218,16 @@ export class GameAudio {
       const s = this.source(), band = this.filter('bandpass', 5200, 0.7), g = ctx.createGain();
       g.gain.value = 0.5;
       lfo(6, 0.35, g.gain);
+      s.connect(band).connect(g).connect(out);
+      s.start();
+    }
+    {
+      // Grains: high and dry, never quite even.
+      const out = make('sand');
+      const s = this.source(), band = this.filter('bandpass', 6200, 0.9), g = ctx.createGain();
+      g.gain.value = 0.6;
+      lfo(17, 0.3, g.gain);
+      lfo(5.3, 1400, band.frequency);
       s.connect(band).connect(g).connect(out);
       s.start();
     }
@@ -539,6 +549,19 @@ export class GameAudio {
     if (!this.ready) return;
     this.tone(210, 0.12, 0.6, { to: 640 });
     this.hiss(1200, 0.9, 0.06, 0.34);
+  }
+
+  /** A pinch of sand trickles. */
+  grains(n: number): void {
+    if (!this.ready) return;
+    for (let i = 0; i < Math.min(n, 4); i++) this.hiss(rand(5200, 7600), 2.4, 0.07, 0.14, { at: i * rand(0.05, 0.08) });
+  }
+
+  /** A heavy ear drops back. */
+  flop(): void {
+    if (!this.ready) return;
+    this.tone(180, 0.11, 0.34, { to: 95 });
+    this.hiss(3800, 1.2, 0.12, 0.14, { at: 0.02 });
   }
 
   // ---- story ---------------------------------------------------------------------------------------------------
