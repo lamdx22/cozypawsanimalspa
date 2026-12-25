@@ -102,7 +102,7 @@ Mỗi ca là một lỗi đã có ảnh và số đo ở `docs/QA_REPORT.md`. T�
 | A-03 | P1* | Vào lần lượt cả 30 level (chia ba lượt chạy), mỗi level đọc trạng thái | Loài, số vết, loại, `part`, phòng, khay, nhiệm vụ khớp LEVELS.md (vết có `appears` chưa được có mặt). Mọi `screen` khác null và nằm trong 0..1. Chữ nhiệm vụ và `hello` ở level 2, 6, 8, 14, 16, 17, 21, 23, 25, 27, 28, 30 là bản mới. Khay và nhiệm vụ đúng **cả thứ tự** |
 | A-04 | P1 | Cùng lượt với A-03, dọc và ngang | Trừ `bath` và bọ, hai vết bất kỳ cách nhau từ 44·k px ở màn dọc, từ 30·k px ở màn ngang (đổi `screen` ra px trước khi đo). Level 6 hỏng đã biết (S3-5) tới khi có model cáo riêng: ghi số đo, không báo lại |
 | A-05 | P1 | `debug`: level 2 gọi `debug.win()`, đợi 4 s; level 7 (đang ở lượt 1) gọi `debug.lose()`, đợi 3 s | `win` rồi `log_level:Pass`; `lose` rồi `log_level:Fail`; mỗi sự kiện đúng một lần. Thẻ kết quả và thẻ nghỉ hiện đúng |
-| A-06 | P1* | `npm run build`, liệt kê `dist/`. Mở file bằng `falcon-browser` khi chặn mạng | Đúng một file `dist/index.html`, dưới 11 MB. Chơi được khi không có mạng |
+| A-06 | P1* | `npm run build`, liệt kê `dist/`. Mở file bằng `falcon-browser` khi chặn mạng | Đúng một file `dist/index.html`, dưới 8 MB. Chơi được khi không có mạng |
 | A-07 | P1* | `node tests/check_levels.mjs` (thêm `--pets art/pets_v2/glb` khi có bộ 2) | "all good". Dòng "waiting for" chỉ còn những con chưa có GLB |
 
 ## B. Phòng spa
