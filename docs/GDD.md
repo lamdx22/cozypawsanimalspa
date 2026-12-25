@@ -153,7 +153,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 
   Thời gian do QA đo ở lượt 3, level 1 màn dọc, vuốt 400 px/s, nhát ngang chia đều từ đầu xuống chân, tính cả lúc ngón quét ra ngoài mép lông: cả lượt 11.5 s. Chỉ tính giây chà trên người thì 7 tới 8.5 s. Bản đầu mất 24 s, bản 06 khoảng 19 s. Đổi model thì đo lại, vì thời gian tỉ lệ với diện tích lông nhìn thấy.
 - **Điểm nào nhìn đã xong thì tính là xong.** Mỗi bước một ngưỡng riêng, chỉnh theo mắt chứ không theo số. Lông ướt phải sẫm và bết hơn hẳn lông khô, để chỗ chưa sấy nhìn ra ngay.
-- **Đủ.** `progress` = (số điểm đã xong / tổng) / mức cần, chặn ở 1; còn thiếu đỉnh đầu, đôi tai hay một chân thì chặn ở 0.97 (xem "Tắm là tắm cả người" dưới đây). Khi bằng 1, phần còn lại kể cả lưng tự lan nốt trong 0.5 s kèm lấp lánh và chuỗi chuông.
+- **Đủ.** `progress` = (số điểm đã xong / tổng) / mức cần, chặn ở 1; còn thiếu đỉnh đầu, đôi tai hay một trong bốn chân thì chặn ở 0.97 (xem "Tắm là tắm cả người" dưới đây). Khi bằng 1, phần còn lại kể cả lưng tự lan nốt trong 0.5 s kèm lấp lánh và chuỗi chuông.
 - **Càng chà càng dễ**, tính riêng cho từng bước, theo số giây **chà thật** (điểm chạm đang ở trên thú, đúng dụng cụ):
 
   | Chà thật | Mức cần |
@@ -163,24 +163,38 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
   | từ 14 s (`BATH_SURE_SEC`) | đã phủ từ 0.35 (`BATH_SURE_COVER`) thì tự hoàn tất |
 
   Đích cho mọi kiểu vuốt khắp người: mỗi bước tối đa **14 s chà thật**, và không quãng nào quá 2 s mà nhìn không còn việc. `progress` chỉ tăng, không bao giờ tụt. Không báo luật này cho người chơi: họ chỉ thấy là xong.
-- **Tắm là tắm cả người.** Bốn phần phải được làm **riêng từng phần**, phần này không bù cho phần kia. Thiếu phần nào thì `progress` dừng ở **0.97**, và **chỉ phần đó** sáng vàng, sáng liên tục, tới khi được làm.
+- **Tắm là tắm cả người.** Sáu phần phải được làm **riêng từng phần**, phần này không bù cho phần kia. Thiếu phần nào thì `progress` dừng ở **0.97**, và **chỉ phần đó** sáng liên tục tới khi được làm (xem "Không bắt mò").
 
-  | Phần | Chạm tới ít nhất (`BATH_PARTS`) | Ghi chú |
+  | Phần | Chạm tới ít nhất | Ghi chú |
   |---|---|---|
-  | đỉnh đầu và trán, trên tầm mắt | 50% số điểm | cằm và má dưới không tính: chà bụng cũng quệt trúng |
+  | đỉnh đầu và trán, trên tầm mắt | 50% số điểm (`BATH_PARTS`) | cằm và má dưới không tính: chà bụng cũng quệt trúng |
   | đôi tai, tính chung | 15% | chỉ đòi khi đôi tai hiện từ 30 điểm (`BATH_EARS_FROM`): mèo và gấu trúc tai nhỏ thì không đòi. Sót một trong hai tai vẫn xong |
-  | chân sau bên trái (`leg_L`) | 30% | chân trước không đòi riêng |
-  | chân sau bên phải (`leg_R`) | 30% | như trên |
+  | chân sau `leg_L` | 30% | mỗi chân một phần; `_L` ở bên phải màn hình |
+  | chân sau `leg_R` | 30% | như trên |
+  | chân trước `arm_L` | theo từng bước, bảng dưới (`BATH_ARM`) | mỗi chân một phần; ở gấu trúc là tay |
+  | chân trước `arm_R` | như trên | như trên |
 
-  Một điểm là đã chạm tới khi **chính dụng cụ của bước đó** làm ở đấy được 0.1 (`BATH_TOUCHED`); nước tự chảy xuống không tính. Áp cho **mọi** đường xong bước của xà phòng, xả và sấy, kể cả đường tắt từ giây 14.
-  Vì sao: người chơi yêu cầu tắm phải bôi xà phòng và xối nước cả người. Bản 07 chỉ chà bụng 14 giây là xong. Bản 08 tính trung bình đầu với tai, chân với chân, nên chà cả mảng bụng hoặc bỏ hẳn một chân vẫn xong. Người đã xoa khắp người thì không phải làm gì thêm.
+  Một điểm là đã chạm tới khi **chính dụng cụ của bước đó** làm ở đấy được 0.1 (`BATH_TOUCHED`); nước tự chảy xuống không tính.
+
+  Chân trước nằm sát bụng, mà vòng nước và vòng gió rộng hơn bọt biển: chà mỗi bụng cũng lan sang gần cả chân. Vì vậy mỗi bước đòi chân trước một mức riêng:
+
+  | Bước | Mỗi điểm phải được làm từ | Ở ít nhất | Tay vuốt rộng bình thường đạt sẵn |
+  |---|---|---|---|
+  | `dirty` | 0.1 | 60% số điểm | 83% |
+  | `soapy` | 0.4 | 90% | 100% |
+  | `wet` | 0.3 | 80% | 95% |
+
+  Sáu phần này áp cho **mọi** đường xong bước của xà phòng, xả và sấy, kể cả đường tắt từ giây 14.
+  Vì sao: người chơi yêu cầu tắm phải bôi xà phòng và xối nước cả người. Bản 07 chỉ chà bụng 14 giây là xong. Bản 08 tính trung bình đầu với tai, chân với chân, nên chà cả mảng bụng hoặc bỏ hẳn một chân vẫn xong. Bản 09 chưa đòi chân trước, nên chừa cả hai chân trước vẫn xong (Q5-1). Người đã xoa khắp người thì không phải làm gì thêm.
 - **Sang bước.** `soapy` sang `wet` và `wet` sang `done` ngay khi đủ. Riêng `dirty` sang `soapy` cần thêm điều kiện **mọi `mud` và `grime` đã xong**. Đủ xà phòng mà còn vết bẩn nặng: `stage` vẫn là `dirty`, `progress` là 1, và game chỉ ngay việc còn lại (mục 11, "Đủ xà phòng mà còn bẩn").
 - **Không bắt mò.** Một **dải sáng vàng** chạy qua các vùng còn sót, mỗi giây một lượt. Dải bật lên khi gặp một trong ba lúc:
   - đã phủ từ 25% (`BATH_MISSED_FROM`), mà quá 0.9 s (`BATH_MISSED_SEC`) phủ thêm chưa được 4% (`BATH_MISSED_STEP`). Tính cả lúc nhấc tay;
   - chưa tới 25% nhưng đã chà quá 7 s: người chơi đang chà mãi một chỗ;
   - đã phủ từ 70% (`BATH_LAST_FROM`): sáng tới khi xong, không cần chờ.
 
-  Riêng khi thanh dừng ở 0.97 vì thiếu một phần bắt buộc thì các chỗ sót khác tắt, chỉ phần đó sáng.
+  Riêng khi thanh dừng ở 0.97 vì thiếu một phần bắt buộc thì các chỗ sót khác tắt, chỉ phần đó sáng, và sáng mạnh hơn: **nền vàng không tắt, một dải hẹp chạy lên mỗi giây một lượt**.
+  - Dải gần trắng ở bước xà phòng và bước sấy. Ở bước xả thì dải vàng sáng, vì dải trắng chìm trong bọt.
+  - Đầu, tai, chân sau: chỗ chưa làm mới sáng. Chân trước: **cả chân sáng**, kể cả chỗ nước hay gió đã lan tới, vì phần còn sót chỉ là một dải mỏng, khó nhìn ra.
 
   Dải sáng như nhau dù còn nhiều hay ít, không chiếu lên bùn, bẩn khô, vết thương hay chỗ rối. Ở bước sấy, giữa hai lượt sáng lông ướt vẫn giữ màu sẫm, để không bị nhầm là đã khô. Phải kịp sáng trước 2 s, để không có quãng nào nhìn mà không thấy việc.
 - Độ phủ không bao giờ mất: xối nước lúc còn `dirty` không làm trôi xà phòng đã phủ.
@@ -528,10 +542,13 @@ export const BALANCE = {
   BATH_ENOUGH_LEAST: 0.65,
   BATH_SURE_SEC: 14, // từ đây, đã phủ BATH_SURE_COVER thì tự hoàn tất
   BATH_SURE_COVER: 0.35,
-  // Tắm là tắm cả người: đỉnh đầu và trán (trên tầm mắt), đôi tai, từng chân. Phần nào chưa được chạm tới chừng này số điểm của nó thì không bước nào xong
+  // Tắm là tắm cả người: đỉnh đầu và trán (trên tầm mắt), đôi tai, từng chân sau, từng chân trước. Phần nào chưa được chạm tới chừng này số điểm của nó thì không bước nào xong
   BATH_PARTS: { crown: 0.5, ears: 0.15, leg: 0.3 },
   BATH_EARS_FROM: 30, // đôi tai hiện ra ít điểm đếm hơn chừng này (mèo, gấu trúc) thì không đòi: nhỏ quá, khó chạm trúng
   BATH_TOUCHED: 0.1, // một điểm coi là đã chạm tới khi dụng cụ làm ở đó được chừng này (0 tới 1)
+  // Chân trước nằm sát bụng: nước và gió rộng hơn bọt biển, chà mỗi bụng cũng lan sang gần cả chân. Nên mỗi bước đòi một mức riêng:
+  // `share` số điểm của chân được dụng cụ làm ít nhất `touched`. Tay vuốt rộng bình thường đạt sẵn từ 0,83 (bọt biển), 1 (vòi), 0,95 (máy sấy)
+  BATH_ARM: { dirty: { touched: 0.1, share: 0.6 }, soapy: { touched: 0.4, share: 0.9 }, wet: { touched: 0.3, share: 0.8 } },
   BATH_SPREAD_SEC: 0.5,
   BATH_MISSED_FROM: 0.25,
   BATH_MISSED_SEC: 0.9, // chừng này mà phủ thêm chưa được BATH_MISSED_STEP thì chỗ sót sáng lên
@@ -686,7 +703,7 @@ Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy m
 | Một `mud`, `grime` hay `goo` `done` | nhìn chỗ vừa sạch, nhướn mày, lấp lánh ở đó | 0.6 s |
 | Vết ẩn hiện ra | giật mình nhẹ, nhìn xuống chỗ đó rồi nhìn người chơi | 0.8 s |
 | Tắm xong, vết đã lộ rõ | không giật mình: nhìn xuống vết rồi nhìn người chơi | 0.8 s |
-| Sai dụng cụ | lắc đầu hai nhịp **cân nhau**, mỗi bên khoảng 20-25°, lúc nào cũng thấy cả hai mắt; `mouth_sad`. Cả sáu loài như nhau | 0.7 s |
+| Sai dụng cụ | lắc đầu hai nhịp **cân nhau**, mỗi bên 22°, lúc nào cũng thấy cả hai mắt; `mouth_sad`. Cả sáu loài như nhau | 0.7 s |
 | Bọ nhảy sang chỗ mới | liếc theo con bọ, giật tai | 0.4 s |
 | Không ai chạm 8 s | nhìn về phía một vết chưa xong rồi nhìn người chơi | 1.5 s |
 | Vào `treat` | mắt mở to dán theo cái bánh, miệng há khi bánh ở gần | hết phase |
@@ -943,6 +960,7 @@ Còn chờ, chưa giao ai:
 
 Còn lại, xem khi có người chơi thử:
 - Tắm cả người khoảng 11.5 s mỗi lần, 14 trong 30 level: có thành việc lặp không, hay lại quá nhanh. Chỉnh `SOAP_SEC` trước.
+- `BATH_ARM` mới đo trên bốn dáng cún, mèo, thỏ, gấu trúc; `pug` và `fox` đang mượn thân cún và mèo. Có model thật thì đo lại cả ba bước: chỉ chà bụng thì không được xong, vuốt rộng khắp người thì phải đạt sẵn mà không cần nhát nào thêm. Loài mới cũng vậy.
 - Dải vàng nhắc chỗ sót nay bật sớm, tính cả lúc nhấc tay: có bật tắt liên tục giữa các nhát ngắn làm rối mắt không. Nếu có, tăng `BATH_MISSED_SEC`, nhưng không quá 1.8 s.
 - Trẻ có thấy ngay chỗ còn sót không, hay chỉ xong nhờ vùng sáng nhắc và luật "càng chà càng dễ".
 - Người chơi có tự đi theo khay từ trái sang không, hay vẫn với bọt biển trước. Cả hai đều chơi được.
