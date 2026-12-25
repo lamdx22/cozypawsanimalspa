@@ -69,6 +69,9 @@ const held = { menu: false, shell: false }; // who stops the game: the pause car
 let paused = false;
 let place = 0; // every change of place cancels loads still on the way
 let stale = false; // the tray or the room changed: frame the pet again
+const framed = { lo: 0, hi: 0 }; // the heights the camera shows, as the level asked last time
+/** From the middle to the tips of the vines round a pet, or to the last bottle, world units. */
+const PUZZLE_HALF = 0.68;
 let firstTime = false; // the pet just won was never saved before
 let leading = false; // the first level of a new player: the tray shows whose turn it is
 let fresh: number | null = null; // the pet just won, until the garden has shown it arriving
@@ -294,13 +297,15 @@ function relayout(snap: boolean): void {
       snap,
     );
   } else if (level) {
-    const clear = hud.insets(), { top, half } = level.pet.model;
+    const clear = hud.insets(), { half } = level.pet.model;
     stage.setInsets(clear, snap);
-    // Everything from the front edge of the tub to the tips of the ears, on any screen.
-    const lo = -0.12, hi = top + 0.06, boxW = Math.max(1.34, half * 2 + 0.2);
+    level.look();
+    const { lo, hi, close } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
+    framed.lo = lo;
+    framed.hi = hi;
     stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: new Vector3(0, 1.22, 4.6), boxW, boxH: hi - lo }, snap ? 0 : 3);
     const px = Math.min((width - clear.left - clear.right) / boxW, (height - clear.top - clear.bottom) / (hi - lo));
-    story.resize(landscape, width / 2 - half * px);
+    story.resize(landscape, width / 2 - half * px, width / 2 - (close ? Math.max(half, PUZZLE_HALF) : half) * px);
   }
 }
 
@@ -386,6 +391,7 @@ function frame(now: number): void {
     }
     world.wipe.update(dt);
     if (stale) relayout(true);
+    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi)) relayout(false);
     if (inGarden) garden.update(dt);
     ambience(dt);
     foam.update(dt, level?.pet ?? null);
@@ -438,6 +444,11 @@ declare global {
   interface Window { __COZY__?: { state(): unknown; finger(at: [number, number][]): [number, number][] } }
 }
 
+const puzzle = () => {
+  const p = level?.puzzle();
+  return p ? { ...p, options: p.options.map(({ at, ...o }) => ({ ...o, screen: share(at) })) } : null;
+};
+
 window.__COZY__ = {
   /** Where to touch so that the tool in hand works at these places, both in shares of the screen. */
   finger: (at) => at.map(([x, y]) => (level ? share(level.fingerAt(x * stage.width, y * stage.height)) : [x, y])),
@@ -452,6 +463,7 @@ window.__COZY__ = {
     station: level?.station ?? null,
     ailments: (level?.inspect() ?? []).map(({ at, todo, limb, finger, job, ...a }) => ({ ...a, screen: at && share(at), ...(todo && { todo: todo.map(share) }), ...(limb && { limb: limb.map(share) }), ...(finger && { finger: finger.map(share) }), ...(job && { job: { ...job, path: job.path.map(share) } }) })),
     peek: level?.peek() ?? [],
+    puzzle: puzzle(),
     quests: story?.lines() ?? [],
     tools: level ? hud.tools().map((t) => ({ id: t.id, screen: share(t.at) })) : [],
     petMouth: level ? share(level.mouthPx()) : [0, 0],

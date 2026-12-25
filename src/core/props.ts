@@ -88,6 +88,8 @@ const MATERIAL_PARTS: Record<string, { part: string; match: RegExp }> = {
   cut_grimy: { part: 'dirt', match: /dirt/ },
 };
 const parts = new Map<string, { geo: BufferGeometry; at: Vector3 }>();
+/** Broken pieces: where a prop has to lie to close the gap in what it belongs to. */
+const places = new Map<string, Vector3>();
 
 /** Load the tools and props once; anything missing gets a stand-in on first use. */
 export async function loadProps(): Promise<void> {
@@ -96,6 +98,7 @@ export async function loadProps(): Promise<void> {
     if (!scene) continue;
     scene.updateMatrixWorld(true);
     for (const node of [...scene.children]) {
+      if (node.name.includes('_shard_')) places.set(node.name, node.position.clone());
       node.position.set(0, 0, 0); // the origin of a prop is its contact point, wherever it was laid out
       node.updateMatrixWorld(true);
       for (const child of [...node.children]) {
@@ -126,6 +129,11 @@ function keepUv(from: BufferGeometry, to: BufferGeometry): BufferGeometry {
 /** A lifted-out part and its place inside the prop, or null when the model has none. */
 export function propPart(prop: string, part: string): { geo: BufferGeometry; at: Vector3 } | null {
   return parts.get(`${prop}/${part}`) ?? null;
+}
+
+/** Where a broken piece belongs (`bone_shard_*`, `heart_shard_*`); the middle of the whole for any other prop. */
+export function propPlace(prop: string): Vector3 {
+  return places.get(prop)?.clone() ?? new Vector3();
 }
 
 export function propGeometry(name: string): BufferGeometry {

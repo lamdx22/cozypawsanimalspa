@@ -6,7 +6,7 @@ export type StageId =
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
   | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found'
-  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced';
+  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced' | 'tied' | 'germy' | 'shaggy';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -43,21 +43,27 @@ export const STEPS = {
   dull_shell: [['dull', 'polish']],
   film: [['dried', 'tweezers']],
   gash: [['gaping', 'ribbon'], ['laced', 'ribbon']],
+  vines: [['tied', 'tweezers']],
+  fleece: [['shaggy', 'clipper']],
 } as Partial<Record<AilmentType, readonly Step[]>> as Record<AilmentType, readonly Step[]>;
 
-/** The steps of one ailment of a level. `bare`: skin without hair has nothing to dry. */
+/** The steps of one ailment of a level. The puzzle of the germ comes before the medicine it finds; a splinter the wool has given away
+ * needs no looking for, and `bare` skin without hair has nothing to dry. */
 export function stepsOf(def: AilmentDef, bare = false): readonly Step[] {
-  const steps = STEPS[def.type];
-  return def.type === 'rinse' && bare ? steps.slice(0, 1) : steps;
+  if (def.type === 'rinse' && bare) return STEPS.rinse.slice(0, 1);
+  const steps = def.found ? STEPS[def.type].slice(1) : STEPS[def.type];
+  if (def.puzzle?.kind !== 'germ') return steps;
+  const at = steps.findIndex(([, tool]) => tool === 'syrup' || tool === 'ointment');
+  return at < 0 ? steps : [...steps.slice(0, at), ['germy', 'magnifier'], ...steps.slice(at)];
 }
 
-/** Looking and listening never hurts: harmless on every stage they do not end. */
-export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier'];
+/** Looking and listening never hurts, nor do clippers that only hum: harmless on every stage they do not end. */
+export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier', 'clipper'];
 
 /** These hurt until they are healed: no smile before that. */
-export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'gash'];
+export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'gash', 'vines'];
 
-/** What has a body to be seen: when it waits for the bath, foam and water bring it to light bit by bit as they go. The rest shows
+/** What has a body to be seen: when it waits for the bath or lies under the wool, it comes to light bit by bit as they go. The rest shows
  * nothing on the coat, or hops out of it. */
 export const SEEN: readonly AilmentType[] = ['cut', 'scratch', 'rash', 'bump', 'sting', 'splinter', 'thorn', 'red_eye', 'film', 'gash'];
 
@@ -74,6 +80,9 @@ export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> =
   sticky: ['sponge', 'scrubber', 'dryer'],
   soft: ['sponge', 'scrubber', 'shower', 'dryer'],
   loose: 'all',
+  tied: 'all',
+  germy: 'all',
+  shaggy: 'all',
   clean: ['cotton'],
   creamed: ['ointment'],
   swollen: ['tweezers'],

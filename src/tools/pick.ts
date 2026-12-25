@@ -6,7 +6,10 @@ import { clamp, ease, rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
 import { screenColor } from '../pet/dye';
 import type { Job } from '../play/jobs/job';
+import { knotOf } from '../play/reach';
+import { pxTo } from './common';
 import type { Care, ToolAction, Touch } from './types';
+import { Untie } from './untie';
 
 const V = new Vector3();
 const W = new Vector3();
@@ -21,9 +24,12 @@ export class Tweezers implements ToolAction {
   private x0 = 0;
   private y0 = 0;
   private tick = 0;
+  private readonly untie = new Untie();
+  /** This touch has shown that the vines come first. */
+  private told = false;
 
   get holding(): boolean {
-    return this.held !== null || this.job?.holding === true;
+    return this.held !== null || this.untie.holding || this.job?.holding === true;
   }
 
   work(c: Care, t: Touch, reach: readonly Ailment[], dt: number): boolean {
@@ -38,6 +44,7 @@ export class Tweezers implements ToolAction {
         this.job = a.job;
         return a.job.work(c, t, dt);
       }
+      if (a.knot) return this.untie.work(c, t, a);
       this.held = a;
       this.x0 = t.x;
       this.y0 = t.y;
@@ -52,6 +59,7 @@ export class Tweezers implements ToolAction {
   /** While something is held every other rule waits. */
   drag(c: Care, t: Touch, dt: number): boolean {
     if (this.job?.holding) return this.job.work(c, t, dt);
+    if (this.untie.holding) return this.untie.drag(c, t, dt);
     const a = this.held;
     if (!a) return false;
     const need = B.PULL_PX[grabbed(a)] * c.k;
@@ -140,11 +148,22 @@ export class Tweezers implements ToolAction {
     c.finish(a);
   }
 
-  idle(): void {}
+  /** Nothing to take here. If there would be without the vines, they tighten: first these. */
+  idle(c: Care, t: Touch): void {
+    const knot = knotOf(c);
+    if (!knot || this.told) return;
+    if (!c.all.some((a) => a.open && !a.knot && a.verdict('tweezers') === 'V' && pxTo(c, t, a.world(c.pet, V)) < B.PICK_PX * c.k)) return;
+    this.told = true;
+    knot.tighten();
+    c.audio.creak(0.4);
+    c.pet.do('wriggle');
+  }
 
   release(c: Care): void {
     this.job?.release?.(c);
     this.job = null;
+    this.untie.release(c);
+    this.told = false;
     if (this.held) {
       this.held.pull = 0;
       this.held.nudge();

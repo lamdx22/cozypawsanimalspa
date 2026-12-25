@@ -14,6 +14,7 @@ import type { XRay } from '../fx/xray';
 import type { Ailment } from '../pet/ailments';
 import type { Pet, SkinHit } from '../pet/pet';
 import type { BathRun } from '../play/bath';
+import type { PuzzleRun } from '../play/puzzle';
 import type { Toolbox } from './toolbox';
 
 /** One finger on the screen, from down to up. */
@@ -63,6 +64,8 @@ export interface Care {
   all: readonly Ailment[];
   /** The bath of this visit until it is done. */
   bath: BathRun | null;
+  /** The puzzle of this visit until it is solved. */
+  puzzle: PuzzleRun | null;
   /** min(width, height) / 360. */
   k: number;
   /** One step of one ailment is finished. */

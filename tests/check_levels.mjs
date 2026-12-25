@@ -14,7 +14,7 @@ if (FILE < 0) process.argv.push('--levels', LEVELS_FILE);
 const { at, argv, levelsAt, opt, run } = await import('./m10/load.mjs');
 const text = (file) => fs.readFileSync(at(file), 'utf8').replace(/\r/g, '');
 const { STEP } = await run(text(opt('--levels', LEVELS_FILE))), { STEPS } = await run(text('src/data/care.ts')), { PUZZLES = [] } = await run(text('src/data/puzzles.ts'));
-const step = Number(opt('--step', STEP)), hold = text('src/tools/toolbox.ts').match(/const HOLD = \{([\s\S]*?)\n\}/)[1];
+const step = Number(opt('--step', STEP)), hold = text('src/tools/toolbox.ts').match(/const HOLD: Record<ToolId, Grip> = \{([\s\S]*?)\n\}/)[1];
 const tools = new Set([...hold.matchAll(/^ {2}(\w+): \{/gm)].map((m) => m[1]));
 
 let none = 0;

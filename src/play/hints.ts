@@ -13,8 +13,9 @@ const V = new Vector3();
 const W = new Vector3();
 
 /** What a job teaches: mostly its tool; some ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
-const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash'];
+const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash', 'vines'];
 export function lessonOf(type: AilmentType, tool: ToolId): string {
+  if (tool === 'magnifier' && type !== 'splinter') return 'germ';
   if (OWN.includes(type)) return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
 }
@@ -61,6 +62,7 @@ export class Hints {
   /** Something went right. */
   worked(): void {
     this.idle = this.soft = 0;
+    this.room.care.puzzle?.busy();
     if (!this.held) this.wiggle(null);
   }
 
@@ -110,6 +112,7 @@ export class Hints {
     // The one hint that names the tool at once, on every level, whatever the finger does.
     if (held) this.wiggle(this.room.tool === 'scrubber' ? null : 'scrubber');
     else if (this.idle <= B.HINT_STRONG_SEC) this.wiggle(null);
+    if (!treating && c.puzzle && this.puzzle(dt, touching)) return;
     if (touching) {
       if (hand.visible) hand.hide();
       return;
@@ -144,6 +147,24 @@ export class Hints {
     }
   }
 
+  /** A puzzle has a pace of its own: time to think, a nudge, then the hand. True while it is the job to do. */
+  private puzzle(dt: number, touching: boolean): boolean {
+    const { hand, save, care: c } = this.room, run = c.puzzle!, job = this.first(this.doable());
+    if (run.solved || job?.a !== run.a || job.key !== run.board.kind) return false;
+    this.idle = 0;
+    const help = run.wait(dt, save.seen(job.key)), next = run.board.next();
+    if (help === 'nudge' && next) {
+      run.board.nudge(next);
+      next.at(V);
+      c.pet.glance(V, 1.4, 0.7);
+      c.sprites.emit('ring', V, { size: 0.13, grow: 2, life: 0.8, color: [1, 0.93, 0.7] });
+    } else if (help === 'nudge') this.point(job);
+    this.wiggle(next && run.board.kind === 'germ' ? null : run.stuck && this.room.tool !== job.tool ? job.tool : null);
+    if (help !== 'hand' || touching || this.lastTouch < 0.9) hand.hide();
+    else this.act(job);
+    return true;
+  }
+
   /** The heavy dirt closest to where the finger was. */
   private nearest(todo: readonly Lesson[]): Lesson | undefined {
     const { care: c } = this.room, heavy = todo.filter((l) => l.tool === 'scrubber');
@@ -155,6 +176,7 @@ export class Hints {
   private point({ a }: Lesson): void {
     const { care: c } = this.room, at = a.type === 'bath' ? c.bath!.todo(1)[0] : a.world(c.pet, V);
     if (a.type === 'bath') c.bath!.hint = 1.6;
+    else if (a.fleece) a.fleece.hint = 1.6;
     else a.flash = 1.6;
     if (!at) return;
     c.pet.glance(at);
@@ -193,6 +215,28 @@ export class Hints {
       kind = a.job.show(c, path);
       for (let i = 0; i < path.length; i += 2) [path[i], path[i + 1]] = touch([path[i], path[i + 1]]);
       to = [path[0], path[1]];
+    } else if (a.knot) {
+      // By its end and away from the pet, as far as the screen goes; the rest of the way is down.
+      const [x, y] = px(a.world(c.pet, V)), { width, height } = c.stage, side = x < width / 2 ? -1 : 1;
+      const across = Math.min(B.VINE_PULL_PX * k * 0.85, Math.max(0, (side > 0 ? width - x : x) - 16 * k)), down = Math.sqrt(Math.max(0, (B.VINE_PULL_PX * k * 1.15) ** 2 - across ** 2));
+      kind = 'line';
+      path.length = 0;
+      path.push(x, y, x + side * across, y + (y > height * 0.68 ? -down : down));
+      to = [x, y];
+    } else if (key === 'germ' && c.puzzle?.board.next()) {
+      // The bottle itself, with an empty hand.
+      to = px(c.puzzle.board.next()!.at(V));
+      hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
+      return;
+    } else if (a.fleece) {
+      // Along the lane that is next, or along what was left out of it.
+      kind = 'line';
+      const f = a.fleece, lane = f.next();
+      if (!lane) return; // the last of it is falling
+      const [lo, hi] = f.rest(lane);
+      path.length = 0;
+      for (let i = 0; i <= 4; i++) path.push(...touch(px(f.spot(lane, lo + ((hi - lo) * i) / 4, V))));
+      to = [path[0], path[1]];
     } else if (a.limb) {
       kind = tool === 'xray' ? 'line' : 'zigzag';
       path.length = 0;
@@ -200,7 +244,7 @@ export class Hints {
       path.push(...touch(px(a.limbAt(c.pet, down ? B.XRAY_FROM : 0.92, W))), ...touch(px(a.limbAt(c.pet, down ? B.XRAY_TO : 0.2, W))));
       to = [path[0], path[1]];
     } else if (a.type === 'tummy') {
-      kind = 'circle';
+      kind = tool === 'magnifier' ? 'search' : 'circle';
       to = touch(px(c.pet.toWorld('body', c.pet.belly, V)));
     } else {
       const slow = a.type === 'cut' && (tool === 'cotton' || tool === 'ointment');

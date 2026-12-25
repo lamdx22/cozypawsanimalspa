@@ -1,7 +1,7 @@
 // One living pet: skeleton, face, springs, moods and reactions. Rules live elsewhere; this only acts.
 import {
   Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, SRGBColorSpace,
-  Vector3,
+  Triangle, Vector3,
 } from 'three';
 import type { Intersection, ShaderMaterial } from 'three';
 import type { Coat } from '../data/coats';
@@ -14,8 +14,9 @@ import { Stain } from './stain';
 import { makeDetailMaterial, type DetailUniforms } from './details';
 import { shellsFor } from './hide';
 import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
-import { BONES, LIDS, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
+import { BONES, freeShells, LIDS, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
 import { Nap } from './nap';
+import { shornOf } from './shorn';
 import { Spines, spineNear } from './spines';
 import { Trim } from './trim';
 import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
@@ -90,6 +91,8 @@ export class Pet {
   readonly skel: PetSkeleton;
   readonly model: PetModel;
   readonly nature: Species;
+  /** Its coat, or what is under the wool of a pet that is shorn in this level: what a wound lies on. */
+  readonly body: BufferGeometry;
   readonly fur: Mesh<BufferGeometry, ShaderMaterial>;
   readonly face: Mesh;
   readonly furU: FurUniforms;
@@ -133,6 +136,8 @@ export class Pet {
   private eyeT = 0;
   /** How far the beat has closed the lids, 0..1. */
   private shut = 0;
+  /** Wound round with vines: arms and feet cannot do much. */
+  tied = false;
   /** A sore leg it keeps off the ground. */
   sparing: BoneId | null = null;
   readonly id: PetId;
@@ -202,10 +207,11 @@ export class Pet {
   private lidHair: [number[], number[]] | null = null;
   private readonly shown = new Set<BoneId>();
 
-  constructor(id: PetId, model: PetModel, coat: Coat, nature: Species, shells: number) {
+  constructor(id: PetId, model: PetModel, coat: Coat, nature: Species, shells: number, shorn = false) {
     this.id = id;
     this.nature = nature;
     this.model = model;
+    this.body = shorn ? shornOf(model) : model.fur;
     this.skel = model.skeleton();
     this.group.add(this.skel.root);
     this.rest = model.invRest.map((m) => m.clone().invert());
@@ -215,13 +221,13 @@ export class Pet {
       const o = this.skel.bones[name];
       this.home.set(o, { p: o.position.clone(), q: o.quaternion.clone() });
     }
-    this.wounds = new WoundSheet(model.fur);
+    this.wounds = new WoundSheet(this.body);
     const furMat = makeFurMaterial(this.wounds.map, this.wounds.left, model.fur);
     const faceMat = makeDetailMaterial();
     this.furU = furMat.uniforms;
     this.faceU = faceMat.uniforms;
     this.bathAttr = bathAttribute(model.fur);
-    this.nap = new Nap(model);
+    this.nap = new Nap(model, this.body);
     shells = shellsFor(model.hide, shells);
     this.fur = new Mesh(shellGeometry(model.fur, shells, this.own()), furMat);
     this.face = new Mesh(model.detail, faceMat);
@@ -275,7 +281,9 @@ export class Pet {
 
   setShells(most: number): void {
     const n = shellsFor(this.model.hide, most);
+    const old = this.fur.geometry;
     this.fur.geometry = shellGeometry(this.model.fur, n, this.own());
+    freeShells(old, this.fur.geometry);
     this.furU.uShells.value = n;
   }
 
@@ -289,6 +297,7 @@ export class Pet {
 
   dispose(): void {
     this.group.removeFromParent();
+    freeShells(this.fur.geometry, this.model.fur);
     this.group.traverse((o) => { if (o instanceof Mesh && o.geometry.userData.own) o.geometry.dispose(); });
     const kind = Object.keys(this.fur.material.defines).sort().join();
     if (KEPT.has(kind)) this.fur.material.dispose();
@@ -394,7 +403,6 @@ export class Pet {
     if (on === 'head' && part !== on) dir = part === 'ear_L' ? TEMPLE : [-TEMPLE[0], TEMPLE[1], TEMPLE[2]];
     part = on;
     const pos = this.model.fur.getAttribute('position'), bone = this.model.fur.getAttribute('aBone');
-    const nor = this.model.fur.getAttribute('normal');
     const index = this.model.fur.index!;
     const b = BONES.indexOf(part);
     if (part === 'eye_L' || part === 'eye_R') return { point: new Vector3().setFromMatrixPosition(this.rest[b]).add(V.set(0, 0, this.model.eye)), normal: new Vector3(0, 0, 1), missed: false };
@@ -409,7 +417,7 @@ export class Pet {
     const d = new Vector3(...dir).normalize();
     const ray = new Raycaster(c.clone().addScaledVector(d, 2), d.clone().negate()).ray;
     let best = Infinity;
-    const point = new Vector3(), normal = new Vector3();
+    const point = new Vector3(), normal = new Vector3(), own = this.body.getAttribute('position'), out = this.body.getAttribute('normal');
     const A = new Vector3(), B = new Vector3(), C = new Vector3(), H = new Vector3();
     for (let i = 0; i < index.count; i += 3) {
       const ia = index.getX(i), ib = index.getX(i + 1), ic = index.getX(i + 2);
@@ -422,7 +430,11 @@ export class Pet {
       if (dist >= best) continue;
       best = dist;
       point.copy(H);
-      normal.fromBufferAttribute(nor, ia).add(V.fromBufferAttribute(nor, ib)).add(V.fromBufferAttribute(nor, ic)).normalize();
+      if (this.body !== this.model.fur && Triangle.getBarycoord(H, A, B, C, V2)) {
+        // Shot at the wool, as the levels are written, and from there to the skin that lies under it.
+        point.fromBufferAttribute(own, ia).multiplyScalar(V2.x).addScaledVector(V.fromBufferAttribute(own, ib), V2.y).addScaledVector(V.fromBufferAttribute(own, ic), V2.z);
+      }
+      normal.fromBufferAttribute(out, ia).add(V.fromBufferAttribute(out, ib)).add(V.fromBufferAttribute(out, ic)).normalize();
     }
     if (best < Infinity) return { point, normal, missed: false };
     for (let i = 0; i < pos.count; i++) {
@@ -430,8 +442,8 @@ export class Pet {
       const dist = ray.distanceSqToPoint(V.fromBufferAttribute(pos, i));
       if (dist < best) {
         best = dist;
-        point.copy(V);
-        normal.fromBufferAttribute(nor, i);
+        point.fromBufferAttribute(own, i);
+        normal.fromBufferAttribute(out, i);
       }
     }
     return { point, normal, missed: true };
@@ -453,6 +465,11 @@ export class Pet {
     return out.copy(rest).transformDirection(this.model.invRest[i]).transformDirection(this.skel.bones[bone].matrixWorld);
   }
 
+  /** Height of the eyes in the rest pose. */
+  get eyes(): number {
+    return this.rest[BONES.indexOf('eye_L')].elements[13];
+  }
+
   /** World point on a bone back to the rest pose, the space spots live in. */
   toRest(bone: BoneId, world: Vector3, out = new Vector3()): Vector3 {
     const i = BONES.indexOf(bone);
@@ -471,8 +488,8 @@ export class Pet {
 
   /** The skin around a rest-pose point, looked for along its normal: where a dot of cream or a red patch really lies. */
   drape(at: Vector3, normal: Vector3): SkinSpot {
-    const pos = this.model.fur.getAttribute('position'), nor = this.model.fur.getAttribute('normal'), bone = this.model.fur.getAttribute('aBone');
-    const index = this.model.fur.index!, tail = BONES.indexOf('tail');
+    const pos = this.body.getAttribute('position'), nor = this.body.getAttribute('normal'), bone = this.body.getAttribute('aBone');
+    const index = this.body.index!, tail = BONES.indexOf('tail');
     const ray = new Raycaster(at.clone().addScaledVector(normal, 0.25), normal.clone().negate()).ray;
     const A = new Vector3(), B = new Vector3(), C = new Vector3(), H = new Vector3();
     const out: SkinSpot = { bone: 'body', point: at.clone(), normal: normal.clone() };
@@ -497,7 +514,7 @@ export class Pet {
 
   /** Room a part takes up in the rest pose. */
   bounds(bone: BoneId): Box3 {
-    const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
+    const pos = this.body.getAttribute('position'), tag = this.body.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
     for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b) out.expandByPoint(V.fromBufferAttribute(pos, i));
     return out;
   }
@@ -1128,6 +1145,13 @@ export class Pet {
     }
     this.twitchT += dt / 0.32;
     const twitch = this.twitchT < 1 ? Math.sin(this.twitchT * Math.PI * 3) * (1 - this.twitchT) * 0.22 : 0;
+
+    if (this.tied) {
+      armL *= 0.12;
+      armR *= 0.12;
+      kickL *= 0.15;
+      kickR *= 0.15;
+    }
 
     // Springs carry everything, so poses always blend.
     if (swing === null) sp.yaw.to(yaw * lerp(0.35, 1, calm), dt);

@@ -100,8 +100,12 @@ export class Magnifier implements ToolAction {
     this.view(c, t);
     c.pet.hold = 'watch';
     for (const a of reach) {
-      a.progress = Math.min(1, a.progress + dt / B.LENS_SEC);
       this.found = 1;
+      if (a.stage === 'germy') {
+        c.puzzle?.board.look?.(dt);
+        continue;
+      }
+      a.progress = Math.min(1, a.progress + dt / B.LENS_SEC);
       if (a.progress < 1) continue;
       c.audio.found();
       c.finish(a);

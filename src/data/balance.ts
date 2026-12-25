@@ -83,6 +83,32 @@ export const BALANCE = {
   GRIME_RADIUS: 0.11,
   TANGLE_RADIUS: 0.12,
 
+  // Câu đố nhẹ (M10_DESIGN mục 2)
+  PUZZLE_WRONG: 0.02, // Comfort mất mỗi lần sai
+  PUZZLE_WRONG_MAX: 0.06, // cả câu đố không mất quá chừng này
+  PUZZLE_DROP_AFTER: 2, // sai tới lần này thì lựa chọn sai vừa thử tự biến mất
+  PUZZLE_NUDGE_SEC: 6, // chừng này không tiến triển thì thứ đúng nhúc nhích, bé liếc về đó
+  PUZZLE_NUDGE_AGAIN_SEC: 3,
+  PUZZLE_HAND_SEC: 12, // bàn tay làm mẫu một bước
+
+  // Gỡ dây. Mọi *_PX nhân k
+  VINE_PULL_PX: 60,
+  VINE_LEAST_PX: 20, // đầu dây nằm sát mép màn hình thì kéo ra tới mép là đủ, nhưng không ít hơn chừng này
+  VINE_TIGHT_PX: 26, // kéo sợi bị đè tới đây thì tính là sai một lần
+  VINE_GIVE: 0.035, // đơn vị 3D: sợi bị đè chỉ nhích được chừng này
+  VINE_END_PX: 40, // chạm cách đầu dây chừng này thì nắm được
+  VINE_BODY_PX: 15, // chạm vào thân dây thì cả sợi sáng lên
+
+  // Cắt len (M10_DESIGN mục 1). Các luống ở data/fleece.ts
+  SHEAR_OFF_PX: 40, // nhân k; lệch khỏi luống hơn chừng này thì tông đơ chạy không
+  SHEAR_STEPS: 28, // một luống chia chừng này khúc
+  SHEAR_BLADE: 0.045, // đơn vị 3D: lưỡi cắt tới chừng này trước và sau chỗ nó đứng
+  SHEAR_ENOUGH: 0.86, // cắt chừng này của một luống thì phần còn lại tự đi nốt
+  SHEAR_BITE_SEC: 0.09, // len dưới lưỡi ngắn hẳn lại sau chừng này
+  SHEAR_REST_SEC: 0.35, // phần tự đi nốt chạy từ lưỡi ra tới đầu luống trong chừng này
+  SHEAR_LEFT_SEC: 0.35, // rời một luống dở dang chừng này thì chỗ sót sáng lên
+  SHEAR_QUIET_SEC: 3, // đã bắt đầu cắt mà chừng này không cắt thêm được gì thì mọi luống còn lại sáng lên
+
   // Phòng khám. Mọi *_PX nhân k
   COTTON_PATH_PX: 200,
   COTTON_FAST_PX_PER_SEC: 260,

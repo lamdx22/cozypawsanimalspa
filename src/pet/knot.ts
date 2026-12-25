@@ -92,7 +92,7 @@ export function matted(coat: Color, out = new Color()): Color {
 
 /** Colour of the coat at a rest-pose point. */
 export function coatAt(pet: Pet, at: Vector3, out = new Color()): Color {
-  const pos = pet.model.fur.getAttribute('position'), mask = pet.model.fur.getAttribute('aMask');
+  const pos = pet.body.getAttribute('position'), mask = pet.body.getAttribute('aMask');
   let best = Infinity, v = 0;
   for (let i = 0; i < pos.count; i++) {
     const d = (pos.getX(i) - at.x) ** 2 + (pos.getY(i) - at.y) ** 2 + (pos.getZ(i) - at.z) ** 2;

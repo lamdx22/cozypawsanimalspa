@@ -1,6 +1,6 @@
 // Hair that has been cut: 0..1 per corner of the coat, painted around the clippers the way pet/bath.ts paints soap. The fur
-// shader makes the hair that much shorter. The locks a long coat hangs over its eyes go one by one, each as a whole. No tool
-// uses it yet.
+// shader makes the hair that much shorter. The locks a long coat hangs over its eyes go one by one, each as a whole. Wool goes
+// lane by lane: see pet/fleece.ts, which also says where it calls for the blade.
 import { BufferAttribute, type BufferGeometry, DynamicDrawUsage, type Vector3 } from 'three';
 import { locksOf } from './hide';
 import { coated } from './model';
@@ -44,6 +44,18 @@ export class Trim {
     if (lock) for (let i = 0; i < cuts.length; i++) {
       if (lock[i] && felt[lock[i]]) out[i * 4] = Math.round((cuts[i] = Math.min(1, cuts[i] + felt[lock[i]])) * 255);
     }
+    this.attr.needsUpdate = true;
+  }
+
+  /** How much of one corner is cut and how brightly it calls, 0..1 each. `sent` after the last one. */
+  set(vertex: number, cut: number, call: number): void {
+    const out = this.attr.array as Uint8Array, o = vertex * 4;
+    this.cuts[vertex] = cut;
+    out[o] = Math.round(cut * 255);
+    out[o + 1] = Math.round(call * 255);
+  }
+
+  sent(): void {
     this.attr.needsUpdate = true;
   }
 

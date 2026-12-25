@@ -262,6 +262,7 @@ function mergeFur(meshes: Mesh[], index: Map<Object3D, number>, top: { y: number
   for (const m of meshes) {
     const bone = boneOf(m, index), start = append(s, m, bone <= LAST_FUR ? bone : BONES.indexOf('head'), top);
     const col = m.geometry.getAttribute('color');
+    m.geometry.userData.first = start; // its corners in the merged coat
     N3.setFromMatrix4(m.matrixWorld);
     for (const { own, how, out } of more) {
       const from = m.geometry.getAttribute(own);
@@ -296,6 +297,13 @@ export function shellGeometry(fur: BufferGeometry, shells: number, own: Record<s
   for (const [name, attr] of Object.entries(own)) g.setAttribute(name, attr);
   g.instanceCount = shells + 1;
   return g;
+}
+
+/** Takes a shell version out of the memory of the graphics card, all but `keep`: buffers that others still draw with. */
+export function freeShells(g: BufferGeometry, keep: BufferGeometry): void {
+  g.index = null;
+  for (const name of Object.keys(keep.attributes)) g.deleteAttribute(name);
+  g.dispose();
 }
 
 /** Second and accent colour of the coat of the head at the place nearest to `at`: chins and lower lids have no mask of their own. */

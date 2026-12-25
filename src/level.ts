@@ -26,13 +26,16 @@ import { BathRun } from './play/bath';
 import { Ending } from './play/ending';
 import { Hints, lessonOf } from './play/hints';
 import { JobTool, type Job } from './play/jobs/job';
+import { GermHunt } from './play/germ';
+import { PuzzleRun } from './play/puzzle';
 import { reach } from './play/reach';
 import { aimOf, fingerFor, isHeld } from './tools/aim';
 import { Bandage } from './tools/bandage';
 import { Brush } from './tools/brush';
-import { EyeDrops, Syrup } from './tools/drip';
+import { emptySpoon, EyeDrops, Syrup } from './tools/drip';
 import { Tweezers } from './tools/pick';
 import { Magnifier, Stethoscope, XRayScan } from './tools/scan';
+import { Clipper } from './tools/shear';
 import { IcePack, Thermometer } from './tools/still';
 import { Cotton, Ointment } from './tools/swab';
 import type { Toolbox } from './tools/toolbox';
@@ -115,7 +118,13 @@ export class Level {
   private readonly syrup = new Syrup();
   private readonly thermo = new Thermometer();
   private readonly lens = new Magnifier();
+  private readonly clip = new Clipper();
   private readonly hints: Hints;
+  /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
+   * asks to be seen well. */
+  readonly view = { lo: 0, hi: 0, close: false };
+  /** The bottles of this visit, if it asks which one helps. */
+  private germs: GermHunt | null = null;
   private readonly ending: Ending;
   private time = 0;
   /** Seconds since the last finger left the screen. */
@@ -138,7 +147,7 @@ export class Level {
     this.def = LEVELS[index];
     this.w = world;
     this.on = on;
-    const pet = (this.pet = new Pet(this.def.pet, model, coatOf(this.def), SPECIES[this.def.pet], QUALITY[world.stage.quality].shells));
+    const pet = (this.pet = new Pet(this.def.pet, model, coatOf(this.def), SPECIES[this.def.pet], QUALITY[world.stage.quality].shells, this.def.visits.some((v) => v.ailments.some((a) => a.type === 'fleece'))));
     world.stage.scene.add(pet.group);
     this.ailments = buildAilments(this.def.visits, index, pet);
     this.jobs = this.ailments.reduce((n, a) => n + a.steps.length, 0);
@@ -147,15 +156,16 @@ export class Level {
       cotton: new Cotton(), ointment: new Ointment(), icepack: new IcePack(), xray: new XRayScan(), wrap: new Wrap(), thermometer: this.thermo, syrup: this.syrup,
       stethoscope: new Stethoscope(), eyedrops: new EyeDrops(), magnifier: this.lens,
       glove: new JobTool((c) => { c.pet.hold = 'pet'; }), polish: new JobTool((c) => { c.pet.hold = 'pet'; }), mist: new JobTool((c) => { c.pet.hold = 'watch'; }),
-      ribbon: new JobTool((c) => { c.pet.hold = 'watch'; }),
-    } as Partial<Record<RubberTool, ToolAction>> as Record<RubberTool, ToolAction>;
+      clipper: this.clip, ribbon: new JobTool((c) => { c.pet.hold = 'watch'; }),
+    };
     const { stage } = world;
     this.care = {
-      ...world, pet, all: this.ailments, bath: null, k: this.k,
+      ...world, pet, all: this.ailments, bath: null, puzzle: null, k: this.k,
       finish: (a) => this.finish(a),
       remind: (tool) => this.think(tool),
       px: (at) => screenPx(stage, at, PX),
     };
+    this.clip.start(this.care, this.ailments.find((a) => a.type === 'fleece'));
     pet.setComfort(this.comfort);
     pet.onFeel = (zone, how) => {
       if (this.time - this.lastVoice < 2.5) return;
@@ -209,6 +219,9 @@ export class Level {
     this.care.bath?.stop();
     for (const a of this.ailments) a.job?.dispose?.();
     audio.muffled = false;
+    for (const a of this.ailments) a.knot?.dispose();
+    this.germs?.dispose();
+    this.clip.dispose();
     this.pet.dispose();
   }
 
@@ -222,6 +235,24 @@ export class Level {
 
   get station(): StationId {
     return this.table.station;
+  }
+
+  /** Brings `view` up to date. */
+  look(): void {
+    const { view, pet, germs } = this, run = this.care.puzzle, land = this.w.stage.landscape;
+    view.lo = -0.12;
+    view.hi = pet.model.top + 0.06;
+    view.close = false;
+    if (this.phase === 'won' || this.phase === 'lost' || !run) return;
+    const bottles = germs?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
+    if (!bottles && !(tied && land)) return; // held upright a tied up pet fills the screen from side to side as it is
+    view.close = true;
+    view.lo = !bottles ? -0.06 : land ? -0.36 : -0.5; // room for the bottles in front of the table
+    if (!land) return;
+    let top = Math.max(pet.eyes + 0.24, bottles ? run.a.point.y + 0.2 : 0);
+    // What can be cared for in the meantime has to be seen as well; of a tied up pet not what the tweezers do, they have the vines first.
+    for (const a of this.ailments) if (a !== run.a && a.open && (bottles || a.cure !== 'tweezers')) top = Math.max(top, a.point.y + 0.16);
+    view.hi = Math.min(pet.model.top + (bottles ? 0.06 : 0), top);
   }
 
   private get table(): VisitDef {
@@ -247,9 +278,14 @@ export class Level {
     audio.setSong(station === 'spa' ? 'spa' : 'clinic');
     for (const a of this.ailments) a.asleep = a.visit > visit;
     foam.clear();
+    this.clip.clear();
     water.reset();
     const bath = this.ailments.find((a) => a.type === 'bath' && a.visit === visit);
     c.bath = bath ? new BathRun(c, bath) : null;
+    const asks = this.ailments.find((a) => a.def.puzzle && a.visit === visit);
+    this.germs?.dispose();
+    this.germs = asks && !asks.knot ? new GermHunt(c, asks, () => this.think(this.germs!.medicine)) : null;
+    c.puzzle = asks ? new PuzzleRun(asks, asks.knot ?? this.germs!, (cost) => this.slipUp(cost)) : null;
     if (bath) {
       this.keepClear();
       water.fill(1, true);
@@ -376,7 +412,7 @@ export class Level {
     const { box, hud } = this.w;
     this.tool = id;
     box.level = box.stain = 0;
-    box.syrup = 1;
+    box.syrup = emptySpoon(this.care) ? 0 : 1;
     hud.setTool(id);
   }
 
@@ -398,6 +434,7 @@ export class Level {
       return;
     }
     if (this.phase !== 'care' && (this.phase !== 'treat' || !this.hungry)) return;
+    if (this.phase === 'care' && this.germs?.tap(x, y)) return;
     this.spent = false;
     const at = this.aim(x, y);
     this.touch = { ...at, hit: null, rest: new Vector3(), prev: new Vector3(), speed: 0, dx: 0, dy: 0, path: 0, worked: false, punished: false, dwell: 0, age: 0 };
@@ -618,6 +655,15 @@ export class Level {
     this.checkLost();
   }
 
+  /** A wrong guess in a puzzle: a small thing, and never the one that ends the round. */
+  private slipUp(cost: number): void {
+    const { hud, audio } = this.w;
+    this.comfort = Math.max(Math.min(this.comfort, cost), this.comfort - cost);
+    this.pet.setComfort(this.comfort);
+    hud.lose(this.comfort);
+    audio.voice(this.def.pet, 'sad');
+  }
+
   private checkLost(): void {
     if (this.phase === 'care' && this.comfort <= B.COMFORT_LOSE_AT) this.lose();
   }
@@ -689,6 +735,14 @@ export class Level {
       if (this.syrup.feed(this.care, t, ready, dt)) this.used(true);
       return true;
     }
+    // Nothing in the spoon yet: first find out which medicine.
+    if (emptySpoon(this.care)) {
+      this.w.box.syrup = 0;
+      t.dwell = 0;
+      if (!t.worked) this.germs?.ask();
+      t.worked = true;
+      return true;
+    }
     // On a short pet the tummy reaches up into the circle of the mouth: a spoon that is nearer to it only looks for the place.
     const belly = left.some((a) => a.type === 'tummy' && (screenPx(this.w.stage, a.world(this.pet, V), W), Math.hypot(t.x - W.x, t.y - W.y) < d));
     t.dwell = belly || this.passing(t, 'syrup') ? 0 : t.dwell + dt;
@@ -703,7 +757,7 @@ export class Level {
     const tool = this.tool;
     if (this.phase !== 'care' || !tool || tool === 'treat') return null;
     for (const a of this.ailments) {
-      if (!a.open || a.type === 'bath' || a.verdict(tool) !== 'V') continue;
+      if (!a.open || a.type === 'bath' || a.fleece || a.verdict(tool) !== 'V') continue;
       screenPx(this.w.stage, a.world(this.pet, V), W);
       if (Math.hypot(W.x - t.x, W.y - t.y) > B.REACH_MIN_PX * this.k) continue;
       return { bone: a.bone, point: this.pet.toWorld(a.bone, a.point), normal: this.pet.normalToWorld(a.bone, a.normal) };
@@ -767,7 +821,7 @@ export class Level {
 
     if (this.phase === 'intro' && this.time >= B.INTRO_SEC) this.begin();
     if (this.phase === 'move') this.moving(before);
-    if (this.phase === 'care' && this.def.drain > 0) {
+    if (this.phase === 'care' && this.def.drain > 0 && !c.puzzle?.thinking) {
       this.away = t ? 0 : this.away + dt;
       if (this.away < B.DRAIN_IDLE_SEC) this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
       pet.setComfort(this.comfort);
@@ -786,7 +840,8 @@ export class Level {
     pet.calm += ((t && t.hit ? 0.3 : 1) - pet.calm) * damp(8, dt);
 
     const now = this.touch, doing = pet.hold as Hold, out = this.phase === 'care' || this.phase === 'treat';
-    box.update(dt, out ? this.tool : null, held && now !== null, this.ray.ray, now?.hit ?? null, stage.camera.position, doing === 'scrub' || doing === 'dry' ? 1 : 0);
+    box.update(dt, out ? this.tool : null, held && now !== null, this.ray.ray, now?.hit ?? null, stage.camera.position, doing === 'scrub' || doing === 'dry' || (this.tool === 'clipper' && this.busy) ? 1 : 0);
+    this.clip.rest(c, dt);
     this.thermo.rest(c, dt, this.tool === 'thermometer' && this.busy);
     this.lens.rest(c, dt, this.tool === 'magnifier' && now?.hit != null);
 
@@ -803,6 +858,8 @@ export class Level {
       a.update(dt, pet, this.ailments, this.onHop);
     }
     this.w.audio.muffled = pet.blind;
+    this.germs?.update(dt);
+    this.look();
     xray.update(dt);
     chips.update(dt);
     strands.update(dt);
@@ -878,7 +935,8 @@ export class Level {
 
   // ---- test port -----------------------------------------------------------------------------------------------
 
-  /** Ailments the player knows about; `at` is null while another part of the pet hides one, `limb` runs from shoulder to hand.
+  /** Ailments the player knows about; `at` is null while another part of the pet hides one, `limb` runs from shoulder to hand, or
+   * along the lane of wool that is next.
    * `finger`: where to touch when that is somewhere else, because the next tool is held by its handle; for a bath one for each `todo`. */
   inspect(): { id: number; visit: number; type: string; stage: string; done: boolean; part: string; progress: number; at: [number, number] | null; todo?: [number, number][]; limb?: [number, number][]; finger?: [number, number][]; job?: { missing: string[]; do: string; path: [number, number][] } }[] {
     const eye = this.w.stage.camera.position, bath = this.care.bath;
@@ -893,6 +951,11 @@ export class Level {
       }
       if (a.limb) {
         const limb = [B.XRAY_FROM, B.XRAY_TO].map((k): [number, number] => (screenPx(this.w.stage, a.limbAt(this.pet, k, V), W), [W.x, W.y]));
+        return { ...row, limb, ...hold(limb) };
+      }
+      const lane = a.fleece?.next();
+      if (lane) {
+        const [lo, hi] = a.fleece!.rest(lane), limb = [0, 0.25, 0.5, 0.75, 1].map((s): [number, number] => (screenPx(this.w.stage, a.fleece!.spot(lane, lo + (hi - lo) * s, V), W), [W.x, W.y]));
         return { ...row, limb, ...hold(limb) };
       }
       Object.assign(row, hold([[W.x, W.y]]), a.job && !a.done && { job: this.chore(a, a.job) });
@@ -913,6 +976,15 @@ export class Level {
   /** How clearly every wound can be seen that the bath brings to light, 0..1, also while the player cannot work on it yet. */
   peek(): { id: number; type: string; shown: number }[] {
     return this.ailments.filter((a) => a.buried).map((a) => ({ id: a.id, type: a.type, shown: Math.floor(a.shown * 1000) / 1000 }));
+  }
+
+  /** The puzzle of this visit for the test port: what can be touched, and which is right. `at` in CSS pixels. */
+  puzzle(): { kind: string; hard: number; started: boolean; solved: boolean; wrongs: number; options: { id: string; ok: boolean; at: [number, number] }[]; next: string | null } | null {
+    const run = this.care.puzzle;
+    if (!run || !run.a.open) return null;
+    const { board: b } = run;
+    const options = b.choices().map((o) => (screenPx(this.w.stage, o.at(V), W), { id: o.id, ok: o.ok, at: [W.x, W.y] as [number, number] }));
+    return { kind: b.kind, hard: b.hard, started: run.started, solved: run.solved, wrongs: run.wrongs, options, next: b.next()?.id ?? null };
   }
 
   /** The tool the player should use now, `treat` when the snack is due, null while nothing can be done. */

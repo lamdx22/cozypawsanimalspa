@@ -26,6 +26,7 @@ const HELD: Partial<Record<ToolId, Held>> = {
   shower: { end: 0.3, hold: 0.42, lean: 0.8, wide: true },
   dryer: { end: 0.3, hold: 0.42, lean: 0.8, wide: true },
   ribbon: { end: 0.05, hold: 0.25, lean: 1.15 }, // well to the side: the next hole is mostly right below the end of the ribbon
+  clipper: { end: 0.08, hold: 0.25, lean: 0.3 },
 };
 /** About where the pet sits: the distance must not change with what is under the tool. */
 const PET = new Vector3(0, 0.5, 0.5);

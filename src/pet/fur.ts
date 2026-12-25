@@ -3,6 +3,7 @@
 // and the tips stay soft without any sorting.
 import { Color, Matrix4, NormalBlending, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { BufferGeometry, Data3DTexture, DataArrayTexture } from 'three';
+import { SHEAR_LANES } from '../data/fleece';
 import { curls, definesOf, HIDE_FRAGMENT, HIDE_VERTEX } from './hide';
 import { furNoise } from './noise';
 import { MAX_WOUNDS, type WoundUniforms } from './wound';
@@ -69,7 +70,7 @@ const PLUSH = /* glsl */ `
 /** What a coat can have on it besides hair. A pet's shader is built from the parts it needs (pet.use): all of them at once
  * cost every pixel of every shell, also where there is nothing to see of them.
  * WOUND  scrapes, claw marks, rashes      DIRT  dust, mud, baked-on dirt, soap, water      KNOT  matted hair
- * CAST   a plaster bandage                 TRIM  hair that has been cut */
+ * CAST   a plaster bandage                 TRIM  hair that has been cut, or calls for it */
 export type Part = 'WOUND' | 'DIRT' | 'KNOT' | 'CAST' | 'TRIM';
 
 const vertex = /* glsl */ `
@@ -93,6 +94,9 @@ uniform vec4 uWoundX[WOUNDS];
 uniform vec4 uWoundN[WOUNDS];
 uniform vec4 uWoundIs[WOUNDS];
 uniform float uShells, uMaxLen, uTime;
+#if defined(TRIM) && defined(SHORN)
+uniform vec4 uTuft[${SHEAR_LANES.length}];     // where the clippers may start: rest position, how far it is up
+#endif
 uniform vec4 uWind;            // world direction, strength
 uniform vec4 uWindAt;          // world point, radius
 uniform vec4 uLens;            // magnifier: rest point, radius
@@ -122,6 +126,12 @@ flat varying vec3 vMudCol, vCrustCol; // looked up here: an array read for every
 #ifdef WOUND
 flat varying int vWound;
 #endif
+#ifdef TRIM
+varying vec2 vCall;            // left out by the clippers; the tuft where they may start
+#ifdef SHORN
+varying vec4 vBody;            // the body under the wool, where its wounds are, and how much of it has come to light
+#endif
+#endif
 ${HIDE_VERTEX}
 void main() {
   float t = uShells > 0.0 ? float(gl_InstanceID) / uShells : 0.0;
@@ -129,6 +139,14 @@ void main() {
   mat4 bone = uBones[id];
   vec3 p = position;
   vec3 n = normal;
+  vec3 body = p;
+  float open = 1.0;
+#if defined(TRIM) && defined(SHORN)
+  float sunk = length(aShorn);
+  body += aShorn;
+  open = mix(1.0, smoothstep(0.3, 0.8, aTrim.x), smoothstep(0.0, 0.01, sunk));
+  vBody = vec4(body, open);
+#endif
 
   float mud = -1.0, tangle = 0.0, sore = 0.0, crust = -1.0, crustAmt = 0.0, stain = 0.0;
   float nextMud = -9.0, nextCrust = -9.0;
@@ -136,7 +154,7 @@ void main() {
   vec3 tint = vec3(0.66, 0.47, 0.31); // plain dust in the soap
   for (int i = 0; i < SPOTS; i++) {
     if (i >= uSpotCount) break;
-    float f = 1.0 - distance(p, uSpot[i].xyz) / uSpot[i].w;
+    float f = 1.0 - distance(body, uSpot[i].xyz) / uSpot[i].w;
     vec4 a = uSpotAmt[i], c = uSpotCol[i];
     float m = f - (1.0 - a.x) * 1.35;
     if (a.x > 0.0 && m > nextMud) { nextMud = m; patchNo.x = i; }
@@ -149,7 +167,7 @@ void main() {
       tint = mix(tint, mix(vec3(1.0), pure, 0.62) * (0.42 + 0.5 * sqrt(max(c.r, max(c.g, c.b)))), min(1.0, stain * 2.5));
     }
     tangle = max(tangle, a.z * smoothstep(-0.12, 0.22, f));
-    sore = max(sore, a.w * smoothstep(-0.3, 0.75, f));
+    sore = max(sore, a.w * open * smoothstep(-0.3, 0.75, f));
   }
 #ifdef WOUND
   vWound = int(floor(aWound + 0.5));
@@ -180,14 +198,21 @@ void main() {
   float len = aMask.a;
   vec3 root = p; // where the hair stands; everything painted on the coat keeps to the rest pose
 #ifdef TRIM
-  len = mix(len, min(len, 0.25), aTrim);
-  vTrim = aTrim;
+  len = mix(len, min(len, 0.25), aTrim.x);
+  vTrim = aTrim.x;
+  vCall = vec2(aTrim.y, 0.0);
 #ifdef SHORN
   // Wool is most of the body: cut, the skin goes in to where the animal really is.
-  root += aShorn * aTrim;
+  root += aShorn * aTrim.x;
+  // Where the clippers may start, a tuft swells, stands up and nods.
+  for (int i = 0; i < ${SHEAR_LANES.length}; i++) {
+    vec3 out_ = p - uTuft[i].xyz;
+    float f = max(0.0, 1.0 - dot(out_, out_) / 0.0225), up = f * f * uTuft[i].w * (1.0 - aTrim.x), nod = uTime * 4.4 + float(i) * 1.7;
+    root += (out_ * 0.6 + vec3(0.04 * sin(nod), 0.06 + 0.03 * sin(nod * 2.0), 0.03)) * up;
+    vCall.y = max(vCall.y, up);
+  }
 #ifdef CURLY
-  float sunk = length(aShorn);
-  n = normalize(mix(n, -aShorn / max(sunk, 1e-4), smoothstep(0.0, 0.01, sunk) * smoothstep(0.2, 0.9, aTrim)));
+  n = normalize(mix(n, -aShorn / max(sunk, 1e-4), smoothstep(0.0, 0.01, sunk) * smoothstep(0.2, 0.9, aTrim.x)));
 #endif
 #endif
 #endif
@@ -209,9 +234,9 @@ void main() {
 #ifdef WOUND
   if (vWound >= 0 && uWoundIs[vWound].z > 0.0) {
     // Around a graze the hair is parted, most of all above it, or it would hang down over the sore skin.
-    vec3 off = p - uWoundAt[vWound].xyz;
+    vec3 off = body - uWoundAt[vWound].xyz;
     off -= n * dot(off, n);
-    float r = length(off) * uWoundX[vWound].w, part = uWoundN[vWound].w * smoothstep(1.3, 0.75, r);
+    float r = length(off) * uWoundX[vWound].w, part = uWoundN[vWound].w * open * smoothstep(1.3, 0.75, r);
     vec3 away = off / max(1e-4, length(off));
     float above = smoothstep(-0.2, 0.7, away.y) * smoothstep(0.1, 0.4, r);
     bend = mix(bend, away * 0.62, part * mix(0.5, 1.0, above));
@@ -259,7 +284,7 @@ void main() {
   vNormalW = wn;
   vMask = aMask;
 #ifdef TRIM
-  vMask.b = mix(vMask.b, 1.0, 0.6 * aTrim); // no locks left to throw shade
+  vMask.b = mix(vMask.b, 1.0, 0.6 * aTrim.x); // no locks left to throw shade
 #endif
 #ifdef HIDE
 #ifdef SKIN
@@ -307,6 +332,12 @@ varying vec3 vStain;
 flat varying ivec2 vPatch;
 flat varying vec3 vMudCol, vCrustCol;
 uniform vec4 uSpot[SPOTS], uSpotAmt[SPOTS];
+#endif
+#ifdef TRIM
+varying vec2 vCall;
+#ifdef SHORN
+varying vec4 vBody;
+#endif
 #endif
 #ifdef WOUND
 flat varying int vWound;
@@ -414,7 +445,13 @@ void main() {
 #ifdef WOUND
   if (vWound >= 0) {
     vec4 ax = uWoundX[vWound], up = uWoundN[vWound];
-    vec3 d = vRest - uWoundAt[vWound].xyz, az = cross(ax.xyz, up.xyz);
+#if defined(TRIM) && defined(SHORN)
+    vec3 d = vBody.xyz - uWoundAt[vWound].xyz;
+    up.w *= vBody.w; // it comes to light as the wool over it goes
+#else
+    vec3 d = vRest - uWoundAt[vWound].xyz;
+#endif
+    vec3 az = cross(ax.xyz, up.xyz);
     vec2 q = vec2(dot(d, ax.xyz), dot(d, az)) * ax.w;
     if (up.w > 0.0 && abs(q.x) < uWoundIs[vWound].w && abs(q.y) < uWoundAt[vWound].w) {
       vec3 cell = vec3(q * 0.5 + 0.5, float(vWound));
@@ -704,6 +741,15 @@ void main() {
   if (uMiss.w > 0.0) lit = lightUp(lit, smoothstep(-0.25, -0.5, mudAt) * (1.0 - smoothstep(-0.25, 0.0, crustAt)) * (1.0 - max(vMore.x, bare)) * (1.0 - tangle), wet, rim);
 #endif
 
+#ifdef TRIM
+  lit *= 1.0 + 0.28 * min(1.0, vCall.y * 1.6); // the tuft stands in the light
+  if (vCall.x > 0.0) {
+    // What the clippers left out: gold, brightest at its rim, and a band of light runs along it the way they should go.
+    float band = pow(0.5 + 0.5 * sin(uTime * 5.0 - vRest.y * 14.0 - vRest.x * 4.0), 5.0);
+    lit = mix(lit, vec3(1.0, 0.6, 0.12) * (1.0 + 0.25 * band), vCall.x * min(0.85, 0.05 + 1.1 * rim + 0.4 * band));
+  }
+#endif
+
   gl_FragColor = vec4(lit, alpha);
   #include <colorspace_fragment>
 #ifdef DIRT
@@ -733,6 +779,7 @@ export interface FurUniforms extends WoundUniforms {
   uStain: { value: Vector4 };
   uAsk: { value: Float32Array };
   uAskChin: { value: Vector2 };
+  uTuft: { value: Vector4[] };
   uBase: { value: Color };
   uSecond: { value: Color };
   uAccent: { value: Color };
@@ -772,6 +819,7 @@ export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture, c
     uStain: { value: new Vector4(0, 0, 0, 0) },
     uAsk: { value: new Float32Array(FUR_BONES).fill(1) },
     uAskChin: { value: new Vector2(1, -9) },
+    uTuft: { value: SHEAR_LANES.map(() => new Vector4()) },
     uBase: { value: new Color('#ffffff') },
     uSecond: { value: new Color('#888888') },
     uAccent: { value: new Color('#ffb0b0') },

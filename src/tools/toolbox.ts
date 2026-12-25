@@ -13,19 +13,21 @@ import type { XRay } from '../fx/xray';
  * How a tool is held: its place relative to the touched point (x right, y up, z to the camera), what it faces, and how
  * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts.
  * `spot` is for tools that work from afar: the finger holds the point `by` of the model at FRONT, and what comes out, `dip`
- * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line.
+ * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line. `front` brings a tool that
+ * share of the way to the eye and makes it as much smaller: it looks the same, but the rim of the tub is behind it.
  */
 interface Grip {
   at: [number, number, number];
   face: 'skin' | 'spot' | 'camera' | 'lens';
   scale: number;
   turn?: number;
+  front?: number;
   by?: [number, number, number];
   dip?: number;
   hang?: boolean;
 }
 
-const HOLD = {
+const HOLD: Record<ToolId, Grip> = {
   tweezers: { at: [0, 0, 0.05], face: 'camera', scale: 0.95 },
   sponge: { at: [0, 0, 0.035], face: 'skin', scale: 0.7 },
   scrubber: { at: [0, 0, 0.05], face: 'skin', scale: 0.78 },
@@ -48,7 +50,8 @@ const HOLD = {
   polish: { at: [0, 0, 0.05], face: 'skin', scale: 0.8 },
   mist: { at: [0, 0, 0.03], face: 'camera', scale: 0.85 },
   ribbon: { at: [0, 0, 0.05], face: 'camera', scale: 0.65, turn: Math.PI },
-} as Record<ToolId, Grip>;
+  clipper: { at: [0, 0, 0.035], face: 'skin', scale: 0.85, turn: 0, front: 0.13 },
+};
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** World z where a tool that works from afar is held: every pet in the tub ends at 0.51, so it never runs into one. */
 const FRONT = 0.78;
@@ -246,9 +249,11 @@ export class Toolbox {
     if (this.id === 'shower' || this.id === 'dryer') m.rotation.z = Math.sin(this.t * 34) * 0.012 * rub;
     if (this.id === 'icepack') m.rotation.z = Math.sin(this.t * 31) * 0.14 * this.shake;
     this.shake = 0;
+    if (this.id === 'clipper') m.position.set(Math.sin(this.t * 173) * 0.003 * rub, Math.sin(this.t * 211) * 0.0025 * rub, 0);
     if (h.turn !== undefined) m.rotation.z = h.turn + this.swing;
     this.parts();
-    g.scale.setScalar(s);
+    g.position.lerp(eye, h.front ?? 0);
+    g.scale.setScalar(s * (1 - (h.front ?? 0)));
     g.updateMatrixWorld(true);
     const nz = this.nozzles[this.id];
     if (nz) this.nozzle.copy(nz).applyMatrix4(m.matrixWorld);

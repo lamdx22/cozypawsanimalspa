@@ -10,17 +10,20 @@ import { makeJob } from '../play/jobs';
 import type { Job } from '../play/jobs/job';
 import { PLAIN } from './dye';
 import { FleaRoute } from './flea';
+import { Fleece } from './fleece';
 import { halves, Hug } from './hug';
 import { makeLook, spinAcross, type Look } from './looks';
 import type { BoneId } from './model';
 import type { Limb, Pet, SkinSpot } from './pet';
 import { settle } from './seat';
+import { Knot } from './vines';
 
 /** How far the middle of the thing sits above the skin. */
 const LIFT: Partial<Record<AilmentType, number>> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
   rinse: 0.03, stuck: 0, sand_ear: 0.03, quill: 0.1, shed: 0, ice: 0, cough: 0, dull_shell: 0, film: 0.01, gash: 0.02,
+  vines: 0, fleece: 0,
 };
 
 /** Wounds that lie flat on the skin need room, as half widths: they move to where the player sees them whole. */
@@ -47,7 +50,7 @@ export class Ailment {
   readonly radius: number;
   /** Not there for the player until another ailment is done. */
   hidden: boolean;
-  /** Under the dirt all along: while `hidden` keeps it from the player's hands, the bath already brings it to light. */
+  /** Under the dirt or the wool all along: while `hidden` keeps it from the player's hands, the work already brings it to light. */
   buried = false;
   /** Of a buried one: how much of it the coat right there lets through, 0..1. `shown` follows softly. */
   lit = 0;
@@ -82,6 +85,10 @@ export class Ailment {
   readonly route: FleaRoute | null;
   /** A care job with a gesture of its own, see play/jobs. */
   readonly job: Job | null;
+  /** The vines round the pet. */
+  readonly knot: Knot | null;
+  /** The wool on it. */
+  readonly fleece: Fleece | null;
   private readonly look: Look;
   /** Lets the hair under the plaster stand up again, 1 flat .. 0 free. */
   private press: ((amount: number) => void) | null = null;
@@ -107,6 +114,8 @@ export class Ailment {
     this.workAt.copy(this.point);
     this.radius = def.type === 'mud' ? B.MUD_RADIUS : def.type === 'grime' ? B.GRIME_RADIUS : B.TANGLE_RADIUS;
     this.route = def.type === 'flea' ? new FleaRoute(pet, fleaNo) : null;
+    this.knot = def.type === 'vines' ? new Knot(pet, def.puzzle?.hard ?? 1) : null;
+    this.fleece = def.type === 'fleece' ? new Fleece(pet) : null;
     if (def.type === 'fracture') {
       this.limb = pet.limb(this.bone);
       this.crackAt = Math.max(0.3, Math.min(0.7, N.copy(this.point).sub(this.limb.from).dot(this.limb.axis) / this.limb.length));
@@ -152,6 +161,8 @@ export class Ailment {
     this.hidden = false;
     this.progress = 0;
     this.pull = 0;
+    this.knot?.clear();
+    this.fleece?.clear();
     this.look.redraw();
   }
 
@@ -172,6 +183,10 @@ export class Ailment {
     if (this.job) return this.job.at(out);
     if (this.route && this.route.hop >= 0) return out.copy(this.route.at);
     if (this.limb) return this.limbAt(pet, this.crackAt, out);
+    const vine = this.knot?.next();
+    if (vine) return vine.at(out);
+    const lane = this.fleece?.next();
+    if (lane) return this.fleece!.spot(lane, this.fleece!.rest(lane)[0], out);
     return this.seat(pet, out);
   }
 
@@ -228,6 +243,9 @@ export class Ailment {
   }
 }
 
+/** What other ailments can lie under. */
+const COVERS: readonly AilmentType[] = ['bath', 'fleece'];
+
 /** All ailments of all visits at once: later ones sleep on the coat, so a story twist was there from the start. */
 export function buildAilments(visits: readonly VisitDef[], index: number, pet: Pet): Ailment[] {
   const out: Ailment[] = [];
@@ -240,7 +258,7 @@ export function buildAilments(visits: readonly VisitDef[], index: number, pet: P
       spots[made.id].copy(made.point);
       made.asleep = visit > 0;
       const over = a.appears === undefined ? null : out[a.appears].type;
-      made.buried = (over === 'bath' && SEEN.includes(a.type)) || over === 'stuck';
+      made.buried = (over !== null && COVERS.includes(over) && SEEN.includes(a.type)) || over === 'stuck';
       if (over === 'stuck') made.lit = 1; // under a bucket everything is there from the start
       out.push(made);
     }

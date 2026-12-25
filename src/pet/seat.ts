@@ -19,7 +19,7 @@ const DOT = 0.014;
 
 /** Tells of a rest-pose place on a part whether a dot on it shows: nothing hangs or stands in front of it, no toe pad either. */
 export function openOn(pet: Pet, bone: BoneId): (at: Vector3) => boolean {
-  const fur = pet.model.fur, sight = sightOf(fur), pos = fur.getAttribute('position'), tag = fur.getAttribute('aBone');
+  const fur = pet.body, sight = sightOf(fur), pos = fur.getAttribute('position'), tag = fur.getAttribute('aBone');
   const b = BONES.indexOf(bone), pads = pet.nap.padded, clear = clearOf(fur, b);
   const toes = pet.model.detail.getAttribute('position'), toe = pet.model.detail.getAttribute('aBone'), paw = /^(arm|leg)_/.test(bone);
   return (at) => {
@@ -43,7 +43,7 @@ export function openOn(pet: Pet, bone: BoneId): (at: Vector3) => boolean {
 /** The spot itself, or a better one near it. `radius` is the half width of the wound, `taken` the places of all others,
  * `free` how much room counts against the way there, `tub` says the pet sits in it. */
 export function settle(pet: Pet, bone: BoneId, point: Vector3, normal: Vector3, radius: number, taken: readonly Vector3[], free = 1, tub = false): { point: Vector3; normal: Vector3 } {
-  const fur = pet.model.fur, sight = sightOf(fur);
+  const fur = pet.body, sight = sightOf(fur);
   const pos = fur.getAttribute('position'), nor = fur.getAttribute('normal'), hair = coated(fur), tag = fur.getAttribute('aBone');
   const b = BONES.indexOf(bone), mine: number[] = [];
   for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b) mine.push(i);

@@ -52,6 +52,7 @@ const HELD_ICON: Record<string, { x: number; y: number; size: number; handle?: n
   shower: { x: 0.15, y: -0.17, size: 0.435, handle: 149 },
   dryer: { x: 0.6, y: 0.76, size: 0.38, grip: true },
   ribbon: { x: 0.49, y: 0.93, size: 0.27, handle: 10 },
+  clipper: { x: 0.735, y: 0.18, size: 0.42, handle: 216 },
 };
 
 const HAND = `<svg viewBox="0 0 64 72"><path d="M23 6c4 0 6.500 3 6.500 7v15c1-2.300 3-3.300 5.300-3.300 2.600 0 4.700 1.600 5.200 4 1-1.300 2.500-2 4.300-2 2.800 0 5 2 5.200 4.800 1-.800 2.200-1.200 3.600-1.200 3.200 0 5.400 2.400 5.400 5.800V47c0 12.500-8 20-20 20-9.500 0-15-3.700-20-12L8.300 40.500c-1.700-3-.8-6.300 1.800-7.700 2.400-1.300 5.200-.5 7 1.900V13c0-4 2.200-7 5.900-7z" fill="#fff" stroke="#7a5244" stroke-width="3.200" stroke-linejoin="round"/><path d="M29.500 28v9M40 29.500v8M49.500 31.500v7" stroke="#e9cfc4" stroke-width="2.600" stroke-linecap="round" fill="none"/></svg>`;
