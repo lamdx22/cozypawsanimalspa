@@ -11,10 +11,12 @@ import { packModels } from '../../build/pack.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
-export default defineConfig({
+/** `levels`: the file whose TRIAL takes the place of the real levels. `plugins`: more of them, for one trial only. */
+export const trial = (levels, plugins = []) => defineConfig({
   root,
   base: './',
   plugins: [
+    ...plugins,
     {
       name: 'trial-levels',
       enforce: 'pre',
@@ -22,7 +24,7 @@ export default defineConfig({
         if (!id.replaceAll('\\', '/').endsWith('/src/data/levels.ts')) return;
         const own = 'export const LEVELS:';
         if (!code.includes(own)) throw new Error('trial: LEVELS not found in src/data/levels.ts');
-        return `import { TRIAL } from '../../tests/trial_jobs/${process.env.TRIAL ?? 'levels'}';\nexport const LEVELS = TRIAL;\n${code.replace(own, 'const REAL:')}\nvoid REAL;\n`;
+        return `import { TRIAL } from '../../tests/${levels}';\nexport const LEVELS = TRIAL;\n${code.replace(own, 'const REAL:')}\nvoid REAL;\n`;
       },
     },
     { ...packModels(), apply: 'build' },
@@ -30,3 +32,5 @@ export default defineConfig({
   ],
   build: { target: 'es2020', assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 20_000 },
 });
+
+export default trial(`trial_jobs/${process.env.TRIAL ?? 'levels'}`);

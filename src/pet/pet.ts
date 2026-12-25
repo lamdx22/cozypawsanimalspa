@@ -156,6 +156,8 @@ export class Pet {
   private readonly headX: number;
   /** How much steeper its sad brows are than those of a soft toy. */
   private readonly slant: number;
+  /** The same for the brows of an act: soft toys take those as they are written. */
+  private readonly bend: number;
   /** How far the eyes sit above the head's pivot. */
   private readonly eyeUp: number;
   private mood = 1;
@@ -216,7 +218,14 @@ export class Pet {
     this.skel = model.skeleton();
     this.group.add(this.skel.root);
     this.rest = model.invRest.map((m) => m.clone().invert());
-    this.slant = nature.sad ? nature.sad.brow / MOODS[0].brow : nature.brow;
+    this.bend = nature.sad ? nature.sad.brow / MOODS[0].brow : 1;
+    this.slant = nature.sad ? this.bend : nature.brow;
+    if (nature.sad) {
+      const { bold = 1, pout = 0 } = nature.sad, b = this.skel.bones;
+      b.brow_L.scale.setScalar(bold);
+      b.brow_R.scale.setScalar(bold);
+      b.mouth_sad.rotation.x = pout * DEG;
+    }
     this.eyeUp = this.rest[BONES.indexOf('eye_L')].elements[13] - this.rest[BONES.indexOf('head')].elements[13];
     for (const name of BONES) {
       const o = this.skel.bones[name];
@@ -272,7 +281,11 @@ export class Pet {
     this.faceU.uSecond.value.set(c.second);
     this.faceU.uAccent.value.set(c.accent);
     // A tuft of hair instead of a drawn line: hardly darker than the coat around it.
-    if (this.nature.sad) this.faceU.uBrow.value.set(c.base).lerp(new Color(c.second), this.model.brow[0]).lerp(new Color(c.accent), this.model.brow[1]).lerp(dark, 0.35);
+    if (this.nature.sad) {
+      const tuft = this.faceU.uBrow.value.set(c.base).lerp(new Color(c.second), this.model.brow[0]).lerp(new Color(c.accent), this.model.brow[1]);
+      const black = Math.max(tuft.r, tuft.g, tuft.b) < 0.1; // there only lighter hair shows
+      tuft.lerp(dark, 0.35).multiplyScalar(this.nature.sad.ink === undefined ? 1 : black ? 2.4 : this.nature.sad.ink);
+    }
   }
 
   /** What only this pet has on its coat; the rest of the mesh is shared by its kind. */
@@ -770,7 +783,7 @@ export class Pet {
         break;
       case 'dab': // careful with a sore spot: bites its lip and holds still
         lidL = lidR = 22;
-        brow = -10;
+        brow = -10 * this.bend;
         mouth = 'sad';
         roll += side * 0.06;
         leanZ += side * 0.02;
@@ -823,13 +836,13 @@ export class Pet {
         yaw *= 0.15;
         roll *= 0.2;
         pitch -= 0.06 * l;
-        brow = -9;
+        brow = -9 * this.bend;
         raise = 0.012 * l;
         mouth = calmly;
         break;
       }
       case 'dry':
-        lidL = lidR = 45;
+        lidL = lidR = this.nature.sad ? 34 : 45; // a real eye half shut over a smile looks sly
         roll += side * 0.1;
         yaw += -side * 0.16;
         leanZ += side * 0.03;
@@ -893,7 +906,7 @@ export class Pet {
           ears = 1;
           pitch += 0.06 * a;
           mouth = 'sad';
-          brow = -6;
+          brow = -6 * this.bend;
         } else if (f.zone === 'ear') ears = 1;
         else if (f.zone === 'belly') {
           smileEyes = a > 0.4;
@@ -950,7 +963,7 @@ export class Pet {
           const on = smooth(p / 0.2);
           swing = this.yawFrom * (1 - on) + Math.sin(p * TAU) * NO_YAW * on * smooth((1 - p) / 0.15);
           mouth = 'sad';
-          brow = -18;
+          brow = -18 * this.bend;
           lidL = lidR = 30;
           ears = 1;
           leanX -= 0.08 * fade;
@@ -994,7 +1007,7 @@ export class Pet {
           stretch -= 0.02 * k;
           smileEyes = false;
           lidL = lidR = lerp(24, 72, Math.min(1, k * 2));
-          brow = -14;
+          brow = -14 * this.bend;
           mouth = k > 0.25 ? 'open' : 'sad';
           ears = Math.max(ears, 0.5 + 0.4 * k);
           break;
@@ -1135,7 +1148,7 @@ export class Pet {
       const yawn = this.loseT < 1.1;
       smileEyes = false;
       lidL = lidR = yawn ? 50 : 75;
-      brow = -8;
+      brow = -8 * this.bend;
       mouth = yawn && this.loseT > 0.15 ? 'open' : 'smile';
       pitch = yawn ? -0.16 : 0.26;
       roll += yawn ? 0 : 0.13;
