@@ -142,7 +142,7 @@ export const BALANCE = {
   BREATH_HELD: 0.7, // áp mặt nạ chừng này phần của một lần hít thì tính
   BREATH_LET_SEC: 0.45, // hít xong mà chưa nhấc ra trong chừng này thì mặt nạ bắt đầu mờ
   MASK_PX: 62, // mặt nạ (hoặc ngón) cách miệng chừng này thì áp vào
-  POLISH_TURNS: 1.5, // dull_shell: số vòng xoay cho một ô mai; bàn tay đi được chừng 1,25 vòng mỗi lần xoay vì đường đi cũng tính
+  POLISH_TURNS: 1.3, // dull_shell: số vòng cho một ô mai; một lần xoay tay đi được chừng 1,25 vòng vì quãng đường cũng tính
   POLISH_PX: 600, // chà thẳng từng này px cũng bằng một vòng
   POLISH_RADIUS: 0.15, // miếng đánh bóng làm sáng rộng chừng này, đơn vị 3D
   STAIN_RADIUS: 0.16, // rinse: vòi và máy sấy rửa rộng chừng này trên bộ phận đang bẩn, đơn vị 3D
