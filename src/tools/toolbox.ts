@@ -11,9 +11,10 @@ import type { XRay } from '../fx/xray';
 
 /**
  * How a tool is held: its place relative to the touched point (x right, y up, z to the camera), what it faces, and how
- * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts.
+ * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts. `front` brings it that share
+ * of the way to the eye and makes it as much smaller: it looks the same, but the rim of the tub is behind it.
  */
-interface Grip { at: [number, number, number]; face: 'skin' | 'touch' | 'camera' | 'lens'; scale: number; turn?: number }
+interface Grip { at: [number, number, number]; face: 'skin' | 'touch' | 'camera' | 'lens'; scale: number; turn?: number; front?: number }
 
 const HOLD: Record<ToolId, Grip> = {
   tweezers: { at: [0, 0, 0.05], face: 'camera', scale: 0.95 },
@@ -34,6 +35,7 @@ const HOLD: Record<ToolId, Grip> = {
   stethoscope: { at: [0, 0, 0.045], face: 'skin', scale: 0.82 },
   eyedrops: { at: [0, 0.1, 0.12], face: 'camera', scale: 0.8 },
   magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
+  clipper: { at: [0, 0, 0.035], face: 'skin', scale: 0.85, turn: 0, front: 0.13 },
 };
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** Radius of the glass inside the X-ray and the magnifier, before scaling. */
@@ -216,9 +218,11 @@ export class Toolbox {
     if (this.id === 'shower' || this.id === 'dryer') m.rotation.z = Math.sin(this.t * 34) * 0.012 * rub;
     if (this.id === 'icepack') m.rotation.z = Math.sin(this.t * 31) * 0.14 * this.shake;
     this.shake = 0;
+    if (this.id === 'clipper') m.position.set(Math.sin(this.t * 173) * 0.003 * rub, Math.sin(this.t * 211) * 0.0025 * rub, 0);
     if (h.turn !== undefined) m.rotation.z = h.turn + this.swing;
     this.parts();
-    g.scale.setScalar(s);
+    g.position.lerp(eye, h.front ?? 0);
+    g.scale.setScalar(s * (1 - (h.front ?? 0)));
     g.updateMatrixWorld(true);
     const nz = this.nozzles[this.id];
     if (nz) this.nozzle.copy(nz).applyMatrix4(m.matrixWorld);

@@ -6,11 +6,12 @@ export type PartId = 'head' | 'body' | 'arm_L' | 'arm_R' | 'leg_L' | 'leg_R' | '
 /** Tên icon trong src/assets/icons; node 3D là 'tool_' + id. */
 export type ToolId =
   | 'tweezers' | 'sponge' | 'scrubber' | 'shower' | 'dryer' | 'bandage' | 'brush' | 'treat'
-  | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier';
+  | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier'
+  | 'clipper';
 export type AilmentType =
   | 'bath' | 'mud' | 'grime' | 'goo' | 'leaf' | 'thorn' | 'burr' | 'scratch' | 'tangle' | 'flea'
   | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter'
-  | 'vines';
+  | 'vines' | 'fleece';
 export type StationId = 'spa' | 'clinic';
 /** Tên node trong props.glb. acc_collar gắn vào a_collar, còn lại gắn vào a_hat. */
 export type AccessoryId = 'acc_bow' | 'acc_flower' | 'acc_crown' | 'acc_partyhat' | 'acc_leafhat' | 'acc_collar';
@@ -27,6 +28,8 @@ export interface AilmentDef {
   tint?: string;
   /** Câu đố: `vines` luôn có; `germ` là một bước thêm vào fever, tummy hoặc rash. */
   puzzle?: PuzzleDef;
+  /** splinter: đã lộ sẵn, không phải soi. */
+  found?: boolean;
 }
 
 export interface VisitDef {

@@ -34,6 +34,7 @@ import { Brush } from './tools/brush';
 import { emptySpoon, EyeDrops, Syrup } from './tools/drip';
 import { Tweezers } from './tools/pick';
 import { Magnifier, Stethoscope, XRayScan } from './tools/scan';
+import { Clipper } from './tools/shear';
 import { IcePack, Thermometer } from './tools/still';
 import { Cotton, Ointment } from './tools/swab';
 import type { Toolbox } from './tools/toolbox';
@@ -116,6 +117,7 @@ export class Level {
   private readonly syrup = new Syrup();
   private readonly thermo = new Thermometer();
   private readonly lens = new Magnifier();
+  private readonly clip = new Clipper();
   private readonly hints: Hints;
   /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
    * asks to be seen well. */
@@ -142,14 +144,14 @@ export class Level {
     this.def = LEVELS[index];
     this.w = world;
     this.on = on;
-    const pet = (this.pet = new Pet(this.def.pet, model, coatOf(this.def), SPECIES[this.def.pet], QUALITY[world.stage.quality].shells));
+    const pet = (this.pet = new Pet(this.def.pet, model, coatOf(this.def), SPECIES[this.def.pet], QUALITY[world.stage.quality].shells, this.def.visits.some((v) => v.ailments.some((a) => a.type === 'fleece'))));
     world.stage.scene.add(pet.group);
     this.ailments = buildAilments(this.def.visits, index, pet);
     this.jobs = this.ailments.reduce((n, a) => n + a.steps.length, 0);
     this.actions = {
       tweezers: this.pick, sponge: new Sponge(), scrubber: new Scrubber(), shower: new Shower(), dryer: new Dryer(), bandage: new Bandage(), brush: new Brush(),
       cotton: new Cotton(), ointment: new Ointment(), icepack: new IcePack(), xray: new XRayScan(), wrap: new Wrap(), thermometer: this.thermo, syrup: this.syrup,
-      stethoscope: new Stethoscope(), eyedrops: new EyeDrops(), magnifier: this.lens,
+      stethoscope: new Stethoscope(), eyedrops: new EyeDrops(), magnifier: this.lens, clipper: this.clip,
     };
     const { stage } = world;
     this.care = {
@@ -158,6 +160,7 @@ export class Level {
       remind: (tool) => this.think(tool),
       px: (at) => screenPx(stage, at, PX),
     };
+    this.clip.start(this.care, this.ailments.find((a) => a.type === 'fleece'));
     pet.setComfort(this.comfort);
     pet.onFeel = (zone, how) => {
       if (this.time - this.lastVoice < 2.5) return;
@@ -211,6 +214,7 @@ export class Level {
     this.care.bath?.stop();
     for (const a of this.ailments) a.knot?.dispose();
     this.germs?.dispose();
+    this.clip.dispose();
     this.pet.dispose();
   }
 
@@ -267,6 +271,7 @@ export class Level {
     audio.setSong(station === 'spa' ? 'spa' : 'clinic');
     for (const a of this.ailments) a.asleep = a.visit > visit;
     foam.clear();
+    this.clip.clear();
     water.reset();
     const bath = this.ailments.find((a) => a.type === 'bath' && a.visit === visit);
     c.bath = bath ? new BathRun(c, bath) : null;
@@ -722,7 +727,7 @@ export class Level {
     const tool = this.tool;
     if (this.phase !== 'care' || !tool || tool === 'treat') return null;
     for (const a of this.ailments) {
-      if (!a.open || a.type === 'bath' || a.verdict(tool) !== 'V') continue;
+      if (!a.open || a.type === 'bath' || a.fleece || a.verdict(tool) !== 'V') continue;
       screenPx(this.w.stage, a.world(this.pet, V), W);
       if (Math.hypot(W.x - t.x, W.y - t.y) > B.REACH_MIN_PX * this.k) continue;
       return { bone: a.bone, point: this.pet.toWorld(a.bone, a.point), normal: this.pet.normalToWorld(a.bone, a.normal) };
@@ -801,7 +806,8 @@ export class Level {
     pet.calm += ((t && t.hit ? 0.3 : 1) - pet.calm) * damp(8, dt);
 
     const now = this.touch, doing = pet.hold as Hold, out = this.phase === 'care' || this.phase === 'treat';
-    box.update(dt, out ? this.tool : null, held && now !== null, this.ray.ray, now?.hit ?? null, stage.camera.position, doing === 'scrub' || doing === 'dry' ? 1 : 0);
+    box.update(dt, out ? this.tool : null, held && now !== null, this.ray.ray, now?.hit ?? null, stage.camera.position, doing === 'scrub' || doing === 'dry' || (this.tool === 'clipper' && this.busy) ? 1 : 0);
+    this.clip.rest(c, dt);
     this.thermo.rest(c, dt, this.tool === 'thermometer' && this.busy);
     this.lens.rest(c, dt, this.tool === 'magnifier' && now?.hit != null);
 
@@ -889,7 +895,8 @@ export class Level {
 
   // ---- test port -----------------------------------------------------------------------------------------------
 
-  /** Ailments the player knows about; `at` is null while another part of the pet hides one, `limb` runs from shoulder to hand.
+  /** Ailments the player knows about; `at` is null while another part of the pet hides one, `limb` runs from shoulder to hand, or
+   * along the lane of wool that is next.
    * `finger`: where to touch when that is somewhere else, because the next tool is held by its handle. */
   inspect(): { id: number; visit: number; type: string; stage: string; done: boolean; part: string; progress: number; at: [number, number] | null; todo?: [number, number][]; limb?: [number, number][]; finger?: [number, number][] }[] {
     const eye = this.w.stage.camera.position, bath = this.care.bath;
@@ -901,6 +908,11 @@ export class Level {
       const hold = (at: [number, number][]) => (isHeld(a.cure) ? { finger: at.map(([x, y]) => fingerFor(a.cure, x, y, this.w.stage)) } : {});
       if (a.limb) {
         const limb = [B.XRAY_FROM, B.XRAY_TO].map((k): [number, number] => (screenPx(this.w.stage, a.limbAt(this.pet, k, V), W), [W.x, W.y]));
+        return { ...row, limb, ...hold(limb) };
+      }
+      const lane = a.fleece?.next();
+      if (lane) {
+        const [lo, hi] = a.fleece!.rest(lane), limb = [0, 0.25, 0.5, 0.75, 1].map((s): [number, number] => (screenPx(this.w.stage, a.fleece!.spot(lane, lo + (hi - lo) * s, V), W), [W.x, W.y]));
         return { ...row, limb, ...hold(limb) };
       }
       Object.assign(row, hold([[W.x, W.y]]));

@@ -33,6 +33,7 @@ export function knotOf(c: Care): Knot | null {
 function distance(c: Care, t: Touch, a: Ailment, tool: RubberTool): number | null {
   const k = c.k;
   if (a.knot) return tool === 'tweezers' ? vinePx(c, t, a) : null;
+  if (a.fleece) return tool === 'clipper' ? a.fleece.find(t.x, t.y, B.SHEAR_OFF_PX * k, c.px)?.off ?? null : null;
   let px = pxTo(c, t, a.world(c.pet, V));
   // A germ sits where it hurts; there only the glass has something to do.
   if (a.stage === 'germy' && tool !== 'magnifier') return null;

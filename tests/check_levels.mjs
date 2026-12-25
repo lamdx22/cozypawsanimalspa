@@ -28,11 +28,11 @@ const only = Number(opt('--level', 0));
 export const NEEDS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['scrubber'], goo: ['shower', 'tweezers'], tangle: ['brush'], leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
-  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'],
+  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'],
 };
-/** The tools of one ailment, with those of its puzzle. */
-const needsOf = (a) => (a.puzzle?.kind === 'germ' ? [...NEEDS[a.type], 'magnifier'] : NEEDS[a.type]);
-const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle'];
+/** The tools of one ailment, with those of its puzzle; a splinter that is `found` needs no looking for. */
+const needsOf = (a) => (a.puzzle?.kind === 'germ' ? [...NEEDS[a.type], 'magnifier'] : a.found ? ['tweezers'] : NEEDS[a.type]);
+const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'fleece'];
 /** Heavier dirt: only in a visit with a bath, one or two of them. */
 const HEAVY = ['mud', 'grime', 'goo'];
 const CLINIC_ONLY = ['cut', 'sting', 'bump', 'rash', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter'];
@@ -44,17 +44,19 @@ const STANDS_OUT = 30;
 /** Seconds of work for one ailment, all its steps (LEVELS.md section 5). The bath was timed in the game at 400 px/s. */
 const WORK = {
   bath: 19.3, mud: 0.9, grime: 1.6, goo: 2.4, tangle: 2.4, leaf: 0.5, thorn: 0.7, burr: 1, flea: 4, scratch: 0.5, cut: 3, sting: 3.2, bump: 2.6, rash: 2, fracture: 4.4, fever: 3.4, tummy: 3.7,
-  red_eye: 3, splinter: 3.1, vines: 0,
+  red_eye: 3, splinter: 3.1, vines: 0, fleece: 8,
 };
+/** Seconds for a splinter that already sticks out of the skin. */
+const FOUND_WORK = 0.6;
 /** Seconds to look and think, by grade of the puzzle (M10_DESIGN.md section 2). */
 const THINK = { vines: [12, 17, 22], germ: [10, 15, 20] };
 /** What each puzzle may be part of: `vines` is the whole job, `germ` one more step before the medicine. */
-const PUZZLES = { vines: ['vines'], germ: ['fever', 'tummy', 'rash'] };
+const PUZZLES = { vines: ['vines'], germ: ['fever', 'tummy'] };
 const LIMIT = { call: 90, hello: 45, say: 45, ending: 70, quest: 24 };
 /** Things that lie on the coat as a prop or a patch; the others only colour or animate the pet. */
-const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines'].includes(t);
+const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines', 'fleece'].includes(t);
 /** A tool name in a quest gives the answer away. */
-const TOOL_WORDS = /\b(tweezers?|sponge|shower|dryer|bandage|plaster|brush|comb|cotton|cream|ointment|ice|x-?ray|cast|thermometer|syrup|medicine|stethoscope|drops?|scrub\w*|magnif\w*)\b/i;
+const TOOL_WORDS = /\b(tweezers?|sponge|shower|dryer|bandage|plaster|brush|comb|cotton|cream|ointment|ice|x-?ray|cast|thermometer|syrup|medicine|stethoscope|clippers?|drops?|scrub\w*|magnif\w*)\b/i;
 
 // ---- colour ------------------------------------------------------------------------------------------------------
 
@@ -121,7 +123,7 @@ LEVELS.forEach((L, i) => {
     if (v.tray.join() !== trayOrder(L, n).join()) bad(i, `visit ${n}: tray order, should be ${trayOrder(L, n).join(', ')}`);
     const extra = v.tray.filter((t) => !need.has(t));
     if (extra.length > 1 || (extra.length && i < 14)) bad(i, `visit ${n}: extra tools ${extra}`);
-    for (const a of v.ailments) if ((v.station === 'spa' ? CLINIC_ONLY : SPA_ONLY).includes(a.type)) bad(i, `${a.type} in the ${v.station}`);
+    for (const a of v.ailments) if (!a.found && (v.station === 'spa' ? CLINIC_ONLY : SPA_ONLY).includes(a.type)) bad(i, `${a.type} in the ${v.station}`);
     const washed = v.ailments.filter((a) => a.type === 'bath').length, heavy = v.ailments.filter((a) => HEAVY.includes(a.type));
     if (washed > 1 || (washed && v.ailments[0].type !== 'bath')) bad(i, `visit ${n}: one bath at most, as the first ailment`);
     if (washed ? heavy.length < 1 || heavy.length > 2 : heavy.length) bad(i, `visit ${n}: ${heavy.length} spots of heavier dirt ${washed ? 'with' : 'without'} a bath`);
@@ -135,6 +137,8 @@ LEVELS.forEach((L, i) => {
   if (prev && tools(prev) === tools(L)) bad(i, 'same tools as the level before');
 
   // Appears, twist.
+  const wool = all.findIndex((a) => a.type === 'fleece');
+  if (all.filter((a) => a.type === 'fleece').length > 1) bad(i, 'one fleece at most');
   const hidden = all.map((a, id) => ({ a, id })).filter((o) => o.a.appears !== undefined);
   all.forEach((a, id) => {
     if (a.under !== undefined) bad(i, `id ${id}: \`under\` is gone, a bath covers scratches and tangles by itself`);
@@ -150,6 +154,9 @@ LEVELS.forEach((L, i) => {
     }
     if (a.type === 'fracture' && !/^arm_/.test(a.part)) bad(i, `id ${id}: fracture on ${a.part}`);
     if (a.puzzle ? !PUZZLES[a.puzzle.kind]?.includes(a.type) || ![1, 2, 3].includes(a.puzzle.hard) : a.type === 'vines') bad(i, `id ${id}: puzzle ${JSON.stringify(a.puzzle)} on ${a.type}`);
+    if (a.type === 'fleece' && L.pet !== 'lamb') bad(i, `id ${id}: ${L.pet} has no wool to shear`);
+    if (a.found && (a.type !== 'splinter' || all[a.appears]?.type !== 'fleece')) bad(i, `id ${id}: only a splinter that comes to light under the wool can be found already`);
+    if (wool >= 0 && id !== wool && a.appears !== wool && a.visit <= all[wool].visit && !(a.type === 'leaf' && /^ear_/.test(a.part))) bad(i, `id ${id}: ${a.type} on ${a.part} is in the way of the shearing, only leaves on the ears may be there`);
     if (a.type === 'fever' && a.part !== 'head') bad(i, `id ${id}: fever on ${a.part}`);
     if (a.type === 'tummy' && a.part !== 'body') bad(i, `id ${id}: tummy on ${a.part}`);
     if ((a.type === 'red_eye') !== /^eye_/.test(a.part)) bad(i, `id ${id}: ${a.type} on ${a.part}`);
@@ -176,7 +183,7 @@ LEVELS.forEach((L, i) => {
   // Time and drain (LEVELS.md section 5).
   const jobs = all.reduce((n, a) => n + needsOf(a).length, 0);
   let work = 0, learn = 0, think = 0;
-  for (const a of all) { work += WORK[a.type] + 1.2 * needsOf(a).length; if (a.puzzle) think += THINK[a.puzzle.kind][a.puzzle.hard - 1]; }
+  for (const a of all) { work += (a.found ? FOUND_WORK : WORK[a.type]) + 1.2 * needsOf(a).length; if (a.puzzle) think += THINK[a.puzzle.kind][a.puzzle.hard - 1]; }
   for (const v of sets) {
     work += 2.2 * v.need.size;
     for (const t of v.need) if (!seenTools.has(t)) { seenTools.add(t); learn += 3; }
@@ -207,19 +214,34 @@ async function checkPlacement() {
   /** How far a prop's middle stands off the skin (src/pet/ailments.ts). */
   const LIFT = 0.04;
 
-  async function loadPet(id) {
+  /** `shorn`: the body under the wool, as Pet has it in a level with a `fleece` (src/pet/shorn.ts); spots are still shot at the wool. */
+  async function loadPet(id, shorn = false) {
     const buf = fs.readFileSync(path.join(petsDir, `${id}.glb`));
     const { scene } = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
     scene.updateMatrixWorld(true);
     const node = (n) => scene.getObjectByName(n);
     const partOf = (o) => { for (let p = o; p; p = p.parent) if (FUR.includes(p.name) || FACE.includes(p.name)) return p.name; return ''; };
-    const skin = {}, verts = {};
+    const skin = {}, verts = {}, wool = shorn ? {} : null, hull = {};
     let top = 0;
     scene.traverse((o) => {
       if (!o.isMesh || !/^fur/i.test(o.material.name)) return;
       o.material.side = DoubleSide;
       const part = partOf(o), pos = o.geometry.attributes.position, col = o.geometry.attributes.color, v = new Vector3();
       (skin[part] ??= []).push(o);
+      const off = shorn && o.geometry.attributes._shorn;
+      if (shorn) {
+        const long = new T.Mesh(o.geometry.clone(), o.material);
+        long.matrixAutoUpdate = false;
+        long.matrix.copy(o.matrixWorld);
+        long.matrixWorld.copy(o.matrixWorld);
+        long.userData.short = o;
+        (wool[part] ??= []).push(long);
+      }
+      for (let i = 0; i < pos.count; i++) {
+        (hull[part] ??= []).push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
+        if (off) pos.setXYZ(i, pos.getX(i) + off.getX(i), pos.getY(i) + off.getY(i), pos.getZ(i) + off.getZ(i));
+      }
+      if (off) { o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
         top = Math.max(top, v.y);
@@ -230,18 +252,25 @@ async function checkPlacement() {
     for (const f of FUR) {
       if (!node(f) || !verts[f]) throw new Error(`${id}.glb has no fur part ${f}`);
       inv[f] = node(f).matrixWorld.clone().invert();
-      boxes[f] = new Box3().setFromPoints(verts[f].map((v) => v.p));
+      boxes[f] = new Box3().setFromPoints(hull[f]);
     }
     for (const f of FACE) if (node(f)) faces[f] = new Box3().setFromObject(node(f));
-    return { id, scene, node, skin, verts, inv, boxes, faces, top, meshes: Object.values(skin).flat() };
+    return { id, scene, node, skin, wool, verts, inv, boxes, faces, top, meshes: Object.values(skin).flat() };
   }
 
   /** The game's Pet.place(), in the rest pose. */
   function place(p, part, dir) {
     if (/^eye_/.test(part)) return { point: p.faces[part].getCenter(new Vector3()).setZ(p.faces[part].max.z), normal: new Vector3(0, 0, 1), mask: [0, 0, 1, 1], on: 'head' };
     const c = p.boxes[part].getCenter(new Vector3()), d = new Vector3(...dir).normalize();
-    const hit = new Raycaster(c.clone().addScaledVector(d, 2), d.clone().negate()).intersectObjects(p.skin[part], false)[0];
+    const hit = new Raycaster(c.clone().addScaledVector(d, 2), d.clone().negate()).intersectObjects((p.wool ?? p.skin)[part], false)[0];
     if (!hit) return null;
+    if (p.wool) {
+      const { a, b, c: e } = hit.face, long = hit.object, short = long.userData.short.geometry.attributes, at3 = (n, k) => new Vector3().fromBufferAttribute(n, k);
+      const w = T.Triangle.getBarycoord(long.worldToLocal(hit.point.clone()), at3(long.geometry.attributes.position, a), at3(long.geometry.attributes.position, b), at3(long.geometry.attributes.position, e), new Vector3());
+      const mix = (n) => at3(n, a).multiplyScalar(w.x).addScaledVector(at3(n, b), w.y).addScaledVector(at3(n, e), w.z);
+      hit.point.copy(mix(short.position)).applyMatrix4(long.matrixWorld);
+      hit.face.normal.copy(mix(short.normal)).normalize();
+    }
     let mask = null, best = Infinity;
     for (const v of p.verts[part]) {
       const q = v.p.distanceToSquared(hit.point);
@@ -301,7 +330,7 @@ async function checkPlacement() {
     return all.sort((a, b) => a - b)[all.length >> 1] ?? Infinity;
   }
 
-  const pets = {};
+  const pets = {}, bare = {};
   /** Everything wrong with one spot on its own. */
   function solo(p, L, a, r, cams) {
     const out = [], w = toWorld(p, r), v = w.point.clone().addScaledVector(w.normal, LIFT);
@@ -353,17 +382,19 @@ async function checkPlacement() {
     return '';
   };
 
+  /** These have no spot of their own. */
+  const NOWHERE = ['bath', 'vines', 'fleece'];
   const fixes = new Map();
   for (const { L, i, all } of table) {
     if (only && only !== i + 1) continue;
     if (!fs.existsSync(path.join(petsDir, `${L.pet}.glb`))) { waiting.set(L.pet, [...(waiting.get(L.pet) ?? []), i + 1]); continue; }
-    const p = (pets[L.pet] ??= await loadPet(L.pet));
+    const shorn = all.some((a) => a.type === 'fleece'), p = shorn ? (bare[L.pet] ??= await loadPet(L.pet, true)) : (pets[L.pet] ??= await loadPet(L.pet));
     const cams = VIEWS.map((v) => camera(p, v, Math.max(...L.visits.map((x) => x.tray.length))));
-    const rest = all.map((a) => (['bath', 'vines'].includes(a.type) ? null : place(p, a.part, a.dir)));
+    const rest = all.map((a) => (NOWHERE.includes(a.type) ? null : place(p, a.part, a.dir)));
     pose(p, true);
     const got = all.map((a, id) => (rest[id] ? solo(p, L, a, rest[id], cams) : null));
     const wrong = (id) => {
-      if (['bath', 'vines'].includes(all[id].type)) return [];
+      if (NOWHERE.includes(all[id].type)) return [];
       if (!got[id]) return ['the ray misses the skin'];
       const out = [...got[id].out];
       for (let j = 0; j < id; j++) if (got[j] && apart(all[id], id, all[j], j)) { const t = tooClose(got[id].px, got[j].px, cams); if (t) out.push(`too close to id ${j}: ${t}`); }

@@ -2,19 +2,19 @@
 import type { PetId, ToolId } from '../data/levels';
 import { rand } from './tween';
 
-export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray';
+export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray' | 'clipper' | 'shear';
 export type MusicId = 'spa' | 'clinic' | 'garden' | 'off';
 export type Mood = 'sad' | 'happy' | 'yawn' | 'purr' | 'giggle' | 'ouch' | 'gasp';
 export type PopId = 'leaf' | 'thorn' | 'burr' | 'goo' | 'stinger' | 'splinter';
 
 /** How loud each loop gets. */
-const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1 };
+const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1, clipper: 0.17, shear: 0.3 };
 
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const TOOL_NOTE: Record<ToolId, number> = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
-  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82,
+  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, clipper: 73,
 };
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
@@ -232,6 +232,30 @@ export class GameAudio {
       o.start();
       o2.start();
     }
+    {
+      // A small friendly motor: two buzzing notes that beat against each other, and nothing sharp on top.
+      const out = make('clipper');
+      const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = this.filter('lowpass', 900, 1.4), g = ctx.createGain();
+      o.type = o2.type = 'sawtooth';
+      o.frequency.value = 118;
+      o2.frequency.value = 121.5;
+      g.gain.value = 0.42;
+      o.connect(lp);
+      o2.connect(lp);
+      lp.connect(g).connect(out);
+      o.start();
+      o2.start();
+    }
+    {
+      // The blade in the wool: crisp little bites, softened by all the fluff.
+      const out = make('shear');
+      const s = this.source(), band = this.filter('bandpass', 3100, 0.9), g = ctx.createGain();
+      g.gain.value = 0.5;
+      lfo(27, 0.42, g.gain);
+      lfo(3.1, 500, band.frequency);
+      s.connect(band).connect(g).connect(out);
+      s.start();
+    }
   }
 
   /** A tool asks for its looping sound, for this frame only: whoever stops asking falls silent at the next `mixLoops`. */
@@ -332,6 +356,25 @@ export class GameAudio {
     this.hiss(700 + n * 60, 0.9, 0.34, 0.4, { to: 3400 });
     this.tone(300 + n * 40, 0.24, 0.3, { type: 'triangle', to: 900 + n * 90 });
     this.bell(PENTA[Math.min(n, PENTA.length - 1)] + 12, 0.5, 0.12, 0.2);
+  }
+
+  /** One lane of wool is off: every one a step higher. */
+  lane(n: number): void {
+    if (!this.ready) return;
+    this.hiss(1500, 0.8, 0.22, 0.22, { to: 4200 });
+    this.bell(PENTA[Math.min(n * 2, PENTA.length - 1)], 0.5, 0.26, 0.04);
+  }
+
+  /** A roll of wool lands on the heap: hardly a sound. */
+  fluff(size: number): void {
+    if (!this.ready) return;
+    this.hiss(420, 0.6, 0.16, 0.3 * size, { type: 'lowpass' });
+    this.tone(170, 0.12, 0.16 * size, { to: 95 });
+  }
+
+  /** The phone itself hums for a moment, where it can and as long as sound is wanted. */
+  hum(ms: number): void {
+    if (this.sound && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);
   }
 
   /** The skin gives a little while something is pulled: rises with the pull. */

@@ -13,7 +13,7 @@ const glbUrls = import.meta.glob<string>(
 const iconUrls = import.meta.glob<string>(
   [
     '../assets/icons/{tweezers,sponge,scrubber,shower,dryer,bandage,brush,treat,heart,star,home}.webp',
-    '../assets/icons/{cotton,ointment,icepack,xray,wrap,thermometer,syrup,stethoscope,eyedrops,magnifier}.webp',
+    '../assets/icons/{cotton,ointment,icepack,xray,wrap,thermometer,syrup,stethoscope,eyedrops,magnifier,clipper}.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
 );

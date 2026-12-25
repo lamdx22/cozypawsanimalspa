@@ -97,6 +97,16 @@ export const BALANCE = {
   VINE_END_PX: 40, // chạm cách đầu dây chừng này thì nắm được
   VINE_BODY_PX: 15, // chạm vào thân dây thì cả sợi sáng lên
 
+  // Cắt len (M10_DESIGN mục 1). Các luống ở data/fleece.ts
+  SHEAR_OFF_PX: 40, // nhân k; lệch khỏi luống hơn chừng này thì tông đơ chạy không
+  SHEAR_STEPS: 28, // một luống chia chừng này khúc
+  SHEAR_BLADE: 0.045, // đơn vị 3D: lưỡi cắt tới chừng này trước và sau chỗ nó đứng
+  SHEAR_ENOUGH: 0.86, // cắt chừng này của một luống thì phần còn lại tự đi nốt
+  SHEAR_BITE_SEC: 0.09, // len dưới lưỡi ngắn hẳn lại sau chừng này
+  SHEAR_REST_SEC: 0.35, // phần tự đi nốt chạy từ lưỡi ra tới đầu luống trong chừng này
+  SHEAR_LEFT_SEC: 0.35, // rời một luống dở dang chừng này thì chỗ sót sáng lên
+  SHEAR_QUIET_SEC: 3, // đã bắt đầu cắt mà chừng này không cắt thêm được gì thì mọi luống còn lại sáng lên
+
   // Phòng khám. Mọi *_PX nhân k
   COTTON_PATH_PX: 200,
   COTTON_FAST_PX_PER_SEC: 260,

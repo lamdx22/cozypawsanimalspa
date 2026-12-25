@@ -32,8 +32,9 @@ export class Nap {
   /** Strokes of the brush so far, per hair. */
   private readonly work: Float32Array;
 
-  constructor(model: PetModel) {
-    this.fur = model.fur;
+  /** `body` is where things will lie on the pet: its coat, or what is under its wool. */
+  constructor(model: PetModel, body: BufferGeometry) {
+    this.fur = body;
     this.still = models.get(model.fur) ?? study(model);
     models.set(model.fur, this.still);
     const n = model.fur.getAttribute('position').count;

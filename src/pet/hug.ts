@@ -216,7 +216,7 @@ const HIT_N = new Vector3();
 
 /** Triangles of one part around a point, eighteen numbers each: a corner, two edges, three normals. */
 function skinNear(pet: Pet, bone: BoneId, at: Vector3, radius: number): Float32Array {
-  const fur = pet.model.fur, pos = fur.getAttribute('position'), nor = fur.getAttribute('normal'), tag = fur.getAttribute('aBone'), index = fur.index!;
+  const fur = pet.body, pos = fur.getAttribute('position'), nor = fur.getAttribute('normal'), tag = fur.getAttribute('aBone'), index = fur.index!;
   const b = BONES.indexOf(bone), out: number[] = [], p = new Vector3();
   for (let t = 0; t < index.count; t += 3) {
     const v = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];

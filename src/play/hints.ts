@@ -175,6 +175,7 @@ export class Hints {
   private point({ a }: Lesson): void {
     const { care: c } = this.room, at = a.type === 'bath' ? c.bath!.todo(1)[0] : a.world(c.pet, V);
     if (a.type === 'bath') c.bath!.hint = 1.6;
+    else if (a.fleece) a.fleece.hint = 1.6;
     else a.flash = 1.6;
     if (!at) return;
     c.pet.glance(at);
@@ -219,6 +220,15 @@ export class Hints {
       to = px(c.puzzle.board.next()!.at(V));
       hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
       return;
+    } else if (a.fleece) {
+      // Along the lane that is next, or along what was left out of it.
+      kind = 'line';
+      const f = a.fleece, lane = f.next();
+      if (!lane) return; // the last of it is falling
+      const [lo, hi] = f.rest(lane);
+      path.length = 0;
+      for (let i = 0; i <= 4; i++) path.push(...px(f.spot(lane, lo + ((hi - lo) * i) / 4, V)));
+      to = [path[0], path[1]];
     } else if (a.limb) {
       kind = tool === 'xray' ? 'line' : 'zigzag';
       path.length = 0;

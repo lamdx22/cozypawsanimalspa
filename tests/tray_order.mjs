@@ -12,9 +12,9 @@ const STEPS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['sponge', 'scrubber', 'shower'], goo: ['shower', 'tweezers'], tangle: ['brush'],
   leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
-  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'],
+  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'],
 };
-const stepsOf = (a) => (a.puzzle?.kind === 'germ' ? STEPS[a.type].flatMap((t) => (t === 'syrup' || t === 'ointment' ? ['magnifier', t] : [t])) : STEPS[a.type]);
+const stepsOf = (a) => (a.found ? ['tweezers'] : a.puzzle?.kind === 'germ' ? STEPS[a.type].flatMap((t) => (t === 'syrup' || t === 'ointment' ? ['magnifier', t] : [t])) : STEPS[a.type]);
 /** Pulled out first of all, unless it only turns up later. `goo` is not one of them: it has to be softened under the shower. */
 export const PULL = ['leaf', 'thorn', 'burr', 'flea', 'sting', 'splinter'];
 const NEAR = { wrap: 'bandage', bandage: 'ointment', cotton: 'ointment', shower: 'brush', scrubber: 'sponge' };
@@ -36,7 +36,7 @@ export function trayOrder(level, visit) {
   const steps = (id) => {
     const { type } = own(id);
     if (type === 'grime' && mud.length) return ['scrubber', 'shower'];
-    if (type === 'splinter' && pull.length && own(id).appears !== undefined) return ['magnifier'];
+    if (type === 'splinter' && !own(id).found && pull.length && own(id).appears !== undefined) return ['magnifier'];
     return type === 'goo' && pull.length ? ['shower'] : stepsOf(own(id));
   };
   const out = [];

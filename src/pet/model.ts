@@ -262,6 +262,7 @@ function mergeFur(meshes: Mesh[], index: Map<Object3D, number>, top: { y: number
   for (const m of meshes) {
     const bone = boneOf(m, index), start = append(s, m, bone <= LAST_FUR ? bone : BONES.indexOf('head'), top);
     const col = m.geometry.getAttribute('color');
+    m.geometry.userData.first = start; // its corners in the merged coat
     N3.setFromMatrix4(m.matrixWorld);
     for (const { own, how, out } of more) {
       const from = m.geometry.getAttribute(own);

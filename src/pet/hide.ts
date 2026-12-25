@@ -225,7 +225,7 @@ void grow_(vec3 p, vec3 n, vec3 swirl, float wet, inout vec3 bend, out vec3 lean
 attribute vec3 aShorn;         // from the wool to the body under it
 #endif
 #ifdef TRIM
-attribute float aTrim;         // how much of it the clippers have taken: see pet/trim.ts
+attribute vec4 aTrim;          // how much of it the clippers have taken, and how it calls for them: see pet/trim.ts
 varying float vTrim;
 #endif
 `;

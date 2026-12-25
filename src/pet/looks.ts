@@ -223,7 +223,7 @@ class TangleLook extends PropLook {
     a.prop.updateMatrix();
     const out = M.copy(pet.boneInverse(a.bone)).invert().multiply(a.prop.matrix);
     this.hairs = pet.nap.shareOut(a.point, a.radius * 1.5, this.bits.centres.map((c) => c.clone().applyMatrix4(out)));
-    const pos = pet.model.fur.getAttribute('position'), tag = pet.model.fur.getAttribute('aBone'), own = BONES.indexOf(a.bone);
+    const pos = pet.body.getAttribute('position'), tag = pet.body.getAttribute('aBone'), own = BONES.indexOf(a.bone);
     this.bed = this.hairs.flat().filter((v) => tag.getX(v) === own && V.fromBufferAttribute(pos, v).distanceTo(a.point) < a.radius * 1.15);
     this.loose = new Float32Array(this.hairs.length);
     this.free = this.hairs.map(() => false);
@@ -720,7 +720,7 @@ class SplinterLook extends PropLook {
     if (!a.prop || a.done) return;
     this.up += ((a.stage === 'found' ? 1 : 0) - this.up) * Math.min(1, dt * 8);
     const u = pet.furU.uLens.value;
-    a.prop.visible = !a.hidden && (a.stage === 'found' || (u.w > 0 && Math.hypot(u.x - a.point.x, u.y - a.point.y, u.z - a.point.z) < u.w + 0.06));
+    a.prop.visible = !a.unseen && (a.stage === 'found' || (u.w > 0 && Math.hypot(u.x - a.point.x, u.y - a.point.y, u.z - a.point.z) < u.w + 0.06));
     N.copy(a.normal).transformDirection(pet.boneInverse(a.bone));
     a.prop.position.addScaledVector(N, -0.035 * (1 - this.up) + 0.012 * this.up);
   }
@@ -796,6 +796,7 @@ export function makeLook(a: Ailment, pet: Pet): Look {
     case 'splinter': return new SplinterLook(a, pet, 'splinter');
     case 'fracture': return new LegLook(a, pet);
     case 'vines': return new VinesLook(a);
+    case 'fleece': return { redraw() {}, update: (dt) => a.fleece!.update(dt) };
     default: return new PropLook(a, pet, a.type);
   }
 }
