@@ -29,6 +29,7 @@ import { Cards } from './ui/cards';
 import { Hand } from './ui/hand';
 import { Hud } from './ui/hud';
 import { prepareIcons } from './ui/icons';
+import { Meter } from './ui/meter';
 import { Wipe } from './ui/wipe';
 
 const events = createFalconEvents();
@@ -58,6 +59,7 @@ const dim = layer('dim');
 const curtain = layer('curtain');
 root.append(dim);
 const cards = new Cards(root, () => audio.ui());
+const meter = Meter.wanted() ? new Meter(document.body, stage, () => ({ level: level && level.index + 1, layers: level && level.pet.furU.uShells.value })) : null;
 
 let hud: Hud;
 let hand: Hand;
@@ -372,7 +374,7 @@ let last = 0;
 let leadIn = 0;
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  const real = (now - last) / 1000;
+  const real = (now - last) / 1000, began = meter ? performance.now() : 0;
   last = now;
   const dt = Math.min(Math.max(real, 0), 1 / 20);
   stage.measure(real);
@@ -398,6 +400,7 @@ function frame(now: number): void {
     audio.update();
   }
   stage.render();
+  meter?.frame(real, performance.now() - began);
 }
 
 let drift = 0;
