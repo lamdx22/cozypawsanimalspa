@@ -1209,7 +1209,7 @@ export const FINAL: readonly LevelDef[] = [
         station: 'spa', tray: ['scrubber', 'shower', 'tweezers', 'polish'],
         ailments: [
           { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0
-          { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
+          { type: 'mud', part: 'head', dir: [-0.29, 0.87, 0.4], tint: '#4A6282' }, // 1
           { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
           { type: 'film', part: 'body', dir: [0.48, 0.59, 0.65], tint: '#E9DDC0' }, // 3
           { type: 'film', part: 'body', dir: [-0.33, 0.66, 0.68], tint: '#E9DDC0' }, // 4
