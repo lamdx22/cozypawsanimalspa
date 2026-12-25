@@ -137,6 +137,9 @@ export const BALANCE = {
   EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
   QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
   QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
+  SHED_STROKES: 5, // shed: số nhát chải
+  SHED_PX: 150, // mỗi nhát từ trên xuống ít nhất chừng này, không quá chiều cao thân bé trên màn hình
+  SHED_BACK_PX: 60, // không nhấc tay: đưa lược ngược lên chừng này thì được nhát kế
   MELT_SEC: 1.2, // ice: gió ấm trên mỗi mặt băng, cộng dồn
 
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)

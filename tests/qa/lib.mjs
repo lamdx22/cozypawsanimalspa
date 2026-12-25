@@ -292,6 +292,7 @@ export class Game {
           break;
         }
         case 'tug': await this.down(...path[0]); await sleep(90); await this.go(path.slice(1), 420 / pace); await sleep(60); await this.up(); break;
+        case 'line': await this.down(...path[0]); await sleep(60); for (let i = 1; i < 5; i++) { const f = i / 4; await this.go([[path[0][0] + (end[0] - path[0][0]) * f, path[0][1] + (end[1] - path[0][1]) * f]], 130 / pace); const n = await this.a(id); if (n) await onBit?.(n, bit++); } await sleep(40); await this.up(); break;
         case 'tip': await this.down(...path[0]); await this.go(path.slice(1), 450 / pace);
           for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done) break; await onBit?.(n, bit++); }
           await this.up(); break;

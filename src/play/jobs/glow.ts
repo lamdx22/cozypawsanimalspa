@@ -9,8 +9,9 @@ export class Glow {
   private t = 0;
   private on = 0;
 
-  /** `clear`: for things that can be seen through. `sand`: it is made of grains. */
-  constructor(kind: '' | 'clear' | 'sand' = '') {
+  /** `clear`: for things that can be seen through. `sand`: it is made of grains. `hair`: of single hairs
+   * that run along `aHair`: x around the lock, y from root to tip, where they end one after the other. */
+  constructor(kind: '' | 'clear' | 'sand' | 'hair' = '') {
     const m = (this.material = makePropMaterial()), plain = m.onBeforeCompile;
     if (kind === 'clear') m.transparent = true;
     m.onBeforeCompile = (s, r) => {
@@ -19,6 +20,14 @@ export class Glow {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uGlow;')
         .replace('#include <emissivemap_fragment>', 'float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));\ntotalEmissiveRadiance += vec3(1.0, 0.5, 0.09) * uGlow * (0.1 + 1.5 * edge * edge);' + (kind === 'clear' ? '\ndiffuseColor.a = min(1.0, diffuseColor.a + 1.1 * uGlow * edge * edge);' : ''));
+      if (kind === 'hair') {
+        s.vertexShader = s.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute vec2 aHair;\nvarying vec2 vHair;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHair = aHair;');
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vHair;\nfloat strand(float n) { return fract(sin(n * 12.9898) * 43758.5453); }')
+          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat hair = floor(vHair.x + vHair.y * 1.5);\nif (vHair.y > 0.38 + 0.62 * strand(hair)) discard;\ndiffuseColor.rgb *= 0.66 + 0.5 * strand(hair + 3.0) + 0.1 * vHair.y;');
+      }
       if (kind !== 'sand') return;
       // Every grain has its own tone and its own tilt; they stay where they are when the heap is scaled or carried about.
       s.vertexShader = s.vertexShader

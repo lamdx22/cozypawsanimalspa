@@ -22,6 +22,8 @@ const ice: AilmentDef = { type: 'ice', part: 'body', dir: [0, 0, 1] };
 
 const quill = (part: 'head' | 'body', dir: [number, number, number], look: AilmentDef['look']): AilmentDef => ({ type: 'quill', part, dir, look });
 
+const shed: AilmentDef = { type: 'shed', part: 'body', dir: [0, 0, 1] };
+
 export const TRIAL: readonly LevelDef[] = [
   // 1-3: the bucket
   level('kitten', 'gray_tabby', 'Smokey', 'spa', ['tweezers', 'glove'], [
@@ -41,4 +43,7 @@ export const TRIAL: readonly LevelDef[] = [
   level('hedgehog', 'brown', 'Pip', 'clinic', ['tweezers'], one('Clear her busy spikes',
     quill('head', [-0.75, 0.6, 0.3], 'apple'), quill('head', [0, 0.95, 0.3], 'paper'), quill('head', [0.75, 0.6, 0.3], 'leaf'),
     quill('body', [-0.95, 0.1, 0.3], 'leaf'), quill('body', [0.95, 0.1, 0.3], 'apple'))),
+  // 10-11: moulting
+  level('golden', 'red', 'Biscuit', 'clinic', ['brush'], one('Tidy his loose fur', shed)),
+  level('puppy', 'cream', 'Sunny', 'clinic', ['brush'], one('Tidy her loose fur', shed)),
 ].map((make, i) => make(i));

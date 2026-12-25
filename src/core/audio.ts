@@ -584,6 +584,27 @@ export class GameAudio {
     this.hiss(900, 0.8, 0.14, 0.2, { at: 0.12, to: 1500 });
   }
 
+  /** A tuft lets go: soft, a little higher each time. */
+  fluff(n: number): void {
+    if (!this.ready) return;
+    this.hiss(1500 + n * 260, 1.4, 0.06, 0.16);
+    this.tone(420 + n * 60, 0.05, 0.1, { to: 560 + n * 80 });
+  }
+
+  /** Something soft lands and springs. */
+  bounce(n: number): void {
+    if (!this.ready) return;
+    const f = 230 + n * 34;
+    this.tone(f, 0.16, 0.34, { to: f * 1.7 });
+  }
+
+  /** Ah... choo. */
+  sneeze(): void {
+    if (!this.ready) return;
+    this.hiss(3200, 0.8, 0.16, 0.42, { to: 900 });
+    this.tone(720, 0.12, 0.2, { to: 300 });
+  }
+
   /** A heavy ear drops back. */
   flop(): void {
     if (!this.ready) return;
