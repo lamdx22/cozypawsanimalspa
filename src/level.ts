@@ -725,7 +725,16 @@ export class Level {
     if (this.phase === 'treat') this.feed(t);
     else if (this.phase === 'care') {
       if (this.tool === null) this.stroking(t, dt);
-      else if (this.tool !== 'treat') this.useTool(t, this.tool, dt);
+      else if (this.tool !== 'treat') {
+        this.useTool(t, this.tool, dt);
+        const { bath } = this.care;
+        // RIM is the finger's own ray by now.
+        if (this.touch === t && bath && isHeld(this.tool) && bath.a.verdict(this.tool) === 'V' && bath.help(t, () => pet.raycast(RIM), dt)) {
+          this.busy = t.worked = true;
+          t.dwell = 0;
+          this.hints.worked();
+        }
+      }
     }
     return this.tool !== null && !hud.overTray(t.x, t.y);
   }

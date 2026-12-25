@@ -197,6 +197,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
   - Đầu, tai, chân sau: chỗ chưa làm mới sáng. Chân trước: **cả chân sáng**, kể cả chỗ nước hay gió đã lan tới, vì phần còn sót chỉ là một dải mỏng, khó nhìn ra.
 
   Dải sáng như nhau dù còn nhiều hay ít, không chiếu lên bùn, bẩn khô, vết thương hay chỗ rối. Ở bước sấy, giữa hai lượt sáng lông ướt vẫn giữ màu sẫm, để không bị nhầm là đã khô. Phải kịp sáng trước 2 s, để không có quãng nào nhìn mà không thấy việc.
+- **Ngón không rời người bé vẫn tắm xong.** Nước và gió rơi lệch khỏi ngón, nên ai chỉ vuốt trên người bé thì không bao giờ tới được bàn chân và tai bên phải. Vì vậy với `shower` và `dryer`: đã phủ từ 25% mà vuốt 1.2 s (`BATH_UNDER_SEC`) không phủ thêm được, thì từ đó tới hết bước **chỗ ngay dưới ngón cũng được xối, sấy**. Phần nào cả nước lẫn ngón đều chưa tới thì vẫn phải làm.
 - Độ phủ không bao giờ mất: xối nước lúc còn `dirty` không làm trôi xà phòng đã phủ.
 - **Bọt phủ kín.** Lúc `bath` sang `soapy`, chỉ mắt, mũi, miệng và lòng tai là không có bọt. Lòng bàn chân cũng có bọt, trừ các đệm hồng. Chỗ đang bị che (`tangle`, `scratch` ở `covered`) phủ bọt như mọi chỗ khác: chừa ra thì trông y như chỗ bôi sót. Sợi rối nằm dưới bọt, không vẽ xuyên qua, kể cả khi mới bôi một nửa.
 - Quanh `leaf`, `thorn`, `burr`, `goo` chưa xong, lớp bọt phủ sát tới mép vật. Trong vòng 0.10 đơn vị chỉ bỏ các viên bọt cầu, để vật nổi lên mà không có vòng lông trơ quanh nó. `mud` và `grime` chưa chà thì vẫn lộ, vì chúng là việc còn phải làm.
@@ -553,6 +554,7 @@ export const BALANCE = {
   BATH_MISSED_FROM: 0.25,
   BATH_MISSED_SEC: 0.9, // chừng này mà phủ thêm chưa được BATH_MISSED_STEP thì chỗ sót sáng lên
   BATH_MISSED_STEP: 0.04,
+  BATH_UNDER_SEC: 1.2, // vuốt chừng này mà không phủ thêm được: chỗ ngay dưới ngón cũng được xối, sấy, vì nước và gió rơi lệch khỏi ngón
   BATH_LAST_FROM: 0.7, // phủ tới đây thì phần còn lại sáng luôn, khỏi đợi: chỉ còn mép và góc, dễ tưởng là đã xong
   FOAM_CLEAR: 0.1, // bọt mỏng quanh vết khác
 

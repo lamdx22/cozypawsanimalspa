@@ -6,6 +6,7 @@ import type { RubberTool } from '../data/care';
 import { clamp, rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
 import type { BathField, BathStage } from '../pet/bath';
+import type { SkinHit } from '../pet/pet';
 import type { Care, Touch } from '../tools/types';
 
 const V = new Vector3();
@@ -31,6 +32,11 @@ export class BathRun {
   /** Seconds since the cover last went up by a step worth seeing, and the cover it had then. */
   private quiet = 0;
   private from = 0;
+  /** Seconds of strokes since then, wherever the water went. */
+  private vain = 0;
+  /** Where the finger itself was on the coat a frame ago, in the rest pose. */
+  private readonly under = new Vector3();
+  private onSkin = false;
   /** It is known what shows in this step. Best found out in the pause before the first stroke: it takes a phone a frame. */
   private looked = false;
   private miss = 0;
@@ -107,12 +113,39 @@ export class BathRun {
     if (this.a.progress >= 1) this.complete(stage);
   }
 
+  /**
+   * Held by the handle, the shower and the dryer work beside the finger: one that never leaves the pet does not get to its feet
+   * or its far ear. Once the bar stands still although the finger goes on, the place under the finger is done as well, until
+   * the step ends. True when it was.
+   */
+  help(t: Touch, skin: () => SkinHit | null, dt: number): boolean {
+    const { stage, field, c } = this;
+    if (stage === 'done' || this.full || !this.looked) return false;
+    if (this.vain < B.BATH_UNDER_SEC) {
+      if (this.cover >= B.BATH_MISSED_FROM && t.speed > B.MOVE_PX_PER_SEC * c.k) this.vain += dt;
+      return false;
+    }
+    const hit = skin(), was = this.onSkin && t.age > dt;
+    this.onSkin = hit !== null;
+    if (!hit) return false;
+    c.pet.toRest(hit.bone, hit.point, V);
+    if (!was) this.under.copy(V);
+    this.rubbed += t.hit ? 0 : dt;
+    field.sweep(stage, this.under, V, dt);
+    this.under.copy(V);
+    this.last.copy(V);
+    this.count();
+    if (this.a.progress >= 1) this.complete(stage);
+    return true;
+  }
+
   private count(): void {
     if (this.stage === 'done') return;
     this.cover = this.field.coverage(this.stage);
     if (this.cover >= this.from + B.BATH_MISSED_STEP) {
       this.from = this.cover;
       this.quiet = 0;
+      if (this.vain < B.BATH_UNDER_SEC) this.vain = 0;
     }
     // Whoever forgot the head or a foot is not done, however long the belly was rubbed: it lights up instead.
     this.a.progress = Math.max(this.a.progress, clamp(this.cover / this.enough, 0, this.field.allOver ? 1 : HELD));
@@ -187,7 +220,7 @@ export class BathRun {
     this.cover = this.from = 0;
     this.rubbed = 0;
     this.looked = false;
-    this.quiet = 0;
+    this.quiet = this.vain = 0;
     this.count();
   }
 
