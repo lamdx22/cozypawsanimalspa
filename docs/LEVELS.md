@@ -1151,13 +1151,13 @@ export const COATS = {
     red:       { base: '#C98A50', second: '#9C5C30', accent: '#E6BA8A', iris: '#4A2C1A' },
     chocolate: { base: '#80563C', second: '#5C3A28', accent: '#A57A5A', iris: '#8A6A35' },
   },
-  // Pug: vàng nâu nhiều tông, bạc, đen. accent = mặt nạ và tai đen.
+  // Pug: vàng nâu nhiều tông, bạc, đen. second = mặt nạ và tai đen; accent = ngực sáng.
   pug: {
-    fawn:      { base: '#DDBC8E', second: '#C49C6C', accent: '#2B2523', iris: '#3A2418' },
-    apricot:   { base: '#DCA76C', second: '#BD844C', accent: '#2E2522', iris: '#3A2418' },
-    cream:     { base: '#EBDABF', second: '#D3BA95', accent: '#3A302B', iris: '#4A2E1C' },
-    silver:    { base: '#CDC7BC', second: '#ABA296', accent: '#2F2B2A', iris: '#3F2A1C' },
-    black:     { base: '#2F2B2D', second: '#3E393B', accent: '#1D1A1C', iris: '#4A2E1C' },
+    fawn:      { base: '#E6C79A', second: '#3A2E2D', accent: '#FBEBD3', iris: '#3A2418' },
+    apricot:   { base: '#DCA76C', second: '#3A2B27', accent: '#F3D6AE', iris: '#3A2418' },
+    cream:     { base: '#EBDABF', second: '#43362F', accent: '#FBF3E6', iris: '#4A2E1C' },
+    silver:    { base: '#CDC7BC', second: '#363130', accent: '#EFEBE4', iris: '#3F2A1C' },
+    black:     { base: '#2F2B2D', second: '#1D1A1C', accent: '#4A4446', iris: '#4A2E1C' },
   },
   // Mèo mướp: second = ngực, mõm, tất sáng; accent = sọc sẫm.
   kitten: {
@@ -1185,7 +1185,7 @@ export const COATS = {
   },
   // Cáo đỏ (ba tông), cáo bạc, cáo tuyết. second = yếm, chót đuôi; accent = tất, viền tai.
   fox: {
-    red:       { base: '#D8743A', second: '#F8F1E6', accent: '#2B2322', iris: '#B9812F' },
+    red:       { base: '#D8743A', second: '#FBF3E6', accent: '#2B2322', iris: '#C98E2E' },
     amber:     { base: '#E2954F', second: '#FBF3E4', accent: '#3A2A24', iris: '#C08A34' },
     cross:     { base: '#A8663E', second: '#E9D9C2', accent: '#2A2224', iris: '#B27E2E' },
     silver:    { base: '#5A5C63', second: '#C9CBD0', accent: '#1F1E22', iris: '#C79A3A' },

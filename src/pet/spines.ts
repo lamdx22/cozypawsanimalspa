@@ -1,6 +1,6 @@
 // The spines of a hedgehog: hard cones that stand in the coat, drawn once and not as shells. They have no state of their
 // own. Every corner copies dust, soap and water from the skin next to it, so whatever washes the coat washes them as well.
-import { BufferAttribute, type BufferGeometry, DynamicDrawUsage, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, type BufferGeometry, DynamicDrawUsage, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { LIGHT_GLSL, FUR_BONES, MAX_SPOTS, type FurUniforms } from './fur';
 
 export interface SpineModel {
@@ -72,6 +72,8 @@ uniform vec4 uSpot[SPOTS], uSpotAmt[SPOTS], uSpotCol[SPOTS];
 uniform int uSpotCount;
 uniform vec3 uSecond;
 uniform float uBristle, uTime;
+uniform vec4 uHat;             // rest place of a closed hat, its radius, 0 without one
+uniform vec3 uHatIs;           // how high it is inside: in the middle, at the rim; how far it has come down
 varying vec3 vRest, vN, vToEye, vCoat, vMudCol;
 varying vec4 vBath;
 varying vec2 vIs;              // root to tip, mud
@@ -94,6 +96,11 @@ void main() {
   p += normal * (foam * 0.011 * smoothstep(1.0, 0.55, aMask.a) + smoothstep(-0.1, 0.2, mud) * 0.007);
   // On end: every point stands out further from the middle of the animal, and trembles.
   p += normalize(p - vec3(0.0, 0.52, 0.0)) * (uBristle * aMask.a * (0.055 + 0.012 * sin(uTime * 55.0 + p.x * 40.0 + p.y * 31.0)));
+  // Under a hat they are pressed flat, or they would come out through it.
+  if (uHatIs.z > 0.0) {
+    float r = length(p.xz - uHat.xz) / uHat.w;
+    p.y = mix(p.y, min(p.y, uHat.y + mix(uHatIs.x, uHatIs.y, min(r, 1.2)) + 0.4 * smoothstep(1.1, 1.6, r)), uHatIs.z);
+  }
   vec4 w = bone * vec4(p, 1.0);
   vRest = position;
   vN = mat3(bone) * normal;
@@ -149,6 +156,7 @@ export class Spines {
   private readonly bath: BufferAttribute;
   private readonly own: BufferAttribute;
   private readonly beside: Uint32Array;
+  private readonly hat = { uHat: { value: new Vector4() }, uHatIs: { value: new Vector3() } };
   private seen = 0;
   /** 0..1 how far they stand on end. */
   readonly bristle = { value: 0 };
@@ -160,7 +168,7 @@ export class Spines {
     const g = model.shape.clone();
     g.userData.own = true;
     g.setAttribute('aBath', this.own);
-    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...uniforms, uBristle: this.bristle } as unknown as ShaderMaterial['uniforms'], vertexShader: vertex, fragmentShader: fragment }));
+    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...(uniforms as unknown as ShaderMaterial['uniforms']), ...this.hat, uBristle: this.bristle }, vertexShader: vertex, fragmentShader: fragment }));
     this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false;
   }
 
@@ -171,6 +179,12 @@ export class Spines {
     const from = new Uint32Array(this.bath.array.buffer), to = new Uint32Array(this.own.array.buffer), { beside } = this;
     for (let i = 0; i < beside.length; i++) to[i] = from[beside[i]];
     this.own.needsUpdate = true;
+  }
+
+  /** A hat of this shape stands at a place of the rest pose; `down` is how much of the way to it is behind it. */
+  cover(at: Vector3, [radius, middle, rim]: readonly [number, number, number], down: number): void {
+    this.hat.uHat.value.set(at.x, at.y, at.z, radius);
+    this.hat.uHatIs.value.set(middle, rim, down);
   }
 
   dispose(): void {

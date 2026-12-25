@@ -4,9 +4,9 @@ import {
   Box3, BufferAttribute, BufferGeometry, Color, Group, InstancedBufferGeometry, Material, Matrix3, Matrix4, Mesh,
   MeshBasicMaterial, Object3D, Vector3,
 } from 'three';
-import { hasModel, loadModel } from '../core/assets';
+import { loadModel } from '../core/assets';
 import type { PetId } from '../data/levels';
-import { BORROWS, SPECIES } from '../data/species';
+import { SPECIES } from '../data/species';
 import { Tint } from './details';
 import { hideFor, makeOf, type Hide } from './hide';
 import { spinesOf, type SpineModel } from './spines';
@@ -49,6 +49,10 @@ export interface PetModel {
   half: number;
   /** Radius of an eyeball, from its bone. */
   eye: number;
+  /** How far above the place for hats an open crown stands: on the tips of the hair around it, or the coat swallows its rim. */
+  rim: number;
+  /** The place for hats in the rest pose. */
+  crown: Vector3;
 }
 
 export interface PetSkeleton {
@@ -64,8 +68,6 @@ export interface PetSkeleton {
 const cache = new Map<PetId, Promise<PetModel>>();
 
 export function loadPet(id: PetId): Promise<PetModel> {
-  const borrowed = BORROWS[id];
-  if (borrowed && !hasModel(`pets/${id}`)) return loadPet(borrowed);
   let hit = cache.get(id);
   if (!hit) {
     hit = loadModel(`pets/${id}`).then((scene) => {
@@ -73,6 +75,7 @@ export function loadPet(id: PetId): Promise<PetModel> {
         const missing = [...BONES, ...EMPTIES].filter((n) => !scene.getObjectByName(n));
         if (!missing.includes('body') && !missing.includes('head')) {
           if (missing.length) console.warn(`[pet] ${id}.glb misses nodes: ${missing.join(', ')}`);
+          if (SPECIES[id].cropped) crop(scene);
           return buildModel(scene, SPECIES[id].hide);
         }
         console.warn(`[pet] ${id}.glb has no body or head, using the stand-in`);
@@ -82,6 +85,18 @@ export function loadPet(id: PetId): Promise<PetModel> {
     cache.set(id, hit);
   }
   return hit;
+}
+
+/** Hair the model can lose goes for good, in the picture and under the finger. */
+function crop(scene: Group): void {
+  scene.traverse((o) => {
+    const off = o instanceof Mesh && (o.geometry as BufferGeometry).getAttribute('_shorn');
+    if (!off) return;
+    const g = (o as Mesh).geometry, from = g.getAttribute('position'), to = new Float32Array(from.count * 3);
+    for (let i = 0; i < from.count; i++) P.fromBufferAttribute(from, i).add(N.fromBufferAttribute(off, i)).toArray(to, i * 3);
+    g.setAttribute('position', new BufferAttribute(to, 3));
+    g.deleteAttribute('_shorn').deleteAttribute('_curl');
+  });
 }
 
 const invisible = new MeshBasicMaterial({ visible: false });
@@ -125,6 +140,7 @@ export function buildModel(scene: Group, wanted: Hide): PetModel {
   const fur = mergeFur(furMeshes, index, top);
   const hide = hideFor(wanted, fur);
   const detail = mergeDetails(detailMeshes, index, fur);
+  const crown = new Vector3().setFromMatrixPosition(scene.getObjectByName('a_hat')!.matrixWorld);
   const spines = spineMeshes.length ? spinesOf(mergeFur(spineMeshes, index, top), fur) : null;
 
   return {
@@ -137,6 +153,8 @@ export function buildModel(scene: Group, wanted: Hide): PetModel {
     top: top.y,
     half: reach(fur, (x) => Math.abs(x)),
     eye: eyeRadius(detail, invRest),
+    rim: hide === 'plush' ? 0.045 : 0.07 * makeOf(fur).depth * around(crown, fur) - 0.015,
+    crown,
     skeleton() {
       const root = scene.clone(true) as Group;
       const bones = {} as Record<BoneId, Object3D>;
@@ -201,6 +219,7 @@ function sink(meshes: Mesh[]): Sink {
 }
 
 const P = new Vector3();
+const N = new Vector3();
 const N3 = new Matrix3();
 
 /** Append one mesh in rest-pose pet space; returns the first vertex it wrote. */
@@ -293,13 +312,31 @@ function beside(at: Vector3, fur: BufferGeometry): [second: number, accent: numb
   return [mask.getX(near), mask.getY(near)];
 }
 
+/** Mean length of the hair where the rim of a crown stands. */
+function around(hat: Vector3, fur: BufferGeometry): number {
+  const pos = fur.getAttribute('position'), mask = fur.getAttribute('aMask');
+  let sum = 0, n = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i) - hat.x, pos.getZ(i) - hat.z);
+    if (r < 0.09 || r > 0.16 || Math.abs(pos.getY(i) - hat.y) > 0.12) continue;
+    sum += mask.getW(i);
+    n++;
+  }
+  return n ? sum / n : 0;
+}
+
 function mergeDetails(meshes: Mesh[], index: Map<Object3D, number>, fur: BufferGeometry): BufferGeometry {
   const s = sink(meshes);
   const mouths = new Box3();
-  for (const m of meshes) if (/^jaw/i.test(firstMaterial(m).name) && /^mouth/.test(BONES[boneOf(m, index)])) mouths.expandByObject(m);
+  let mask = false; // a jaw that is dark in the model goes with a dark muzzle, whatever hair is nearest to it
+  for (const m of meshes) {
+    if (!/^jaw/i.test(firstMaterial(m).name) || !/^mouth/.test(BONES[boneOf(m, index)])) continue;
+    mouths.expandByObject(m);
+    mask ||= (firstMaterial(m) as Material & { color: Color }).color.g < 0.1;
+  }
   // Lids with hair on them come with brows that are tufts of it, not lines drawn on the face.
   const hairy = fur.getAttribute('aBone').array.some((b) => b >= LIDS);
-  const chin = beside(mouths.isEmpty() ? P.set(0, 0, 0) : mouths.getCenter(P), fur);
+  const chin = mask ? [1, 0] : beside(mouths.isEmpty() ? P.set(0, 0, 0) : mouths.getCenter(P), fur);
   const color = new Float32Array(s.pos.length);
   const kind = new Float32Array((s.pos.length / 3) * 2);
   for (const m of meshes) {

@@ -55,6 +55,9 @@ const ACT_SEC: Record<Act, number> = {
   relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8, stamp: 1,
 };
 
+/** From the middle of the head to where the left ear would be. Straight ahead of an ear is the middle of the face. */
+const TEMPLE: readonly [number, number, number] = [0.62, 0.62, 0.48];
+
 /** "No": one swing of the head to each side of straight ahead, this far. Both eyes show all the time. */
 const NO_YAW = 22 * DEG;
 
@@ -186,7 +189,7 @@ export class Pet {
   private readonly bathAttr: BufferAttribute;
   /** How the hair lies: pressed flat, combed, where foam may stand. */
   readonly nap: Nap;
-  private readonly spines: Spines | null;
+  readonly spines: Spines | null;
   private trim: Trim | null = null;
   private field: BathField | null = null;
   private readonly wounds: WoundSheet;
@@ -370,7 +373,9 @@ export class Pet {
 
   /** Where a direction from the middle of a part leaves the skin, in the rest pose (LEVELS.md, "Cach doc du lieu"). */
   place(part: PartId, dir: readonly [number, number, number]): { point: Vector3; normal: Vector3; missed: boolean } {
-    part = this.part(part);
+    const on = this.part(part);
+    if (on === 'head' && part !== on) dir = part === 'ear_L' ? TEMPLE : [-TEMPLE[0], TEMPLE[1], TEMPLE[2]];
+    part = on;
     const pos = this.model.fur.getAttribute('position'), bone = this.model.fur.getAttribute('aBone');
     const nor = this.model.fur.getAttribute('normal');
     const index = this.model.fur.index!;
@@ -1005,7 +1010,7 @@ export class Pet {
         if (c.paws !== 'none') {
           const left = c.paws === 'both' || cast === 'arm_R', right = c.paws === 'both' || !left;
           if (left && cast !== 'arm_L') armL = c.lift + beat * c.swing;
-          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing;
+          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing * (this.nature.wings ? -1 : 1);
         }
         roll += beat * c.sway + clamp(beat * 2.5, -1, 1) * c.tilt * go;
         const rump = Math.sin(this.wagPhase) * c.rump * go;
@@ -1125,8 +1130,9 @@ export class Pet {
     if (this.sparing) this.spared = this.sparing;
     const hurt = (name: BoneId) => (this.spared === name ? this.spare : 0);
     const hl = hurt('arm_L'), hr = hurt('arm_R');
-    this.pose(b.arm_L, lerp(-sp.armL.x * 1.15, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * 0.75 + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
-    this.pose(b.arm_R, lerp(-sp.armR.x * 1.15, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * 0.75 - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
+    const out = this.nature.wings ? 1.3 : 0.75, up = this.nature.wings ? 0.2 : 1.15;
+    this.pose(b.arm_L, lerp(-sp.armL.x * up, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * out + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
+    this.pose(b.arm_R, lerp(-sp.armR.x * up, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * out - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
     const kick = this.fixed === 'leg' ? 0 : 0.02 + mix.sway * 0.035;
     if (this.fixed === 'leg') kickL = kickR = 0;
     const beat = Math.sin(t * 1.7), ll = hurt('leg_L'), lr = hurt('leg_R');

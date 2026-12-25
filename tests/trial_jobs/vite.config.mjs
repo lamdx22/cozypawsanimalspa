@@ -6,6 +6,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { packModels } from '../../build/pack.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -23,6 +24,7 @@ export default defineConfig({
         return `import { TRIAL } from '../../tests/trial_jobs/levels';\nexport const LEVELS = TRIAL;\n${code.replace(own, 'const REAL:')}\nvoid REAL;\n`;
       },
     },
+    { ...packModels(), apply: 'build' },
     viteSingleFile(),
   ],
   build: { target: 'es2020', assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 20_000 },

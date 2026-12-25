@@ -1,0 +1,2159 @@
+# M10 đợt 1: dữ liệu 30 level
+
+Dữ liệu cho đợt 1 của `docs/M10_DESIGN.md`, cùng định dạng với `docs/LEVELS.md` để chép thẳng vào `src/data/levels.ts`. Trong lúc QA còn kiểm bản 11 thì `docs/LEVELS.md` vẫn là bản đúng; file này chỉ thay nó khi producer bảo.
+Cách đọc `id`, `part`, `dir`, `appears`, `twist`, thứ tự khay và thứ tự nhiệm vụ: giữ như `docs/LEVELS.md`. Chỉ ghi ở đây những gì khác.
+
+**Đã kiểm:** chữ, thứ tự khay, màu, vị trí trên file GLB thật, số giây, mức sao và các phép đếm chống lặp, cho **cả sáu bước**, bằng `node tests/m10/check.mjs`. `// n, cần đo` trong dữ liệu là chỗ dev phải ngắm lại trong game (mục 5). **Chưa kiểm:** chưa ai chơi thử. Số giây của việc mới và của câu đố là ước lượng.
+
+## 1. Bật dần theo sáu bước
+
+Dữ liệu có hai mảng và một con số:
+
+- `FINAL`: 30 level khi xong cả đợt 1.
+- `EARLIER`: nội dung tạm. Mỗi mục là một level đầy đủ, dùng khi `STEP < before`.
+- `STEP`: bước đã làm xong, từ 1 tới 6. **Xong một bước thì tăng `STEP` lên một số**, không sửa gì khác trong dữ liệu.
+
+| `STEP` | Cần có trong game | Level đổi khi bật |
+|---|---|---|
+| 1 | vết và dụng cụ của bản 11; đủ 13 loài bằng model thật và màu lông mới ở mục 4; `DRAIN_IDLE_SEC` (mục 3); bỏ đút bánh; `goo` ở lượt không tắm | cả bảng ở mục 2 |
+| 2 | `glove` (`stuck`, `sand_ear`), `quill`, `shed`, `ice`, `cough`, `rinse`, `dull_shell` | 12, 13, 14, 17, 20, 21, 26, 27, 28, 29 |
+| 3 | phần chung của câu đố, `vines`, `germ` | 9, 12, 18, 24, 27 |
+| 4 | `fleece` | 10, 25 |
+| 5 | `shell`, `bones`, `locket`, `mix` | 15, 21, 22, 30 |
+| 6 | `film`, `gash` | 19, 25, 26 |
+
+- **Mỗi bé giữ một loài, một màu, một phụ kiện từ bước 1 tới bước 6.** Nội dung tạm chỉ đổi việc và câu chuyện, không đổi thú. Nhờ vậy ngay bước 1 đã có đủ 13 loài, và người chơi thử từng bản không thấy một bé đổi loài.
+- Làm xong bước 3 trước bước 2 thì chờ, đừng nhảy số: level 12 và 27 cần việc của cả hai bước.
+- Xong bước 6 thì xoá `EARLIER` và `STEP`, để `LEVELS = FINAL`.
+- Bước nào cũng đạt: không loài nào lặp trong bốn level liền, không việc chính nào lặp trong ba level liền, sáu level có tắm (1, 4, 7, 16, 23, 30).
+
+## 2. Ba mươi level
+
+### Khi xong đợt 1
+
+Số sau tên câu đố là mức. **In đậm** ở cột "Lần đầu gặp" là thứ bản 11 chưa có. Giây là cả level, tính cho người chơi lần đầu.
+
+<!-- tables.mjs: overview -->
+| # | Bé, loài, màu | Việc | Lần đầu gặp | Giây | Có từ bước |
+|---|---|---|---|---|---|
+| 1 | Biscuit, `puppy` gold | **spa:** tắm cả người, bùn | tắm cả người, bùn | 46 | 1 |
+| 2 | Mango, `kitten` orange | **khám:** 3 vết trầy | vết trầy | 44 | 1 |
+| 3 | Clover, `bunny` gray | **khám:** 4 ong đốt | ong đốt | 41 | 1 |
+| 4 | Bao, `panda` classic | **spa:** tắm cả người, bùn, 2 lá, 2 gai | lá, gai | 46 | 1 |
+| 5 | Dumpling, `pug` fawn | **khám:** sốt, 2 vết trầy | sốt | 45 | 1 |
+| 6 | Maple, `fox` red | **spa:** 4 lông rối, 5 lá | lông rối | 39 | 1 |
+| 7 | Peanut, `golden` honey | **spa:** tắm cả người, 2 bùn → **khám:** vết trầy, 2 vết xước | vết xước | 60 | 1 |
+| 8 | Pepper, `tabby` silver | **spa:** 2 lá, gai → **khám:** gãy xương, 2 vết xước | gãy xương | 40 | 1 |
+| 9 | Domino, `hedgehog` brown | **khám:** Gỡ dây 1, 2 bọ, 2 vết xước | **Gỡ dây**, bọ | 36 | 3 |
+| 10 | Daisy, `lamb` blackface | **spa:** cắt len, 3 dằm, vết xước | **cắt len**, dằm | 33 | 4 |
+| 11 | Pudding, `pug` apricot | **spa:** 3 kẹo nhầy → **khám:** 2 ong đốt | kẹo nhầy | 47 | 1 |
+| 12 | Rusty, `fox` amber | **khám:** đau bụng + Tìm bệnh 1 → **spa:** 2 lá, rửa một chỗ | đau bụng, **Tìm bệnh**, **rửa một chỗ** | 56 | 3 |
+| 13 | Cocoa, `bunny` agouti | **khám:** 2 tai đầy cát, 2 mắt đỏ, vết xước | **tai đầy cát**, mắt đỏ | 39 | 2 |
+| 14 | Smokey, `kitten` gray_tabby | **spa:** 2 lá, gỡ cái xô, rửa một chỗ | **gỡ cái xô** | 34 | 2 |
+| 15 | Brownie, `turtle` sea | **khám:** Ghép mai 1, cục u, vết trầy | **Ghép mảnh**, cục u | 40 | 5 |
+| 16 | Noodle, `lamb` cocoa | **spa:** tắm cả người, bùn, 2 lá → **khám:** sốt | - | 56 | 1 |
+| 17 | Scout, `golden` red | **khám:** rụng lông, vết trầy, 2 dằm | **rụng lông** | 48 | 2 |
+| 18 | Momo, `shihtzu` gold | **spa:** Gỡ dây 2, 3 quả ké, 2 lông rối | quả ké | 41 | 3 |
+| 19 | Luna, `tabby` ginger | **khám:** 4 lớp khô, 2 mắt đỏ | **lớp khô** | 34 | 6 |
+| 20 | Juniper, `hedgehog` chestnut | **khám:** 5 đồ cắm trên gai, dằm, cục u | **đồ cắm trên gai** | 35 | 2 |
+| 21 | Bobo, `penguin` gray | **spa:** lá, rửa một chỗ → **khám:** gãy xương + Ghép xương 2 | - | 56 | 5 |
+| 22 | Bean, `pug` silver | **khám:** nốt ngứa + Pha thuốc 1, 2 nốt ngứa, sốt | nốt ngứa, **Pha thuốc** | 41 | 5 |
+| 23 | Mochi, `bunny` dutch | **spa:** tắm cả người, bẩn khô, kẹo nhầy | bẩn khô | 44 | 1 |
+| 24 | Sunny, `puppy` cream | **khám:** Gỡ dây 3, cục u, vết trầy | - | 50 | 3 |
+| 25 | Snowball, `lamb` cream | **spa:** 2 lá, cắt len → **khám:** khép vết rách, vết xước | **khép vết rách** | 46 | 6 |
+| 26 | Olive, `turtle` moss | **spa:** 2 bùn, rửa một chỗ, 2 lớp khô, đánh bóng mai | **đánh bóng mai** | 42 | 6 |
+| 27 | Truffle, `penguin` cocoa | **khám:** chân kẹt băng, sốt + Tìm bệnh 2 | **chân kẹt băng** | 43 | 3 |
+| 28 | Bamboo, `panda` cocoa | **spa:** 2 quả ké, rửa một chỗ → **khám:** đau bụng, sốt | - | 49 | 2 |
+| 29 | Frost, `fox` arctic | **khám:** ho, 2 cục u, sốt | **ho** | 44 | 2 |
+| 30 | Lucky, `puppy` red | **spa:** tắm cả người, bùn, lông rối, quả ké → **khám:** 2 vết trầy, Ghép mặt dây 3 | - | 98 | 5 |
+<!-- / -->
+
+### Nội dung tạm
+
+Level không có trong bảng này thì đã là bản cuối ngay từ bước 1.
+
+<!-- tables.mjs: interim -->
+| # | Ở bước | Bé, loài, màu | Việc | Giây | `drain` |
+|---|---|---|---|---|---|
+| 9 | 1 tới 2 | Domino, `hedgehog` brown | **khám:** 2 gai, 2 bọ, 2 vết xước | 29 | 0.0105 |
+| 10 | 1 tới 3 | Daisy, `lamb` blackface | **spa:** 2 gai, 3 lông rối, 2 vết xước | 32 | 0.0094 |
+| 12 | 1 | Rusty, `fox` amber | **khám:** đau bụng → **spa:** 2 lá, kẹo nhầy | 36 | 0.0091 |
+| 12 | 2 | Rusty, `fox` amber | **khám:** đau bụng → **spa:** 2 lá, rửa một chỗ | 40 | 0.0079 |
+| 13 | 1 | Cocoa, `bunny` agouti | **khám:** 2 mắt đỏ, 2 vết xước, vết trầy | 39 | 0.0078 |
+| 14 | 1 | Smokey, `kitten` gray_tabby | **spa:** 2 lá, 2 kẹo nhầy, lông rối | 31 | 0.01 |
+| 15 | 1 tới 4 | Brownie, `turtle` sea | **khám:** 2 cục u, vết trầy | 30 | 0.0101 |
+| 17 | 1 | Scout, `golden` red | **khám:** vết trầy, cục u, 2 dằm | 48 | 0.0063 |
+| 18 | 1 tới 2 | Momo, `shihtzu` gold | **spa:** 2 lông rối, 3 quả ké, 2 bọ | 37 | 0.0081 |
+| 19 | 1 tới 5 | Luna, `tabby` ginger | **khám:** 2 mắt đỏ, 2 nốt ngứa, cục u | 33 | 0.0092 |
+| 20 | 1 | Juniper, `hedgehog` chestnut | **khám:** 3 dằm, cục u, vết trầy | 52 | 0.0058 |
+| 21 | 1 | Bobo, `penguin` gray | **spa:** 2 lá, lông rối → **khám:** gãy xương, sốt | 45 | 0.0071 |
+| 21 | 2 tới 4 | Bobo, `penguin` gray | **spa:** lá, rửa một chỗ → **khám:** gãy xương | 36 | 0.009 |
+| 22 | 1 tới 4 | Bean, `pug` silver | **khám:** 3 nốt ngứa, sốt | 29 | 0.0105 |
+| 24 | 1 tới 2 | Sunny, `puppy` cream | **khám:** 2 gai, cục u, 2 vết trầy | 41 | 0.0073 |
+| 25 | 1 tới 3 | Snowball, `lamb` cream | **khám:** 2 cục u, 2 gai, 2 dằm | 38 | 0.008 |
+| 25 | 4 tới 5 | Snowball, `lamb` cream | **spa:** 2 lá, cắt len → **khám:** vết trầy, 2 vết xước | 46 | 0.0069 |
+| 26 | 1 | Olive, `turtle` moss | **spa:** 3 lá, 2 gai, 2 kẹo nhầy | 30 | 0.0101 |
+| 26 | 2 tới 5 | Olive, `turtle` moss | **spa:** 2 bùn, rửa một chỗ, đánh bóng mai | 31 | 0.0098 |
+| 27 | 1 | Truffle, `penguin` cocoa | **khám:** gãy xương, vết trầy, cục u | 40 | 0.0076 |
+| 27 | 2 | Truffle, `penguin` cocoa | **khám:** chân kẹt băng, sốt, cục u | 32 | 0.0094 |
+| 28 | 1 | Bamboo, `panda` cocoa | **spa:** 3 quả ké, lông rối → **khám:** đau bụng, sốt | 45 | 0.007 |
+| 29 | 1 | Frost, `fox` arctic | **khám:** 3 cục u, 2 mắt đỏ, sốt | 45 | 0.0067 |
+| 30 | 1 tới 4 | Lucky, `puppy` red | **spa:** tắm cả người, bùn, bẩn khô, lông rối, quả ké → **khám:** vết trầy, vết xước, sốt | 84 | 0.0036 |
+<!-- / -->
+
+## 3. `drain` và số sao
+
+**Mục tiêu:** người chơi lần đầu, không làm sai, được 3 sao; sai 3 lần thì còn 2 sao. Theo số của bản 11, sai 3 lần vẫn được 3 sao ở mọi level tới level 19.
+
+Giữ nguyên `STAR3` 0.70, `STAR2` 0.40, `COMFORT_WRONG` 0.05, vì vạch sao trên thanh Comfort và luật cũ đang dựa vào chúng. Chỉ đổi `drain`.
+
+```
+Comfort lúc xong = 0.50 + 0.60 - D - 0.05 * số lần sai         D = lượng mất theo thời gian
+sai 2 lần vẫn 3 sao:  D <= 0.30          sai 3 lần còn 2 sao:  D > 0.25
+chọn D = 0 ở level 1-3,  0.26 ở level 4-6,  0.29 ở level 7-30
+
+giây chăm sóc = 1.25 * ( tổng(giây làm việc + 1.2 s mỗi bước) + 2.2 s * số dụng cụ cần của từng lượt ) + 3 s * số dụng cụ gặp lần đầu trong game
+drain         = D / max(24, giây chăm sóc), làm tròn 4 chữ số
+tổng level    = giây chăm sóc + giây nghĩ câu đố + 1.5 s + 2.2 s nếu đổi phòng
+```
+
+- **Câu đố không tính vào giây chăm sóc**, vì Comfort không tụt trong lúc nghĩ. Không còn bước đút bánh. Tắm 11.5 s.
+- Giây làm việc của vết cũ như `docs/LEVELS.md` mục 5. Vết mới, **ước lượng**: `rinse` 4 (da rùa 2), `stuck` 5 (tính 2 bước), `sand_ear` 3, `quill` 1, `shed` 5, `ice` 5, `cough` 8.4, `dull_shell` 6, `fleece` 8, `film` 2, `gash` 6 (tính 2 bước), `splinter` có `found` 0.6, `vines`, `shell`, `locket` 0.
+- Giây nghĩ theo mức 1, 2, 3: `vines`, `shell`, `bones`, `locket` 12, 17, 22; `germ` 10, 15, 20; `mix` 12, 16, 22.
+- Sai trong câu đố trừ riêng, mỗi câu tối đa 0.06. Chỉ sai trong câu đố thì vẫn 3 sao; sai 2 dụng cụ cộng sai hết mức ở câu đố thì còn 2 sao.
+- Level nào giữ nguyên qua nhiều bước mà số tính ra hơi khác nhau (một dụng cụ gặp lần đầu ở đó tại bước này, đã gặp ở level trước tại bước khác) thì lấy một số ở giữa, lệch không quá 0.0004.
+- Level 1-3 cố ý để `drain` 0 vì là phần dạy, nên sai 3 lần vẫn 3 sao. Muốn áp cùng luật thì đặt 0.0058, 0.0062, 0.0066.
+
+Kết quả, bước 6. Tính cả sáu bước: không sai 0.80-0.84, sai 2 lần 0.70-0.74, sai 3 lần 0.65-0.69.
+
+<!-- tables.mjs: stars -->
+| # | Giây chăm sóc | Giây câu đố | `drain` | Không sai | Không sai, chậm hơn 1.3 lần | Sai 2 | Sai 3 |
+|---|---|---|---|---|---|---|---|
+| 1 | 45 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
+| 2 | 42 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
+| 3 | 40 | - | 0 | 1.00 | 1.00 | 1.00 | 0.95 |
+| 4 | 44 | - | 0.0059 | 0.84 | 0.76 | 0.74 | 0.69 |
+| 5 | 44 | - | 0.006 | 0.84 | 0.76 | 0.74 | 0.69 |
+| 6 | 37 | - | 0.007 | 0.84 | 0.76 | 0.74 | 0.69 |
+| 7 | 56 | - | 0.0052 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 8 | 36 | - | 0.008 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 9 | 23 | 12 | 0.0121 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 10 | 32 | - | 0.0092 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 11 | 43 | - | 0.0067 | 0.81 | 0.73 | 0.71 | 0.66 |
+| 12 | 42 | 10 | 0.0068 | 0.81 | 0.73 | 0.71 | 0.66 |
+| 13 | 37 | - | 0.0078 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 14 | 33 | - | 0.0089 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 15 | 27 | 12 | 0.0108 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 16 | 52 | - | 0.0056 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 17 | 46 | - | 0.006 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 18 | 23 | 17 | 0.0121 | 0.82 | 0.74 | 0.72 | 0.67 |
+| 19 | 32 | - | 0.0091 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 20 | 34 | - | 0.0086 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 21 | 35 | 17 | 0.0083 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 22 | 28 | 12 | 0.0105 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 23 | 42 | - | 0.0069 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 24 | 27 | 22 | 0.0108 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 25 | 42 | - | 0.0068 | 0.81 | 0.73 | 0.71 | 0.66 |
+| 26 | 40 | - | 0.0072 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 27 | 26 | 15 | 0.0112 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 28 | 45 | - | 0.0065 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 29 | 43 | - | 0.0068 | 0.81 | 0.72 | 0.71 | 0.66 |
+| 30 | 73 | 22 | 0.004 | 0.81 | 0.72 | 0.71 | 0.66 |
+<!-- / -->
+
+### Không chạm thì Comfort ngừng tụt
+
+`DRAIN_IDLE_SEC: 8` trong `balance.ts`. Cần có vì `drain` cao nhất nay là 0.0121 (bản 11: 0.0065): không có luật này thì bé bỏ máy xuống lúc mới vào level đó sẽ thua sau khoảng 41 giây.
+
+- Đồng hồ đếm từ lúc **ngón tay cuối cùng rời màn hình**. Đủ 8 giây thì `drain` coi như 0. Chạm lại bất cứ đâu trong màn chơi (bé, khay, chỗ trống) thì tụt tiếp ngay, đồng hồ về 0.
+- Giữ yên ngón **vẫn là đang chạm**: đo nhiệt độ, giữ túi đá, giữ mặt nạ hơi ấm thì Comfort tụt như thường.
+- Đồng hồ về 0 khi vào `care`, sau `move`, sau khi câu đố đóng lại, và khi `resume`.
+- Không trả lại phần đã tụt, không có hình hay chữ báo. Mặt bé giữ nguyên.
+- **Gợi ý chạy như cũ**, theo đồng hồ riêng của chúng (3, 8, 14 giây). Sai dụng cụ vẫn trừ 0.05 như cũ.
+
+**Vẫn thua được.** `node tests/m10/comfort.mjs` chơi thử trên giấy đủ 30 level, sáu bước:
+
+| Người chơi | Kết quả |
+|---|---|
+| bỏ máy ngay từ đầu | không thua, Comfort dừng ở 0.40-0.47 |
+| ngón luôn trên màn hình mà không làm xong việc nào | thua ở mọi level từ 4, sau 41-139 giây |
+| 12 giây mới chạm một cái, không làm xong việc nào | thua ở mọi level từ 4, sau 56-198 giây |
+| chỉ toàn làm sai | thua ở **mọi** level, kể cả 1-3, sau 8 tới 10 lần sai |
+| chậm gấp 2 và cứ 6 giây sai một lần | thua ở 23 trong 27 level (bước 6) |
+| chậm gấp 3, không sai | thắng, 1 sao |
+| chậm gấp 5, không sai | thua ở mọi level từ 4 |
+
+Test phải sửa khi lên M10 (chưa sửa `docs/TEST_PLAN.md`): F-04 đang đợi 20 giây không chạm, nay chỉ tụt trong 8 giây đầu, muốn đo đủ 20 giây thì giữ ngón ở chỗ trống; F-06 thua ở lượt 2 bằng cách làm sai, không phải bằng cách chờ. Thêm một ca: không chạm 30 giây ở level 9, Comfort chỉ giảm bằng 8 giây `drain`, chạm lại thì giảm tiếp.
+
+### Đo giây
+
+Mọi số giây ở trên là **ước lượng**. QA sẽ đo ở bước 1 bằng script chơi như người, người dùng cũng chơi thử. Có số đo thì sửa `WORK` và `THINK` trong `tests/m10/rules.mjs`, chạy `node tests/m10/tables.mjs --write`: nó tính lại mọi `drain` và mọi bảng trong file này. Nếu lệch đều một phía thì chỉ cần chỉnh `DRAIN_SCALE` = giây ước lượng / giây đo được.
+
+## 4. Loài, màu lông, phụ kiện
+
+Số ở đây chép từ `src/data/species.ts` và `src/data/coats.ts` của nhánh `coats`. Từ nay **sửa ở docs trước**. Đợt 1 dùng đủ 13 loài, tất cả bằng model thật.
+
+### Loài mới
+
+Góc mặt buồn tính bằng độ, bên trái; bên phải lấy đối xứng. `tail`, `paw` là góc lớn nhất, tính bằng radian; `-` là không giới hạn riêng. Cột `cheer` chỉ ghi chỗ khác `STILL`.
+
+| Loài | `hide` | Buồn: `lid`, `brow`, `ear` | `tears` | `tail` | `paw` | `cheer` | Trông ra sao khi thắng |
+|---|---|---|---|---|---|---|---|
+| `golden` | `groomed` | [20, -6], -20, [0, 0, 0] | 0 | 0.42 | 0.62 | beat 2, paws one, lift 0.42, swing 0.1, tilt 0.12, rump 0.05, wag 0.42, wagHz 4.2 | giơ một chân trước, đuôi quét sàn |
+| `tabby` | `groomed` | [17, -15], -32, [8, 22, -34] | 0 | 0.21 | 0.4 | beat 0.9, sway 0.03, tilt 0.2, wag 0.21, wagHz 0.9, slowBlink true | nhắm mở mắt thật chậm, ngả đầu |
+| `lamb` | `curly` | [19, -11], -30, [6, 0, -26] | 0 | - | 0.3 | beat 1.8, hop 0.13, twist 0.12, wag 0.5, wagHz 6 | nhảy cẫng cả bốn chân |
+| `hedgehog` | `spines` | [20, -10], -26, [8, 0, -14] | 0 | - | - | beat 1.5, paws both, lift 0.7, swing 0.25, sway 0.13 | lắc lư như quả bóng, hai tay giơ |
+| `turtle` | `skin` | [21, -8], -22, [0, 0, 0] | 1 | - | 0.35 | beat 0.6, sway 0.07, tilt 0.2, wag 0.3, wagHz 1.4 | chậm rãi nghiêng hai bên |
+| `penguin` | `down` | [21, -9], -22, [0, 0, 0] | 0 | - | - | beat 2.6, paws both, lift 0.75, swing 0.9, sway 0.05, hop 0.07; `wings`: hai chi trước dang sang bên và vỗ cùng lúc | vỗ cánh, nhún |
+| `shihtzu` | `long` | [17, -13], -30, [6, 0, 5] | 0 | - | - | beat 1.2, sway 0.09, tilt 0.16, rump 0.08, wag 0.6, wagHz 3.4 | cả tấm rèm lông đung đưa |
+| `pug` | `velvet` | [19, -9], -16, [10, 0, -6] | 0 | - | - | beat 0.8, tilt 0.24, rump 0.16, wag 0.5, wagHz 3.2 | lắc mông, ngả đầu hai bên |
+| `fox` | `groomed` | [10, -17], -36, [8, 20, -30] | 0 | 0.17 | - | bow 0.6, rump 0.05, wag 0.17, wagHz 2.6 | rạp ngực xuống, vểnh mông |
+
+- `puppy`, `kitten`, `bunny`, `panda` là `plush`, vẫn có mặt: cún ở level 1, 24, 30, mèo ở 2, 14, thỏ ở 3, 13, 23, gấu trúc ở 4, 28.
+- `pug`, `fox` nay dùng model thật, `BORROWS` đã bỏ. Đuôi cáo nằm vòng bên hông: chỉ quét được 10 độ mỗi bên, quá nữa thì chui xuống sàn hoặc đâm vào chân, nên lúc mừng dựa vào cú rạp ngực.
+- Góc mặt buồn của `penguin`, `shihtzu`, `pug`, `fox` lấy từ script dựng model (`pet.sad`), đã so với ảnh `*_sad.png` trong `art/pets_v3/renders/`.
+- **`shihtzu` vẽ với mái đã cắt** (`_SHORN` của đầu = 1) cho tới khi có việc cắt mái ở đợt 2. Mái dài che gần hết mắt, người chơi sẽ không đọc được bé vui hay buồn. Túm tóc giữ nguyên. Bật mái dài lại: bỏ `cropped` của loài này trong `src/data/species.ts`.
+
+### Màu lông mới
+
+Mã màu ở khối `NEW_COATS`, mục 10: thêm vào `COATS`, sau `fox`. Khối này trùng với nhánh `coats`, không thêm màu nào.
+
+- **Rùa:** Olive (level 26) là `moss`, con xanh lá, **không đổi**: bùn màu `#4A6282` của level này sẽ chìm vào mai của `sea`. Brownie (level 15) đổi từ `sand` sang `sea`, vì `sand` nhìn nhạt trên nền phòng; chuyện của Brownie không nhắc màu. `sea` **chưa ai xem trong game**.
+- Mỗi màu mới dùng cho đúng một bé, như luật cũ. Màu chưa giao cho level nào: `golden` cream; `tabby` brown; `hedgehog` snow; `turtle` sand; `penguin` slate; `shihtzu` gray, caramel.
+
+### Phụ kiện
+
+- **Nhím:** Domino và Juniper đội `acc_crown`. Không `acc_collar`, không `acc_leafhat`. Số gai xuyên qua mũ, đo trên GLB, trong 147 gai ở đầu: vương miện 6, hoa 7, nơ 9, mũ tiệc 22, mũ lá 67. Từ M10 game ép gai nằm rạp dưới `acc_leafhat` và `acc_partyhat` (`HOLLOW` trong `src/pet/dress.ts`), nên hai mũ này cũng dùng được.
+- **Rùa:** cổ khuất sau đầu nên không đeo `acc_collar`. Brownie `acc_bow`, Olive `acc_leafhat`.
+- **Bobo** (level 21) đội `acc_leafhat`, để hai bé liền nhau không cùng đội vương miện.
+- **Momo** (level 18, `shihtzu`) cài `acc_flower` ngay gốc túm tóc: đo trên GLB thì thấy 98% bông hoa, che bớt cái nơ hồng có sẵn. `acc_collar` chỉ thấy 56% vì râu che, `acc_partyhat` và `acc_leafhat` bị túm tóc đâm xuyên: đừng dùng ba món này. `acc_bow` che trọn nơ hồng và gốc túm tóc, `acc_crown` ôm quanh túm tóc: dùng được.
+- **Truffle** (level 27, `penguin`) đeo `acc_collar`, thấy trọn. Cánh cụt và cáo hợp cả sáu món.
+- **Pug:** hợp cả năm món đội đầu. Không `acc_collar`: cổ ngắn, vòng cổ nằm ngang miệng.
+- **Vương miện** của mọi loài lông thật được hạ theo độ dài lông quanh vành (`rim` trong `src/pet/model.ts`), không còn lơ lửng trên đầu lông ngắn.
+- **Cừu cạo len xong thì mũ bay lơ lửng** (level 10 nơ, level 25 mũ tiệc): `a_hat` ở độ cao 0.935, đỉnh đầu có len 0.974, cạo rồi còn 0.879. Hạ mũ khoảng 0.09 theo phần len đã cạo trên đầu.
+
+### Màu của vết
+
+`tint` nay dùng thêm được cho `rinse` (màu vết bẩn) và `film` (màu miếng khô). Bỏ trống thì `rinse` là nâu bùn `#6B4930`, `film` là kem `#E9DDC0`.
+
+| Level | Vết | Màu |
+|---|---|---|
+| 6 | lá | `#F2C12E` |
+| 12 (tạm) | kẹo nhầy | `#8C1CA9` |
+| 12 | rửa một chỗ | `#8C1CA9` |
+| 14 | rửa một chỗ | `#B07A34` |
+| 16 | bùn | `#E3B25C` |
+| 16 | lá | `#8FB52C` |
+| 19 | lớp khô | `#2F7BD9` |
+| 19 | lớp khô | `#8A4FD0` |
+| 19 | lớp khô | `#17A398` |
+| 19 | lớp khô | `#E0408F` |
+| 21 | lá | `#3F9A4A` |
+| 21 | rửa một chỗ | `#5B4636` |
+| 23 | bẩn khô | `#4B2417` |
+| 23 | kẹo nhầy | `#D98A2B` |
+| 26 (tạm) | lá | `#D9482E` |
+| 26 (tạm) | kẹo nhầy | `#E8A21C` |
+| 26 | bùn | `#4A6282` |
+| 26 | rửa một chỗ | `#4A6282` |
+| 26 | lớp khô | `#E9DDC0` |
+| 28 | rửa một chỗ | `#232227` |
+
+## 5. Vị trí vết
+
+Mọi `dir` đã thử bằng tia trên GLB thật, ở bốn khổ màn, tư thế buồn: không trúng mặt, không bị che, đủ xa nhau, không chìm màu. Model lấy ở `src/assets/pets/`, chưa có thì ở `art/pets_v3/glb/` (riêng `golden`, `tabby` là `puppy.glb`, `kitten.glb` trong `art/pets_v2/glb/`).
+
+**`// n, cần đo`** đánh dấu chỗ tia chưa nói hết được: vết trên thân và trán cừu, đồ cắm trên gai, mọi thứ trên mai rùa, miếng khô và chân gãy của mèo mướp, cánh gãy của cánh cụt, quả ké trên chân chó lông dài. Ngắm trong game rồi sửa số **ở đây** và xoá dấu.
+
+**Đổi thú cho một level thì phải ngắm lại mọi `dir` của level đó.** Tai mỗi loài một cỡ: vết cào ở `ear_R` viết cho `puppy` đã trượt khỏi tai `tabby` ở level 7. Các `dir` dưới đây đo trên đúng loài của level.
+
+- **Rùa:** tia vào `body` trúng mai. Mai nằm bên phải màn hình, đầu che góc dưới trái, nên hai miếng `film` nằm phía trên mai.
+- **Cừu, còn len:** không đặt vết nhỏ lên len vì khó đọc giữa các lọn. Vết nhỏ chỉ ở tai, trán, chân; riêng lông rối thì được nằm trên len. Trong level có cắt len, trước đó chỉ có lá ở tai, vì vật nằm trên len sẽ lơ lửng nếu bé cạo trước. Level 16 không cạo nên bùn nằm trên **đầu**.
+- **Cừu, sau khi cạo** (level 10, 25): vị trí đo trên **thân đã cạo** (`_SHORN`), ở ngực và sườn bên phải màn hình. `dir` vẫn bắn vào thân có len như cũ, rồi đi theo đỉnh đó vào trong. `settle()` trong `src/pet/seat.ts` đang xét trên thân còn len: với vết chờ `fleece` thì phải xét trên thân đã cạo, không thì vết bị dời nhầm chỗ.
+- **Nhím:** vết trên `body` nằm ở bụng. `quill` cắm ở **vành gai**, `dir` chĩa sang bên và lên trên, nên luật "da quay về camera" không áp cho nó.
+- **Cánh cụt:** không có tai nên lá nằm trên đầu. Cánh là `arm_*`, quấn bột vào cánh. Bụng trắng là chỗ vết đỏ rõ nhất.
+- **Chó lông dài:** lông phủ như cái chuông, chân chỉ lộ bàn. Đặt ở tai, thân, bàn chân; không đặt gì trên đầu, vì mái dài hay ngắn sẽ làm lệch chỗ.
+- **Cáo thật** ngồi chống chân trước, chân sau nép hai bên: `dir` ở level 6 viết lại hết. Nếu game còn vẽ cáo bằng thân mèo thì level 6 trông lệch; đó là lỗi model, đừng sửa số ở đây.
+- **Mèo mướp, level 8:** chân trước ngắn, chỉ thấy 56% chiều dài, 41 px ở màn 360. Thấp hơn luật cũ (65%, 50 px). Xem thật trên máy nhỏ; khó quấn thì nới vùng chạm của `wrap`, đừng đổi loài.
+- **`FLEA_HOPS[4]`** đổi thành `{ part: 'body', dir: [0, -0.2, 0.98] }`: số cũ rơi vào miệng của nhím, mèo mướp và golden. Số mới đúng trên mọi loài đang có bọ ở cả sáu bước.
+- Các loại không đọc `dir`: `bath`, `vines`, `fleece`, `shed`, `ice`, `cough`, `shell`, `dull_shell`, `stuck`, `locket`. `sand_ear` và `rinse` chỉ đọc `part`.
+
+## 6. Luật đi kèm dữ liệu
+
+**Trường mới của `AilmentDef`**
+
+| Trường | Ý nghĩa |
+|---|---|
+| `puzzle: { kind, hard }` | Cùng kiểu `PuzzleDef` của nhánh `puzzles`; `kind` cần thêm `shell`, `bones`, `locket`, `mix`. Với `vines`, `shell`, `locket` thì `kind` trùng `type` và câu đố **là** cả vết. `germ`, `bones`, `mix` là **một bước thêm** |
+| `found: true` | Dằm đã lộ sẵn: chỉ cần `tweezers`, được nằm ở spa |
+| `look` | Đồ cắm trên gai: `apple`, `leaf`, `paper`, khớp model `quill_*` |
+
+**Bước và số việc**
+
+- **Loài thiếu tai hoặc đuôi** (`turtle`, `penguin` không có tai): lúc tắm không đòi phần đó, cả ở thanh tiến độ lẫn chỗ bé chỉ cho người chơi. Đợt 1 không có level nào tắm hai loài này.
+- `germ` đứng ngay trước thuốc: `thermometer` hoặc `stethoscope`, rồi `magnifier`, rồi `syrup`. `bones`: `xray`, `glove`, `wrap`. `mix`: pha xong mới bôi được `ointment`, và **mọi** `rash` của lượt cùng chờ.
+- Số việc để chia Comfort: mỗi bước dụng cụ một việc, cộng một việc cho mỗi `germ`, `bones`, `mix`. `vines`, `shell`, `locket` là một việc.
+- `rinse` trên da rùa chỉ cần `shower`. Loài khác cần `shower` rồi `dryer`.
+- Khay: `vines` đứng đầu, `quill` xếp chung với những thứ gỡ ra trước, `mud` đứng trước cả `rinse` như đứng trước `bath`.
+
+**Chỗ dữ liệu cần code hiểu đúng**
+
+- **`appears` chờ `fleece` hoặc `stuck`** (level 10, 14, 25): vết lộ dần theo tay người chơi như lúc tắm, không nảy ra. Các loại khác thì hiện khi vết kia xong.
+- **Level 9, 18, 24:** khi dây còn quấn, nhíp chỉ nắm đầu dây. Vết khác vẫn thấy và vẫn chữa được bằng dụng cụ khác.
+- **Level 26:** xối lên mai còn bùn đặc thì chỉ ướt, đánh bóng lên mai còn bẩn thì chưa bóng. Cả hai **không tính sai**; bé nghĩ tới dụng cụ cần trước.
+- **Level 11, 14 (tạm) và 26 (tạm):** `goo` nằm ở lượt không có tắm. Đọc code bản 11 thì đã chạy được, chưa thử trong game.
+
+**Câu hỏi của từng câu đố**, cố định theo mức
+
+| Level | Câu đố | Trên bàn | Đáp án |
+|---|---|---|---|
+| 9, 18, 24 | `vines` 1, 2, 3 | `KNOTS` trong `src/data/puzzles.ts` (nhánh `puzzles`); mức 3 có 6 sợi, không phải 7 như M10_DESIGN | sợi trên cùng trước |
+| 12 | `germ` 1 | ba lọ: `germ_star`, `germ_round`, `germ_moon` | sao |
+| 27 | `germ` 2 | bốn lọ: sao 3 chấm, sao 5 chấm, tròn 3 chấm, trăng | sao 3 chấm |
+| 15 | `shell` 1 | `shard_3_1` tới `shard_3_3` | mỗi mảnh một chỗ |
+| 21 | `bones` 2 | `bone_shard_1` tới `bone_shard_4`; mảnh 2 và 3 gần giống nhau | theo vạch hồng nối qua mép |
+| 30 | `locket` 3 | `heart_shard_1` tới `heart_shard_5`, thừa `heart_shard_x`; mảnh 3 và 4 nằm xoay 90° | nối liền hình bàn chân ở giữa |
+| 22 | `mix` 1 | đỏ, vàng, xanh; bong bóng hỏi màu tím | đỏ và xanh |
+
+Mặt dây trái tim: artist làm **dấu chân** thay cho chữ L ở ví dụ 2 của M10_DESIGN. Dễ hiểu hơn cho bé chưa biết đọc, nên giữ theo model.
+
+## 7. Chuyện: câu nào đổi
+
+Tên bé, năm chương, trang đoàn tụ và thư giữ nguyên. Level 1 tới 7 không đổi câu nào. Từ level 8, dưới đây là câu của **bản cuối** khác với bản 11; dòng nhiệm vụ xem trong dữ liệu. Nội dung tạm có câu riêng khi việc của nó khác.
+
+| # | Câu mới |
+|---|---|
+| 8 Pepper | `hello`: Easy now. Leaves first, then that paw!<br>`ending`: A heart sticker for a brave cat! Who is in the log? |
+| 9 Domino | `call`: Domino hid in a hollow log full of fleas. The vines hugged him tight!<br>`hello`: All tied up! Which vine is on top?<br>`twist`: Free! Oh, one more flea was in there! |
+| 10 Daisy | `hello`: So much wool! And something in it pokes.<br>`twist`: Look, splinters! So that was the poking. |
+| 11 Pudding | `hello`: Candy in his fur! Bees love candy too!<br>bỏ `twist` |
+| 13 Cocoa | `call`: Cocoa found a torn treasure map! Then the wind blew sand everywhere.<br>`hello`: Sand in her eyes! Sand in her ears, too!<br>bỏ `twist` |
+| 14 Smokey | `call`: Smokey dug for map piece two. Is it in this bucket? Pop! Stuck!<br>`hello`: Hello? Is there a cat in that bucket?<br>`twist`: There you are! With sand on your nose! |
+| 15 Brownie | `call`: Brownie ran after the crab. Slowly. Then came a slippery rock!<br>`hello`: Bonk! Three bits of shell popped off. |
+| 16 Noodle | `hello`: Is that a lamb or a sand castle?<br>`twist`: All clean! But oh, he feels so hot. |
+| 17 Scout | `hello`: What a jump! And what a lot of loose fur!<br>`twist`: Hm? The old wood left splinters too! |
+| 18 Momo | `hello`: All rolled up! Which grass is on top? |
+| 19 Luna | `hello`: Oh, Luna! That paint is dry as a mask! |
+| 20 Juniper | `call`: Juniper built the stage all by herself. Everything stuck to her. OUCH!<br>`hello`: Is she a hedgehog or a party table?<br>`twist`: A tiny splinter! Wood is pokey too. |
+| 21 Bobo | `ending`: One wing can still go boom, boom, boom!<br>bỏ `twist` |
+| 22 Bean | `hello`: Itchy spots! Was it the berry cupcake?<br>bỏ `twist` |
+| 24 Sunny | `hello`: Is that Sunny or a string of lights?<br>bỏ `twist` |
+| 25 Snowball | `twist`: Oh! A long scrape under all that wool. |
+| 26 Olive | `call`: Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!<br>`hello`: Brrr! Is there a turtle under that mud?<br>bỏ `twist` |
+| 27 Truffle | `call`: Truffle took a short cut over the ice. He stopped to look. Too long!<br>`hello`: Brrr! His feet are frozen in! |
+| 28 Bamboo | `hello`: So much coal dust! And prickly burrs! |
+| 29 Frost | `hello`: Cough, cough! Frost played too long. |
+
+## 8. Script kiểm
+
+| Lệnh, chạy từ thư mục game | Làm gì |
+|---|---|
+| `node tests/m10/check.mjs` | kiểm đủ sáu bước. Thêm `--step 1`, `--level 7`, `--suggest` (gợi ý `dir`), `--data-only` (không cần model) |
+| `node tests/m10/comfort.mjs` | người chơi nhanh, chậm, sai, bỏ máy: ai thua, ai mấy sao |
+| `node tests/m10/tables.mjs` | báo `drain` và bảng nào trong file này đã cũ; `--write` thì ghi lại |
+
+Cả ba đọc thẳng file này. Khi `FINAL`, `EARLIER`, `STEP` đã nằm trong `src/data/levels.ts` thì thêm `--levels src/data/levels.ts` để kiểm chính dữ liệu trong game. `tests/check_levels.mjs` và `tests/tray_order.mjs` để nguyên cho bản 11.
+
+### Luật đã nới so với script của bản 11
+
+1. **Chạy đủ sáu bước.** Lấy `levelsAt(1)` tới `levelsAt(6)`, kiểm từng bộ 30 level. Không còn `--write` cho `dir`: script chỉ in gợi ý.
+2. **Dụng cụ cần có** phụ thuộc bé và câu đố, không còn là bảng `NEEDS` cố định: dùng `stepsOf(def)`, thêm `rinse` trên da trơn (chỉ `shower`), `splinter` có `found` (chỉ `tweezers`), `bones` (thêm `glove`), `germ` (thêm `magnifier`).
+3. **Phòng.** Chỉ ở spa: thêm `rinse`, `fleece`, `stuck`. Chỉ ở phòng khám: thêm `sand_ear`, `quill`, `shed`, `ice`, `cough`, `shell`, `locket`, `gash`. `splinter` có `found` thì được ở spa, không có thì vẫn chỉ ở phòng khám. Hai phòng đều được: `vines`, `film`, `dull_shell`. Lược và máy sấy được có ở phòng khám.
+4. **Bẩn nặng khi không tắm.** `goo` được phép. `mud` được phép khi lượt có `rinse`. `grime` vẫn phải có tắm. Lượt có tắm giữ luật cũ: một hoặc hai chỗ bẩn nặng. Bỏ luật "có `scrubber` thì phải tắm".
+5. **Thời gian** theo mục 3: một level từ 28 tới 105 giây (cũ 40 tới 100), `bath` 11.5 (cũ 19.3), bỏ 4 giây đút bánh, thêm giây nghĩ của câu đố. Kiểm thêm `drain`: lệch công thức quá 0.0004 là lỗi.
+6. **Độ dài lông.** `bald skin` đang chặn ở 0.2, trong khi lông ngắn thật của golden, pug, nhím chỉ 0.06 tới 0.2. Đổi theo `bare` của `MAKES` trong `src/pet/hide.ts`: `plush` 0.25, các kiểu khác 0.1, `skin` không kiểm. Áp cho `mud`, `grime`, `goo` và vết phẳng (`cut`, `scratch`, `rash`, `film`, `gash`), vì `settle()` dời vết phẳng khỏi chỗ ngắn hơn số này. `tangle` giữ 0.2.
+7. **Loài thiếu bộ phận.** `turtle`, `penguin` có `ear_*` là node rỗng: không báo lỗi khi thiếu lông, chỉ báo khi có vết đặt vào đó.
+8. **`quill`** nằm ở vành gai: không kiểm "bị che", góc nhìn chỉ cần từ -0.3.
+9. **`fracture`:** thấy từ 55% chiều dài chi và từ 40 px (cũ 65%, 50 px), vì mèo mướp chân ngắn.
+10. **Vết không có một điểm** (danh sách "không đọc `dir`" ở mục 5, thêm `sand_ear`, `rinse`): bỏ qua khi kiểm vị trí và khoảng cách.
+11. **`tint`** được dùng cho `rinse`, `film`; kiểm lệch màu với lông như các loại kia.
+12. **`FLEA_HOPS`** chỉ kiểm trên loài có bọ ở bước đang xét. Cừu, cáo, cánh cụt, rùa còn điểm nhảy rơi vào mắt, vào len hoặc bị che (`--all-fleas` để xem), nên chưa giao bọ cho bốn loài này.
+13. **`film`:** hai miếng cách nhau ít nhất 1.35 lần khoảng cách thường, vì miếng to.
+14. **Vết chờ `fleece`** đo trên thân đã cạo: lấy tam giác tia trúng trên thân có len, cộng `_SHORN` vào ba đỉnh, rồi mới kiểm mặt, bị che và khoảng cách.
+15. **Vết nhỏ trên len** của cừu chưa cạo là lỗi, trừ `mud` và `tangle`.
+16. **Thứ tự khay:** thêm bước của vết mới vào `STEPS`; thêm `quill` vào `PULL`; `vines` hạng -1, trước cả nhóm gỡ ra; `mud` hạng 1 khi lượt có `bath` **hoặc** `rinse`. Nhiệm vụ toàn vết ẩn vẫn xếp cuối.
+
+Ngoài script: câu "mỗi level thêm đúng một điều mới" ở `docs/LEVELS.md` mục 4 thành **tối đa ba**.
+
+### Phép đếm chống lặp
+
+Xét **mọi** cụm level liền nhau, không chỉ các cụm chia sẵn. Ba tên `shell`, `bones`, `locket` tính chung là một thứ "Ghép mảnh".
+
+| Phép đếm | Báo lỗi khi | Từ bước |
+|---|---|---|
+| Loài | hai bé cùng loài trong 4 level liền | 1 |
+| Loài trong chương | một chương 6 level có hai bé cùng loài | 1 |
+| Việc chính (loại vết tốn nhiều giây nhất của level, tính cả giây nghĩ; `germ`, `bones`, `mix` tính riêng) | trùng nhau trong 3 level liền | 1 |
+| Tắm cả người | nhiều hơn 8 level | 1 |
+| Level dài | hai level liền đều từ 55 giây | 1 |
+| Level ngắn | 3 level liền không có level nào từ 45 giây trở xuống | 1 |
+| Phòng | 3 lượt liền cùng một phòng (đã có) | 1 |
+| Khay một món | mọi lượt của level chỉ có một dụng cụ | 1 |
+| Thứ mới | từ level 7, hai level liền không có loại vết hay câu đố nào gặp lần đầu | 6 |
+| Câu đố | từ level 7, 3 level liền không có câu đố | 6 (đạt từ bước 5) |
+| Số sao | theo `drain` và giây chăm sóc: không sai mà dưới 0.70, kể cả khi chậm 1.3 lần; sai 2 mà dưới 0.70; sai 3 mà vẫn từ 0.70. Bỏ qua level 1-3 | 1 |
+| Khớp câu đố | `puzzle.kind` không hợp với `type`: `bones` chỉ ở `fracture`, `germ` ở `tummy` hoặc `fever`, `mix` ở `rash`; `vines`, `shell`, `locket` thiếu `puzzle` | 3 |
+
+Hiện nay:
+
+<!-- tables.mjs: repeat -->
+| Bước | Số loài | Level 7-30 có thứ gặp lần đầu | Level có câu đố | Ngắn nhất - dài nhất |
+|---|---|---|---|---|
+| 1 | 13 | 11/24 | - | 29-84 giây |
+| 2 | 13 | 16/24 | - | 29-84 giây |
+| 3 | 13 | 16/24 | 9, 12, 18, 24, 27 | 29-84 giây |
+| 4 | 13 | 17/24 | 9, 12, 18, 24, 27 | 29-84 giây |
+| 5 | 13 | 18/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 31-98 giây |
+| 6 | 13 | 19/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 33-98 giây |
+<!-- / -->
+
+## 9. Nếu sau này `bunny` và `panda` có dáng mới
+
+**`bunny`**
+- Dáng: đứng nhón trên hai chân sau dài, hai tay co trước ngực, tai dựng cao hơn cả đầu. Bóng dáng cao và mảnh nhất đội, chưa con nào có.
+- Việc riêng: giữ `sand_ear`, thêm "tai thắt nút": hai tai dài quấn vào nhau, đeo găng cầm chóp tai đi ngược vòng xoắn rồi kéo ra.
+
+**`panda`**
+- Dáng: ngồi ngả lưng như trên ghế lười, bụng tròn ở giữa, bốn lòng bàn chân hồng quay ra trước, ôm một món đồ trên bụng.
+- Việc riêng: `hug` của đợt 2 (cù bụng cho cười rồi buông tay). Dáng này sinh ra cho việc đó, và lòng bàn chân lộ ra là chỗ nhổ dằm, gỡ quả ké dễ thấy.
+
+## 10. Dữ liệu
+
+### Kiểu dữ liệu
+
+Chỉ ghi phần khác `src/data/levels.ts`. `treat` giữ lại trong `ToolId` để sau này mở lại phần thưởng cuối level.
+
+```ts
+import type { PuzzleDef } from './puzzles';
+
+export type PetId = 'puppy' | 'pug' | 'kitten' | 'bunny' | 'panda' | 'fox' | 'golden' | 'tabby' | 'lamb' | 'hedgehog' | 'turtle' | 'penguin' | 'shihtzu';
+export type ToolId =
+  | 'tweezers' | 'sponge' | 'scrubber' | 'shower' | 'dryer' | 'bandage' | 'brush' | 'treat'
+  | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier'
+  | 'glove' | 'clipper' | 'polish' | 'mist' | 'ribbon';
+export type AilmentType =
+  | 'bath' | 'mud' | 'grime' | 'goo' | 'leaf' | 'thorn' | 'burr' | 'scratch' | 'tangle' | 'flea'
+  | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter'
+  | 'rinse' | 'stuck' | 'sand_ear' | 'quill' | 'shed' | 'ice' | 'cough' | 'dull_shell'
+  | 'vines' | 'fleece' | 'shell' | 'locket' | 'film' | 'gash';
+
+export interface AilmentDef {
+  type: AilmentType;
+  part: PartId;
+  dir: Dir;
+  /** Id vết phải xong trước. Tới lúc đó vết này không tồn tại với người chơi. */
+  appears?: number;
+  /** Màu chính của leaf, mud, grime, goo, rinse, film, dạng '#rrggbb'. Bỏ trống là màu gốc. */
+  tint?: string;
+  /** Câu đố. `vines`, `shell`, `locket` luôn có; `germ`, `bones`, `mix` là một bước thêm vào vết có sẵn. */
+  puzzle?: PuzzleDef;
+  /** splinter: đã lộ sẵn, không phải soi. */
+  found?: true;
+  /** quill: vật cắm trên gai. */
+  look?: 'apple' | 'leaf' | 'paper';
+}
+
+/** Nội dung tạm của một level (đếm từ 1), dùng khi STEP < before. */
+export interface EarlierDef { level: number; before: number; def: LevelDef }
+```
+
+Trong `src/data/puzzles.ts`: `export type PuzzleKind = 'vines' | 'germ' | 'shell' | 'bones' | 'locket' | 'mix';`
+
+### `FINAL`: khi xong đợt 1
+
+```ts
+export const FINAL: readonly LevelDef[] = [
+  // 1. Dạy: tắm cả người (xà phòng, xả, sấy). Bàn chải cho đốm bùn đặc trước. Như bản 11
+  {
+    pet: 'puppy', name: 'Biscuit', coat: 'gold', accessory: 'acc_bow', drain: 0,
+    story: {
+      chapter: 0,
+      call: 'The farm gate blew open! Biscuit ran out and jumped in every puddle.',
+      hello: "Hi, I'm Quack! Biscuit needs a big bath.",
+      ending: 'All clean! But where is Mango? She went out to find him.',
+    },
+    quests: [
+      { text: 'Get the thick mud off', icon: 'mud', ids: [1] },
+      { text: 'Wash Biscuit all over', icon: 'bath', ids: [0] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['scrubber', 'sponge', 'shower', 'dryer'],
+        ailments: [
+          { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'mud', part: 'body', dir: [0, 0.15, 1] }, // 1
+        ],
+      },
+    ],
+  },
+  // 2. Dạy: phòng khám, vết rách: thấm sạch -> bôi kem -> dán. Như bản 11
+  {
+    pet: 'kitten', name: 'Mango', coat: 'orange', accessory: 'acc_flower', drain: 0,
+    story: {
+      chapter: 0,
+      call: 'Mango climbed the garden wall to look for Biscuit. Oops! Down she came.',
+      hello: 'Ouch! Mango has a few scrapes.',
+      ending: 'Purr! Mango saw Clover hop to the beehives. Uh-oh!',
+    },
+    quests: [
+      { text: 'Care for her sore paws', icon: 'cut', ids: [0, 1] },
+      { text: 'Care for her sore head', icon: 'cut', ids: [2] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['cotton', 'ointment', 'bandage'],
+        ailments: [
+          { type: 'cut', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+          { type: 'cut', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 1
+          { type: 'cut', part: 'head', dir: [-0.4, 0.78, 0.48] }, // 2
+        ],
+      },
+    ],
+  },
+  // 3. Dạy: ong đốt: nhổ ngòi -> giữ yên túi đá. Như bản 11
+  {
+    pet: 'bunny', name: 'Clover', coat: 'gray', accessory: 'acc_leafhat', drain: 0,
+    story: {
+      chapter: 0,
+      call: 'Clover sniffed a flower. Then a beehive. The bees did not like that!',
+      hello: 'Buzz! Look at all those little stings.',
+      ending: 'Clover saw Bao go up the hill. Then Bao came DOWN the hill.',
+    },
+    quests: [
+      { text: 'Soothe her stung ears', icon: 'sting', ids: [0, 1] },
+      { text: 'Soothe her stung head', icon: 'sting', ids: [3] },
+      { text: 'Soothe her stung chest', icon: 'sting', ids: [2] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['tweezers', 'icepack'],
+        ailments: [
+          { type: 'sting', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 0
+          { type: 'sting', part: 'ear_R', dir: [0, -0.3, 0.95] }, // 1
+          { type: 'sting', part: 'body', dir: [0, 0.15, 1] }, // 2
+          { type: 'sting', part: 'head', dir: [0, 0.8, 0.6] }, // 3
+        ],
+      },
+    ],
+  },
+  // 4. Mới: Comfort bắt đầu tụt theo thời gian, lá và gai, khúc ngoặt đầu tiên. Như bản 11
+  {
+    pet: 'panda', name: 'Bao', coat: 'classic', accessory: 'acc_collar', drain: 0.0059,
+    story: {
+      chapter: 0,
+      call: 'Bao rolled down the hill like a big fluffy ball. Wheee! Bump!',
+      hello: 'Bao rolled through everything!',
+      twist: { at: 5, say: 'Look, all clean! One more thorn to go!' },
+      ending: 'Good as new! Bao says Dumpling ran to get help.',
+    },
+    quests: [
+      { text: 'Clear leaves and thorns', icon: 'leaf', ids: [2, 3, 4] },
+      { text: 'Wash Bao all over', icon: 'bath', ids: [0, 1] },
+      { text: 'One more thorn!', icon: 'thorn', ids: [5] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'scrubber', 'sponge', 'shower', 'dryer'],
+        ailments: [
+          { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'mud', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+          { type: 'leaf', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
+          { type: 'leaf', part: 'arm_L', dir: [0, 0.1, 1] }, // 3
+          { type: 'thorn', part: 'head', dir: [0.88, -0.1, 0.45] }, // 4
+          { type: 'thorn', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 5
+        ],
+      },
+    ],
+  },
+  // 5. Dạy: sốt: đo nhiệt độ -> siro. Như bản 11
+  {
+    pet: 'pug', name: 'Dumpling', coat: 'fawn', accessory: 'acc_bow', drain: 0.006,
+    story: {
+      chapter: 0,
+      call: 'Dumpling ran for help in the hot sun. His short legs got so tired!',
+      hello: 'Phew! Dumpling feels very hot.',
+      twist: { at: 1, say: 'Oh! The hot road hurt his paws too.' },
+      ending: 'Dumpling did his best! Now only Maple is missing.',
+    },
+    quests: [
+      { text: 'Bring down his fever', icon: 'fever', ids: [0] },
+      { text: 'Care for his sore paws', icon: 'cut', ids: [1, 2] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['thermometer', 'syrup', 'cotton', 'ointment', 'bandage'],
+        ailments: [
+          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6] }, // 0
+          { type: 'cut', part: 'arm_L', dir: [0, -0.6, 0.8], appears: 0 }, // 1
+          { type: 'cut', part: 'arm_R', dir: [0, -0.6, 0.8], appears: 0 }, // 2
+        ],
+      },
+    ],
+  },
+  // 6. Dạy: lược chải lông rối. Spa không tắm. Như bản 11
+  {
+    pet: 'fox', name: 'Maple', coat: 'red', accessory: 'acc_flower', drain: 0.007,
+    story: {
+      chapter: 0,
+      call: 'No one can find Maple. Wait... why is that pile of leaves snoring?',
+      hello: 'She slept in the leaves all day!',
+      ending: 'Six friends, one big breakfast! And a letter for Quack.',
+    },
+    quests: [
+      { text: 'Pick out all the leaves', icon: 'leaf', ids: [4, 5, 6, 7, 8] },
+      { text: 'Smooth her messy fur', icon: 'tangle', ids: [0, 1, 2, 3] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'brush'],
+        ailments: [
+          { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'tangle', part: 'head', dir: [-0.36, 0.83, 0.43] }, // 1
+          { type: 'tangle', part: 'leg_L', dir: [0.45, 0.53, 0.72] }, // 2
+          { type: 'tangle', part: 'leg_R', dir: [-0.34, 0.53, 0.77] }, // 3
+          { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98], tint: '#F2C12E' }, // 4
+          { type: 'leaf', part: 'ear_R', dir: [-0.08, 0.83, 0.55], tint: '#F2C12E' }, // 5
+          { type: 'leaf', part: 'head', dir: [-0.26, -0.28, 0.92], tint: '#F2C12E' }, // 6
+          { type: 'leaf', part: 'arm_L', dir: [0, -0.83, 0.56], tint: '#F2C12E' }, // 7
+          { type: 'leaf', part: 'arm_R', dir: [0, -0.53, 0.85], tint: '#F2C12E' }, // 8
+        ],
+      },
+    ],
+  },
+  // 7. Mới: hai lượt, tắm xong chuyển sang phòng khám. Như bản 11, đổi loài
+  {
+    pet: 'golden', name: 'Peanut', coat: 'honey', accessory: 'acc_leafhat', drain: 0.0052,
+    story: {
+      chapter: 1,
+      call: 'Hide and seek! Peanut hid in a ditch. It was a very muddy ditch.',
+      hello: 'Found you, Peanut! Bath time.',
+      twist: { at: 3, say: 'All clean! See the scrapes? To the clinic!' },
+      ending: 'Peanut giggles and points up. Pepper is in that tree!',
+    },
+    quests: [
+      { text: 'Get the thick mud off', icon: 'mud', ids: [1, 2] },
+      { text: 'Wash Peanut all over', icon: 'bath', ids: [0] },
+      { text: 'Care for his scrapes', icon: 'cut', ids: [3, 4, 5] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['scrubber', 'sponge', 'shower', 'dryer'],
+        ailments: [
+          { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'mud', part: 'body', dir: [0, 0, 1] }, // 1
+          { type: 'mud', part: 'head', dir: [0, 0.8, 0.6] }, // 2
+        ],
+      },
+      {
+        station: 'clinic', tray: ['cotton', 'ointment', 'bandage'],
+        ailments: [
+          { type: 'cut', part: 'body', dir: [0, 0, 1], appears: 0 }, // 3
+          { type: 'scratch', part: 'arm_L', dir: [0, 0.1, 1], appears: 0 }, // 4
+          { type: 'scratch', part: 'ear_R', dir: [-0.14, -0.14, 0.98], appears: 0 }, // 5
+        ],
+      },
+    ],
+  },
+  // 8. Dạy: gãy xương: soi X-quang -> quấn bột. Gỡ lá ở spa trước, rồi mới sang phòng khám
+  {
+    pet: 'tabby', name: 'Pepper', coat: 'silver', accessory: 'acc_partyhat', drain: 0.008,
+    story: {
+      chapter: 1,
+      call: 'Pepper hid at the top of a tall tree. Then the branch went CRACK!',
+      hello: 'Easy now. Leaves first, then that paw!',
+      ending: 'A heart sticker for a brave cat! Who is in the log?',
+    },
+    quests: [
+      { text: 'Clear leaves and thorns', icon: 'leaf', ids: [0, 1, 2] },
+      { text: 'Help his hurt paw', icon: 'fracture', ids: [3] },
+      { text: 'Cover the scratches', icon: 'scratch', ids: [4, 5] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers'],
+        ailments: [
+          { type: 'leaf', part: 'head', dir: [0, 0.8, 0.6] }, // 0
+          { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 1
+          { type: 'thorn', part: 'arm_L', dir: [-0.53, 0, 0.85] }, // 2
+        ],
+      },
+      {
+        station: 'clinic', tray: ['xray', 'wrap', 'bandage'],
+        ailments: [
+          { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 3, cần đo
+          { type: 'scratch', part: 'body', dir: [0, 0, 1] }, // 4
+          { type: 'scratch', part: 'ear_L', dir: [-0.4, 0.14, 0.9] }, // 5
+        ],
+      },
+    ],
+  },
+  // 9. Dạy: Gỡ dây mức 1 và bọ nhảy. Gỡ xong dây mới thấy con bọ thứ hai. Từ bước 3
+  {
+    pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0121,
+    story: {
+      chapter: 1,
+      call: 'Domino hid in a hollow log full of fleas. The vines hugged him tight!',
+      hello: 'All tied up! Which vine is on top?',
+      twist: { at: 4, say: 'Free! Oh, one more flea was in there!' },
+      ending: 'The fleas waved bye-bye. Now, who is under the fence?',
+    },
+    quests: [
+      { text: 'Untangle the vines', icon: 'vines', ids: [0] },
+      { text: 'Help the flea go home', icon: 'flea', ids: [1] },
+      { text: 'Cover the scratches', icon: 'scratch', ids: [2, 3] },
+      { text: 'One more flea!', icon: 'flea', ids: [4] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['tweezers', 'bandage'],
+        ailments: [
+          { type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard: 1 } }, // 0
+          { type: 'flea', part: 'head', dir: [-0.45, 0.76, 0.48] }, // 1
+          { type: 'scratch', part: 'body', dir: [0, 0.15, 1] }, // 2
+          { type: 'scratch', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 3
+          { type: 'flea', part: 'arm_R', dir: [0, 0.1, 1], appears: 0 }, // 4
+        ],
+      },
+    ],
+  },
+  // 10. Dạy: cắt len theo luống. Dằm lộ ra dưới len, nhổ thẳng bằng nhíp (`found`), chưa cần kính lúp. Từ bước 4
+  {
+    pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0092,
+    story: {
+      chapter: 1,
+      call: 'Daisy squeezed under an old wooden fence. It was a very tight fit.',
+      hello: 'So much wool! And something in it pokes.',
+      twist: { at: 1, say: 'Look, splinters! So that was the poking.' },
+      ending: 'No more pokes! Look, the picnic basket is giggling.',
+    },
+    quests: [
+      { text: 'Give Daisy a haircut', icon: 'fleece', ids: [0] },
+      { text: 'Pull the splinters out', icon: 'splinter', ids: [1, 2, 3] },
+      { text: 'Cover the scratch', icon: 'scratch', ids: [4] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['clipper', 'tweezers', 'bandage'],
+        ailments: [
+          { type: 'fleece', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'splinter', part: 'body', dir: [-0.57, -0.21, 0.79], found: true, appears: 0 }, // 1, cần đo
+          { type: 'splinter', part: 'body', dir: [0.4, -0.21, 0.89], found: true, appears: 0 }, // 2, cần đo
+          { type: 'splinter', part: 'body', dir: [0.79, -0.41, 0.46], found: true, appears: 0 }, // 3, cần đo
+          { type: 'scratch', part: 'body', dir: [-0.19, -0.41, 0.89], appears: 0 }, // 4, cần đo
+        ],
+      },
+    ],
+  },
+  // 11. Dạy: kẹo nhầy: xối mềm -> kéo dãn. Spa không tắm
+  {
+    pet: 'pug', name: 'Pudding', coat: 'apricot', accessory: 'acc_leafhat', drain: 0.0067,
+    story: {
+      chapter: 1,
+      call: 'Pudding hid in the picnic basket. The pink candy had melted. Oops!',
+      hello: 'Candy in his fur! Bees love candy too!',
+      ending: 'All smooth again! Only Rusty is still hiding.',
+    },
+    quests: [
+      { text: 'Get the sticky candy off', icon: 'goo', ids: [0, 1, 2] },
+      { text: 'Soothe his bee stings', icon: 'sting', ids: [3, 4] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['shower', 'tweezers'],
+        ailments: [
+          { type: 'goo', part: 'head', dir: [-0.08, 0.83, 0.55] }, // 0
+          { type: 'goo', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 1
+          { type: 'goo', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+        ],
+      },
+      {
+        station: 'clinic', tray: ['tweezers', 'icepack'],
+        ailments: [
+          { type: 'sting', part: 'ear_R', dir: [-0.14, 0.14, 0.98] }, // 3
+          { type: 'sting', part: 'body', dir: [0, 0.15, 1] }, // 4
+        ],
+      },
+    ],
+  },
+  // 12. Dạy: đau bụng: nghe bụng -> Tìm bệnh mức 1 -> siro. Khám trước, rồi rửa một chỗ. Từ bước 3
+  {
+    pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0068,
+    story: {
+      chapter: 1,
+      call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
+      hello: 'His tummy makes funny sounds!',
+      ending: 'Rusty wins hide and seek! And Quack gets a new letter.',
+    },
+    quests: [
+      { text: 'Help his sore tummy', icon: 'tummy', ids: [0] },
+      { text: 'Pick out the leaves', icon: 'leaf', ids: [1, 2] },
+      { text: 'Wash off the berry juice', icon: 'rinse', ids: [3] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['stethoscope', 'magnifier', 'syrup'],
+        ailments: [
+          { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1], puzzle: { kind: 'germ', hard: 1 } }, // 0
+        ],
+      },
+      {
+        station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
+        ailments: [
+          { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
+          { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+          { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
+        ],
+      },
+    ],
+  },
+  // 13. Dạy: dốc cát trong tai, rồi mắt đỏ: nhỏ thuốc lúc bé mở mắt. Từ bước 2
+  {
+    pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0078,
+    story: {
+      chapter: 2,
+      call: 'Cocoa found a torn treasure map! Then the wind blew sand everywhere.',
+      hello: 'Sand in her eyes! Sand in her ears, too!',
+      ending: 'Now Cocoa can see it. The map has six pieces!',
+    },
+    quests: [
+      { text: 'Pour the sand out', icon: 'sand_ear', ids: [0, 1] },
+      { text: 'Soothe her sandy eyes', icon: 'red_eye', ids: [2, 3] },
+      { text: 'Cover the scratch', icon: 'scratch', ids: [4] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['glove', 'eyedrops', 'bandage'],
+        ailments: [
+          { type: 'sand_ear', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 0
+          { type: 'sand_ear', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
+          { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 2
+          { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 3
+          { type: 'scratch', part: 'arm_R', dir: [0, 0.1, 1] }, // 4
+        ],
+      },
+    ],
+  },
+  // 14. Dạy: gỡ cái xô (lắc rồi nhấc), rửa một chỗ. Mặt dính cát chỉ thấy khi xô ra. Từ bước 2
+  {
+    pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.0089,
+    story: {
+      chapter: 2,
+      call: 'Smokey dug for map piece two. Is it in this bucket? Pop! Stuck!',
+      hello: 'Hello? Is there a cat in that bucket?',
+      twist: { at: 3, say: 'There you are! With sand on your nose!' },
+      ending: 'He got piece two! But a crab ran off with piece three.',
+    },
+    quests: [
+      { text: 'Pick off the leaves', icon: 'leaf', ids: [0, 1] },
+      { text: 'Free him from the bucket', icon: 'stuck', ids: [2] },
+      { text: 'Wash the sand off', icon: 'rinse', ids: [3] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'glove', 'shower', 'dryer'],
+        ailments: [
+          { type: 'leaf', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+          { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 1
+          { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] }, // 2
+          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#B07A34', appears: 2 }, // 3
+        ],
+      },
+    ],
+  },
+  // 15. Dạy: Ghép mảnh mức 1 trên mai, rồi cục u: giữ yên túi đá. Từ bước 5
+  {
+    pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0108,
+    story: {
+      chapter: 2,
+      call: 'Brownie ran after the crab. Slowly. Then came a slippery rock!',
+      hello: 'Bonk! Three bits of shell popped off.',
+      ending: 'The crab is a friend now. It gave back piece three!',
+    },
+    quests: [
+      { text: 'Put the shell together', icon: 'shell', ids: [0] },
+      { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
+      { text: 'Care for the scrape', icon: 'cut', ids: [2] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['glove', 'icepack', 'cotton', 'ointment', 'bandage'],
+        ailments: [
+          { type: 'shell', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'shell', hard: 1 } }, // 0
+          { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+          { type: 'cut', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
+        ],
+      },
+    ],
+  },
+  // 16. Level tắm lớn giữa game: lá, cát ướt, tắm cả người, rồi sốt hiện ra
+  {
+    pet: 'lamb', name: 'Noodle', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0056,
+    story: {
+      chapter: 2,
+      call: 'Noodle napped under a shady tree. The shade moved. Noodle did not.',
+      hello: 'Is that a lamb or a sand castle?',
+      twist: { at: 4, say: 'All clean! But oh, he feels so hot.' },
+      ending: 'Noodle was sleeping on piece four the whole time!',
+    },
+    quests: [
+      { text: 'Pick off the tree leaves', icon: 'leaf', ids: [2, 3] },
+      { text: 'Get the wet sand off', icon: 'mud', ids: [1] },
+      { text: 'Wash Noodle all over', icon: 'bath', ids: [0] },
+      { text: 'Bring down his fever', icon: 'fever', ids: [4] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'scrubber', 'sponge', 'shower', 'dryer'],
+        ailments: [
+          { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#E3B25C' }, // 1
+          { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98], tint: '#8FB52C' }, // 2
+          { type: 'leaf', part: 'arm_R', dir: [-0.27, 0.14, 0.95], tint: '#8FB52C' }, // 3, cần đo
+        ],
+      },
+      {
+        station: 'clinic', tray: ['thermometer', 'syrup'],
+        ailments: [
+          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 0 }, // 4
+        ],
+      },
+    ],
+  },
+  // 17. Mới: chải lông rụng thành cục lông có mắt. Dằm nằm dưới lớp lông đó, phải soi kính lúp. Từ bước 2
+  {
+    pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.006,
+    story: {
+      chapter: 2,
+      call: 'Scout saw piece five under the pier. He jumped. It was a long way down!',
+      hello: 'What a jump! And what a lot of loose fur!',
+      twist: { at: 2, say: 'Hm? The old wood left splinters too!' },
+      ending: 'Sticker on, tail up! Only one more piece to go.',
+    },
+    quests: [
+      { text: 'Tidy his loose fur', icon: 'shed', ids: [0] },
+      { text: 'Care for his sore paw', icon: 'cut', ids: [1] },
+      { text: 'Find the tiny splinters', icon: 'splinter', ids: [2, 3] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['brush', 'cotton', 'ointment', 'bandage', 'magnifier', 'tweezers'],
+        ailments: [
+          { type: 'shed', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'cut', part: 'arm_L', dir: [0, 0.1, 1] }, // 1
+          { type: 'splinter', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 2
+          { type: 'splinter', part: 'leg_R', dir: [-0.35, 0.4, 0.85], appears: 0 }, // 3
+        ],
+      },
+    ],
+  },
+  // 18. Gỡ dây mức 2. Mới: quả ké phải kéo xa hơn. Vòi sen là món thừa. Từ bước 3
+  {
+    pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0121,
+    story: {
+      chapter: 2,
+      call: 'Momo has the last map piece! She rolled in the beach grass with it.',
+      hello: 'All rolled up! Which grass is on top?',
+      ending: 'The treasure is a box of party hats! What are they for?',
+    },
+    quests: [
+      { text: 'Untangle the beach grass', icon: 'vines', ids: [0] },
+      { text: 'Pull off the burrs', icon: 'burr', ids: [1, 2, 3] },
+      { text: 'Smooth her messy fur', icon: 'tangle', ids: [4, 5] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'shower', 'brush'],
+        ailments: [
+          { type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard: 2 } }, // 0
+          { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
+          { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 2, cần đo
+          { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 3, cần đo
+          { type: 'tangle', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 4
+          { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 5
+        ],
+      },
+    ],
+  },
+  // 19. Mới: bóc lớp sơn khô, mỗi miếng một màu, rồi nhỏ mắt. Từ bước 6
+  {
+    pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0091,
+    story: {
+      chapter: 3,
+      call: 'Hats and painted faces for the fair! Luna painted hers. And her eyes.',
+      hello: 'Oh, Luna! That paint is dry as a mask!',
+      ending: 'Luna looks lovely. Now the stage needs some help!',
+    },
+    quests: [
+      { text: 'Peel off the dry paint', icon: 'film', ids: [0, 1, 2, 3] },
+      { text: 'Soothe her teary eyes', icon: 'red_eye', ids: [4, 5] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['tweezers', 'eyedrops'],
+        ailments: [
+          { type: 'film', part: 'head', dir: [0, 0.8, 0.6], tint: '#2F7BD9' }, // 0, cần đo
+          { type: 'film', part: 'body', dir: [0, 0, 1], tint: '#8A4FD0' }, // 1, cần đo
+          { type: 'film', part: 'arm_L', dir: [0.25, -0.41, 0.88], tint: '#17A398' }, // 2, cần đo
+          { type: 'film', part: 'leg_R', dir: [-0.35, 0.4, 0.85], tint: '#E0408F' }, // 3, cần đo
+          { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 4
+          { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 5
+        ],
+      },
+    ],
+  },
+  // 20. Mới: đồ cắm trên gai, kéo xuôi chiều gai. Từ bước 2
+  {
+    pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0086,
+    story: {
+      chapter: 3,
+      call: 'Juniper built the stage all by herself. Everything stuck to her. OUCH!',
+      hello: 'Is she a hedgehog or a party table?',
+      twist: { at: 5, say: 'A tiny splinter! Wood is pokey too.' },
+      ending: 'The stage is ready! Now, where is the drummer?',
+    },
+    quests: [
+      { text: 'Clear her busy spikes', icon: 'quill', ids: [0, 1, 2, 3, 4] },
+      { text: 'Cool the sore bump', icon: 'bump', ids: [6] },
+      { text: 'Find the tiny splinter', icon: 'splinter', ids: [5] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['tweezers', 'icepack', 'magnifier'],
+        ailments: [
+          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'apple' }, // 0, cần đo
+          { type: 'quill', part: 'head', dir: [0, 0.95, 0.3], look: 'paper' }, // 1, cần đo
+          { type: 'quill', part: 'head', dir: [0.75, 0.6, 0.3], look: 'leaf' }, // 2, cần đo
+          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'leaf' }, // 3, cần đo
+          { type: 'quill', part: 'body', dir: [0.95, 0.1, 0.3], look: 'apple' }, // 4, cần đo
+          { type: 'splinter', part: 'body', dir: [0, 0.15, 1], appears: 4 }, // 5
+          { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 6
+        ],
+      },
+    ],
+  },
+  // 21. Ghép xương mức 2, sau khi soi X-quang. Từ bước 5
+  {
+    pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0083,
+    story: {
+      chapter: 3,
+      call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
+      hello: 'That duck pond was muddy!',
+      ending: 'One wing can still go boom, boom, boom!',
+    },
+    quests: [
+      { text: 'Pick off the pond leaf', icon: 'leaf', ids: [0] },
+      { text: 'Wash off the pond mud', icon: 'rinse', ids: [1] },
+      { text: 'Help his hurt wing', icon: 'fracture', ids: [2] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
+        ailments: [
+          { type: 'leaf', part: 'head', dir: [0, 0.8, 0.6], tint: '#3F9A4A' }, // 0
+          { type: 'rinse', part: 'leg_R', dir: [-0.35, 0.4, 0.85], tint: '#5B4636' }, // 1
+        ],
+      },
+      {
+        station: 'clinic', tray: ['xray', 'glove', 'wrap'],
+        ailments: [
+          { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1], puzzle: { kind: 'bones', hard: 2 } }, // 2, cần đo
+        ],
+      },
+    ],
+  },
+  // 22. Dạy: Pha thuốc mức 1 cho kem bôi. Mới: nốt ngứa. Băng dán là món thừa. Từ bước 5
+  {
+    pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0105,
+    story: {
+      chapter: 3,
+      call: 'Bean guarded the cupcake table. Now there are no cupcakes.',
+      hello: 'Itchy spots! Was it the berry cupcake?',
+      ending: 'Bean will sing tonight. Sing, not snack!',
+    },
+    quests: [
+      { text: 'Calm the itchy spots', icon: 'rash', ids: [0, 1, 2] },
+      { text: 'Bring down his fever', icon: 'fever', ids: [3] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['ointment', 'bandage', 'thermometer', 'syrup'],
+        ailments: [
+          { type: 'rash', part: 'body', dir: [0.59, 0.41, 0.7], puzzle: { kind: 'mix', hard: 1 } }, // 0
+          { type: 'rash', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 1
+          { type: 'rash', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
+          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6] }, // 3
+        ],
+      },
+    ],
+  },
+  // 23. Mới: sô-cô-la khô cứng: xà phòng trước rồi chải thật nhanh mới bong. Có cả caramel
+  {
+    pet: 'bunny', name: 'Mochi', coat: 'dutch', accessory: 'acc_bow', drain: 0.0069,
+    story: {
+      chapter: 3,
+      call: 'Mochi took one tiny sip from the chocolate fountain. Plop!',
+      hello: 'That is one chocolate bunny!',
+      ending: 'Mochi still smells yummy. The parade starts soon!',
+    },
+    quests: [
+      { text: 'Wash Mochi all over', icon: 'bath', ids: [0] },
+      { text: 'Get the chocolate off', icon: 'grime', ids: [1] },
+      { text: 'Get the caramel off', icon: 'goo', ids: [2] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['sponge', 'scrubber', 'shower', 'dryer', 'tweezers'],
+        ailments: [
+          { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'grime', part: 'body', dir: [0, 0.15, 1], tint: '#4B2417' }, // 1
+          { type: 'goo', part: 'head', dir: [0, 0.8, 0.6], tint: '#D98A2B' }, // 2
+        ],
+      },
+    ],
+  },
+  // 24. Gỡ dây mức 3: dây đèn. Từ bước 3
+  {
+    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0108,
+    story: {
+      chapter: 3,
+      call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
+      hello: 'Is that Sunny or a string of lights?',
+      ending: 'The parade glows! And L. writes: "Look for my light!"',
+    },
+    quests: [
+      { text: 'Untangle the lights', icon: 'vines', ids: [0] },
+      { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
+      { text: 'Care for the scrape', icon: 'cut', ids: [2] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['tweezers', 'icepack', 'cotton', 'ointment', 'bandage'],
+        ailments: [
+          { type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard: 3 } }, // 0
+          { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+          { type: 'cut', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 2
+        ],
+      },
+    ],
+  },
+  // 25. Mới: khép vết rách bằng ruy băng. Vết nằm dưới lớp len. Từ bước 6
+  {
+    pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0068,
+    story: {
+      chapter: 4,
+      call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
+      hello: 'Brrr! That was a bumpy ride.',
+      twist: { at: 3, say: 'Oh! A long scrape under all that wool.' },
+      ending: 'The light moved! Olive ran after it.',
+    },
+    quests: [
+      { text: 'Pick off the leaves', icon: 'leaf', ids: [0, 1] },
+      { text: 'Give her a haircut', icon: 'fleece', ids: [2] },
+      { text: 'Close the long scrape', icon: 'gash', ids: [3] },
+      { text: 'Cover the scratch', icon: 'scratch', ids: [4] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'clipper'],
+        ailments: [
+          { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 0
+          { type: 'leaf', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
+          { type: 'fleece', part: 'body', dir: [0, 0, 1] }, // 2
+        ],
+      },
+      {
+        station: 'clinic', tray: ['ribbon', 'bandage'],
+        ailments: [
+          { type: 'gash', part: 'body', dir: [-0.4, -0.21, 0.89], appears: 2 }, // 3, cần đo
+          { type: 'scratch', part: 'body', dir: [0.79, -0.41, 0.46], appears: 2 }, // 4, cần đo
+        ],
+      },
+    ],
+  },
+  // 26. Mới: đánh bóng mai. Bùn, xối mai, bóc vảy cũ, rồi mới bóng được. Từ bước 6
+  {
+    pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0072,
+    story: {
+      chapter: 4,
+      call: 'Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!',
+      hello: 'Brrr! Is there a turtle under that mud?',
+      ending: 'Olive says the light went over the ice.',
+    },
+    quests: [
+      { text: 'Get the icy mud off', icon: 'mud', ids: [0, 1] },
+      { text: 'Wash her shell', icon: 'rinse', ids: [2] },
+      { text: 'Peel off the old flakes', icon: 'film', ids: [3, 4] },
+      { text: 'Make her shell shine', icon: 'dull_shell', ids: [5] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['scrubber', 'shower', 'tweezers', 'polish'],
+        ailments: [
+          { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
+          { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
+          { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
+          { type: 'film', part: 'body', dir: [0.3, 0.7, 0.65], tint: '#E9DDC0' }, // 3, cần đo
+          { type: 'film', part: 'body', dir: [-0.27, 0.74, 0.61], tint: '#E9DDC0' }, // 4, cần đo
+          { type: 'dull_shell', part: 'body', dir: [0, 0, 1] }, // 5
+        ],
+      },
+    ],
+  },
+  // 27. Mới: sấy tan tảng băng quanh chân. Tìm bệnh mức 2. Từ bước 3
+  {
+    pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0112,
+    story: {
+      chapter: 4,
+      call: 'Truffle took a short cut over the ice. He stopped to look. Too long!',
+      hello: 'Brrr! His feet are frozen in!',
+      ending: 'He saw a tiny lantern! It went past the snowman.',
+    },
+    quests: [
+      { text: 'Free his frozen feet', icon: 'ice', ids: [0] },
+      { text: 'Bring down his fever', icon: 'fever', ids: [1] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['dryer', 'thermometer', 'magnifier', 'syrup'],
+        ailments: [
+          { type: 'ice', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], puzzle: { kind: 'germ', hard: 2 } }, // 1
+        ],
+      },
+    ],
+  },
+  // 28. Rửa bụi than trên mặt, rồi mới biết trong bụng toàn tuyết. Từ bước 2
+  {
+    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0065,
+    story: {
+      chapter: 4,
+      call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
+      hello: 'So much coal dust! And prickly burrs!',
+      twist: { at: 3, say: 'Listen! Her tummy is full of snow!' },
+      ending: 'No more snowmen for Bamboo! Who holds that light?',
+    },
+    quests: [
+      { text: 'Pull off the burrs', icon: 'burr', ids: [0, 1] },
+      { text: 'Wash off the coal dust', icon: 'rinse', ids: [2] },
+      { text: 'Help her sore tummy', icon: 'tummy', ids: [3] },
+      { text: 'Bring down her fever', icon: 'fever', ids: [4] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
+        ailments: [
+          { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+          { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 1
+          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#232227' }, // 2
+        ],
+      },
+      {
+        station: 'clinic', tray: ['stethoscope', 'thermometer', 'syrup'],
+        ailments: [
+          { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1], appears: 2 }, // 3
+          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 2 }, // 4
+        ],
+      },
+    ],
+  },
+  // 29. Mới: ho: giữ mặt nạ hơi ấm theo nhịp thở. Băng bột là món thừa. Từ bước 2
+  {
+    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0068,
+    story: {
+      chapter: 4,
+      call: 'Frost saw who holds the light! But first, a giant snowball fight.',
+      hello: 'Cough, cough! Frost played too long.',
+      twist: { at: 3, say: 'Her nose is cold, but her head is hot!' },
+      ending: 'She says the light belongs to a small, happy dog!',
+    },
+    quests: [
+      { text: 'Help her breathe easy', icon: 'cough', ids: [0] },
+      { text: 'Cool the sore bumps', icon: 'bump', ids: [1, 2] },
+      { text: 'Bring down her fever', icon: 'fever', ids: [3] },
+    ],
+    visits: [
+      {
+        station: 'clinic', tray: ['mist', 'icepack', 'wrap', 'thermometer', 'syrup'],
+        ailments: [
+          { type: 'cough', part: 'head', dir: [0, 0, 1] }, // 0
+          { type: 'bump', part: 'arm_R', dir: [0, 0.1, 1] }, // 1
+          { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 2
+          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 0 }, // 3
+        ],
+      },
+    ],
+  },
+  // 30. Kết: ca lớn nhất, và Ghép mặt dây trái tim mức 3. Từ bước 5
+  {
+    pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.004,
+    story: {
+      chapter: 4,
+      call: 'The light is here! L. is for Lucky! He walked all night to see Quack.',
+      hello: 'Lucky! My oldest friend! Come in!',
+      twist: { at: 4, say: 'You walked so far! Let me see your paws.' },
+      ending: 'Lucky is home with Quack. Welcome to the garden, all!',
+    },
+    quests: [
+      { text: 'Get him clean and warm', icon: 'bath', ids: [0, 1, 3] },
+      { text: 'Smooth his travel fur', icon: 'tangle', ids: [2] },
+      { text: 'Care for his sore paws', icon: 'cut', ids: [4, 5] },
+      { text: 'Mend his heart locket', icon: 'locket', ids: [6] },
+    ],
+    visits: [
+      {
+        station: 'spa', tray: ['tweezers', 'scrubber', 'sponge', 'shower', 'dryer', 'brush'],
+        ailments: [
+          { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+          { type: 'mud', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+          { type: 'tangle', part: 'body', dir: [0, 0.15, 1] }, // 2
+          { type: 'burr', part: 'ear_R', dir: [-0.1, -0.2, 0.97] }, // 3
+        ],
+      },
+      {
+        station: 'clinic', tray: ['cotton', 'ointment', 'bandage', 'glove'],
+        ailments: [
+          { type: 'cut', part: 'arm_L', dir: [0, -0.6, 0.8], appears: 0 }, // 4
+          { type: 'cut', part: 'arm_R', dir: [0, -0.6, 0.8], appears: 0 }, // 5
+          { type: 'locket', part: 'body', dir: [0, 0.15, 1], puzzle: { kind: 'locket', hard: 3 }, appears: 0 }, // 6
+        ],
+      },
+    ],
+  },
+];
+```
+
+### `EARLIER`: nội dung tạm
+
+Trong một level, mục có `before` nhỏ đứng trước. `find` lấy mục đầu tiên hợp, nên **đừng đổi thứ tự**.
+
+```ts
+export const EARLIER: readonly EarlierDef[] = [
+  // 9. Domino, hedgehog: bước 1 tới 2
+  {
+    level: 9, before: 3,
+    def: {
+      pet: 'hedgehog', name: 'Domino', coat: 'brown', accessory: 'acc_crown', drain: 0.0105,
+      story: {
+        chapter: 1,
+        call: 'Domino hid in a hollow log. The log was already full of fleas!',
+        hello: 'Scratch, scratch! He has a visitor.',
+        twist: { at: 5, say: 'Hop! Another flea was in there!' },
+        ending: 'The fleas waved bye-bye. Now, who is under the fence?',
+      },
+      quests: [
+        { text: 'Pull out the thorns', icon: 'thorn', ids: [0, 1] },
+        { text: 'Help the flea go home', icon: 'flea', ids: [2] },
+        { text: 'Cover the scratches', icon: 'scratch', ids: [3, 4] },
+        { text: 'One more flea!', icon: 'flea', ids: [5] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['tweezers', 'bandage'],
+          ailments: [
+            { type: 'thorn', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'thorn', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 1
+            { type: 'flea', part: 'head', dir: [-0.45, 0.76, 0.48] }, // 2
+            { type: 'scratch', part: 'body', dir: [0, 0.15, 1] }, // 3
+            { type: 'scratch', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 4
+            { type: 'flea', part: 'arm_R', dir: [0, 0.1, 1], appears: 2 }, // 5
+          ],
+        },
+      ],
+    },
+  },
+  // 10. Daisy, lamb: bước 1 tới 3
+  {
+    level: 10, before: 4,
+    def: {
+      pet: 'lamb', name: 'Daisy', coat: 'blackface', accessory: 'acc_bow', drain: 0.0094,
+      story: {
+        chapter: 1,
+        call: 'Daisy squeezed under an old wooden fence. It was a very tight fit.',
+        hello: 'The fence pulled her wool every way!',
+        ending: 'No more pokes! Look, the picnic basket is giggling.',
+      },
+      quests: [
+        { text: 'Pull out the thorns', icon: 'thorn', ids: [0, 1] },
+        { text: 'Smooth her messy wool', icon: 'tangle', ids: [2, 3, 4] },
+        { text: 'Cover the scratches', icon: 'scratch', ids: [5, 6] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'brush', 'bandage'],
+          ailments: [
+            { type: 'thorn', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'thorn', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
+            { type: 'tangle', part: 'body', dir: [-0.74, 0, 0.67] }, // 2, cần đo
+            { type: 'tangle', part: 'head', dir: [0, 0.8, 0.6] }, // 3
+            { type: 'tangle', part: 'body', dir: [0.8, 0.3, 0.5] }, // 4, cần đo
+            { type: 'scratch', part: 'ear_L', dir: [0.43, 0.74, 0.51] }, // 5
+            { type: 'scratch', part: 'arm_R', dir: [-0.27, 0.14, 0.95] }, // 6
+          ],
+        },
+      ],
+    },
+  },
+  // 12. Rusty, fox: bước 1
+  {
+    level: 12, before: 2,
+    def: {
+      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0091,
+      story: {
+        chapter: 1,
+        call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
+        hello: 'His tummy makes funny sounds!',
+        ending: 'Rusty wins hide and seek! And Quack gets a new letter.',
+      },
+      quests: [
+        { text: 'Help his sore tummy', icon: 'tummy', ids: [0] },
+        { text: 'Pick out the leaves', icon: 'leaf', ids: [1, 2] },
+        { text: 'Get the berry jam off', icon: 'goo', ids: [3] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['stethoscope', 'syrup'],
+          ailments: [
+            { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1] }, // 0
+          ],
+        },
+        {
+          station: 'spa', tray: ['tweezers', 'shower'],
+          ailments: [
+            { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
+            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+            { type: 'goo', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
+          ],
+        },
+      ],
+    },
+  },
+  // 12. Rusty, fox: bước 2
+  {
+    level: 12, before: 3,
+    def: {
+      pet: 'fox', name: 'Rusty', coat: 'amber', accessory: 'acc_crown', drain: 0.0079,
+      story: {
+        chapter: 1,
+        call: 'Rusty hid in the berry patch. Then he ate the berry patch.',
+        hello: 'His tummy makes funny sounds!',
+        ending: 'Rusty wins hide and seek! And Quack gets a new letter.',
+      },
+      quests: [
+        { text: 'Help his sore tummy', icon: 'tummy', ids: [0] },
+        { text: 'Pick out the leaves', icon: 'leaf', ids: [1, 2] },
+        { text: 'Wash off the berry juice', icon: 'rinse', ids: [3] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['stethoscope', 'syrup'],
+          ailments: [
+            { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1] }, // 0
+          ],
+        },
+        {
+          station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
+          ailments: [
+            { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
+            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1] }, // 2
+            { type: 'rinse', part: 'arm_L', dir: [0, 0.1, 1], tint: '#8C1CA9' }, // 3
+          ],
+        },
+      ],
+    },
+  },
+  // 13. Cocoa, bunny: bước 1
+  {
+    level: 13, before: 2,
+    def: {
+      pet: 'bunny', name: 'Cocoa', coat: 'agouti', accessory: 'acc_flower', drain: 0.0078,
+      story: {
+        chapter: 2,
+        call: 'Cocoa found a torn treasure map! Then the wind blew sand in her eyes.',
+        hello: 'Blink, blink! So much sand.',
+        twist: { at: 4, say: 'Look, a sharp shell scraped her!' },
+        ending: 'Now Cocoa can see it. The map has six pieces!',
+      },
+      quests: [
+        { text: 'Soothe her sandy eyes', icon: 'red_eye', ids: [0, 1] },
+        { text: 'Cover the scratches', icon: 'scratch', ids: [2, 3] },
+        { text: 'Care for the scrape', icon: 'cut', ids: [4] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['eyedrops', 'cotton', 'ointment', 'bandage'],
+          ailments: [
+            { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 0
+            { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 1
+            { type: 'scratch', part: 'ear_L', dir: [-0.82, 0.14, 0.55] }, // 2
+            { type: 'scratch', part: 'arm_R', dir: [0, 0.1, 1] }, // 3
+            { type: 'cut', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 4
+          ],
+        },
+      ],
+    },
+  },
+  // 14. Smokey, kitten: bước 1
+  {
+    level: 14, before: 2,
+    def: {
+      pet: 'kitten', name: 'Smokey', coat: 'gray_tabby', accessory: 'acc_leafhat', drain: 0.01,
+      story: {
+        chapter: 2,
+        call: 'Smokey dug for map piece two. First he dug up a lost, sticky lollipop!',
+        hello: 'Leaves, fluff, and so much sticky candy!',
+        ending: 'He got piece two! But a crab ran off with piece three.',
+      },
+      quests: [
+        { text: 'Pick off the leaves', icon: 'leaf', ids: [0, 1] },
+        { text: 'Get the sticky candy off', icon: 'goo', ids: [2, 3] },
+        { text: 'Smooth his messy fur', icon: 'tangle', ids: [4] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'shower', 'brush'],
+          ailments: [
+            { type: 'leaf', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 0
+            { type: 'leaf', part: 'arm_L', dir: [0, 0.1, 1] }, // 1
+            { type: 'goo', part: 'head', dir: [0, 0.8, 0.6] }, // 2
+            { type: 'goo', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 3
+            { type: 'tangle', part: 'body', dir: [0, 0.15, 1] }, // 4
+          ],
+        },
+      ],
+    },
+  },
+  // 15. Brownie, turtle: bước 1 tới 4
+  {
+    level: 15, before: 5,
+    def: {
+      pet: 'turtle', name: 'Brownie', coat: 'sea', accessory: 'acc_bow', drain: 0.0101,
+      story: {
+        chapter: 2,
+        call: 'Brownie ran after the crab. Slowly. Then came a slippery rock!',
+        hello: 'Bonk! Those are two big bumps.',
+        ending: 'The crab is a friend now. It gave back piece three!',
+      },
+      quests: [
+        { text: 'Cool the sore bumps', icon: 'bump', ids: [0, 1] },
+        { text: 'Care for the scrape', icon: 'cut', ids: [2] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['icepack', 'cotton', 'ointment', 'wrap', 'bandage'],
+          ailments: [
+            { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 0
+            { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 1
+            { type: 'cut', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
+          ],
+        },
+      ],
+    },
+  },
+  // 17. Scout, golden: bước 1
+  {
+    level: 17, before: 2,
+    def: {
+      pet: 'golden', name: 'Scout', coat: 'red', accessory: 'acc_bow', drain: 0.0063,
+      story: {
+        chapter: 2,
+        call: 'Scout saw piece five under the pier. He jumped. It was a long way down!',
+        hello: 'Careful! He landed on his paw.',
+        twist: { at: 2, say: 'Hm? The old wood left splinters too!' },
+        ending: 'Sticker on, tail up! Only one more piece to go.',
+      },
+      quests: [
+        { text: 'Care for his sore paw', icon: 'cut', ids: [0] },
+        { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
+        { text: 'Find the tiny splinters', icon: 'splinter', ids: [2, 3] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['cotton', 'ointment', 'bandage', 'icepack', 'magnifier', 'tweezers'],
+          ailments: [
+            { type: 'cut', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+            { type: 'splinter', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 2
+            { type: 'splinter', part: 'leg_R', dir: [-0.35, 0.4, 0.85], appears: 0 }, // 3
+          ],
+        },
+      ],
+    },
+  },
+  // 18. Momo, shihtzu: bước 1 tới 2
+  {
+    level: 18, before: 3,
+    def: {
+      pet: 'shihtzu', name: 'Momo', coat: 'gold', accessory: 'acc_flower', drain: 0.0081,
+      story: {
+        chapter: 2,
+        call: 'Momo has the last map piece! She rolled in the beach grass with it.',
+        hello: 'Sticky burrs and hopping fleas!',
+        ending: 'The treasure is a box of party hats! What are they for?',
+      },
+      quests: [
+        { text: 'Pull off the burrs', icon: 'burr', ids: [2, 3, 4] },
+        { text: 'Help the fleas go home', icon: 'flea', ids: [5, 6] },
+        { text: 'Smooth her messy fur', icon: 'tangle', ids: [0, 1] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'shower', 'brush'],
+          ailments: [
+            { type: 'tangle', part: 'body', dir: [0, 0, 1] }, // 0
+            { type: 'tangle', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
+            { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
+            { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 3, cần đo
+            { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 4, cần đo
+            { type: 'flea', part: 'arm_R', dir: [0, 0.1, 1] }, // 5
+            { type: 'flea', part: 'leg_L', dir: [0, 0, 1] }, // 6
+          ],
+        },
+      ],
+    },
+  },
+  // 19. Luna, tabby: bước 1 tới 5
+  {
+    level: 19, before: 6,
+    def: {
+      pet: 'tabby', name: 'Luna', coat: 'ginger', accessory: 'acc_partyhat', drain: 0.0092,
+      story: {
+        chapter: 3,
+        call: 'Hats and painted faces for the fair! Luna painted hers. And her eyes.',
+        hello: 'Oh, Luna! Paint makes eyes cry.',
+        twist: { at: 4, say: 'She walked into a door! Eyes shut. Bonk!' },
+        ending: 'Luna looks lovely. Now the stage needs some help!',
+      },
+      quests: [
+        { text: 'Soothe her teary eyes', icon: 'red_eye', ids: [0, 1] },
+        { text: 'Calm the itchy spots', icon: 'rash', ids: [2, 3] },
+        { text: 'Cool the sore bump', icon: 'bump', ids: [4] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['eyedrops', 'ointment', 'icepack'],
+          ailments: [
+            { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 0
+            { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 1
+            { type: 'rash', part: 'body', dir: [0, 0, 1] }, // 2
+            { type: 'rash', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 3
+            { type: 'bump', part: 'head', dir: [0, 0.8, 0.6], appears: 0 }, // 4
+          ],
+        },
+      ],
+    },
+  },
+  // 20. Juniper, hedgehog: bước 1
+  {
+    level: 20, before: 2,
+    def: {
+      pet: 'hedgehog', name: 'Juniper', coat: 'chestnut', accessory: 'acc_crown', drain: 0.0058,
+      story: {
+        chapter: 3,
+        call: 'Juniper built the stage all by herself. Bang! Bang! OUCH!',
+        hello: 'Wood is pokey! Poor Juniper.',
+        twist: { at: 4, say: 'A loose board scraped her leg too!' },
+        ending: 'The stage is ready! Now, where is the drummer?',
+      },
+      quests: [
+        { text: 'Find the tiny splinters', icon: 'splinter', ids: [0, 1, 2] },
+        { text: 'Cool the sore bump', icon: 'bump', ids: [3] },
+        { text: 'Care for the scrape', icon: 'cut', ids: [4] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['magnifier', 'tweezers', 'icepack', 'cotton', 'ointment', 'bandage'],
+          ailments: [
+            { type: 'splinter', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'splinter', part: 'arm_R', dir: [0, 0.1, 1] }, // 1
+            { type: 'splinter', part: 'body', dir: [0, -0.2, 0.98] }, // 2
+            { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 3
+            { type: 'cut', part: 'leg_L', dir: [0.35, 0.4, 0.85], appears: 3 }, // 4
+          ],
+        },
+      ],
+    },
+  },
+  // 21. Bobo, penguin: bước 1
+  {
+    level: 21, before: 2,
+    def: {
+      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.0071,
+      story: {
+        chapter: 3,
+        call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
+        hello: 'That duck pond was full of leaves!',
+        twist: { at: 4, say: 'Hm... Bobo feels very warm too!' },
+        ending: 'One wing can still go boom, boom, boom!',
+      },
+      quests: [
+        { text: 'Pick off the pond leaves', icon: 'leaf', ids: [0, 1] },
+        { text: 'Smooth his messy fluff', icon: 'tangle', ids: [2] },
+        { text: 'Help his hurt wing', icon: 'fracture', ids: [3] },
+        { text: 'Bring down his fever', icon: 'fever', ids: [4] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'brush'],
+          ailments: [
+            { type: 'leaf', part: 'head', dir: [0, 0.8, 0.6], tint: '#3F9A4A' }, // 0
+            { type: 'leaf', part: 'arm_R', dir: [0, 0.1, 1], tint: '#3F9A4A' }, // 1
+            { type: 'tangle', part: 'body', dir: [0, 0.15, 1] }, // 2
+          ],
+        },
+        {
+          station: 'clinic', tray: ['xray', 'wrap', 'thermometer', 'syrup'],
+          ailments: [
+            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 3, cần đo
+            { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 3 }, // 4
+          ],
+        },
+      ],
+    },
+  },
+  // 21. Bobo, penguin: bước 2 tới 4
+  {
+    level: 21, before: 5,
+    def: {
+      pet: 'penguin', name: 'Bobo', coat: 'gray', accessory: 'acc_leafhat', drain: 0.009,
+      story: {
+        chapter: 3,
+        call: 'Bobo drummed on the merry-go-round. Round, round, round, SPLASH!',
+        hello: 'That duck pond was muddy!',
+        ending: 'One wing can still go boom, boom, boom!',
+      },
+      quests: [
+        { text: 'Pick off the pond leaf', icon: 'leaf', ids: [0] },
+        { text: 'Wash off the pond mud', icon: 'rinse', ids: [1] },
+        { text: 'Help his hurt wing', icon: 'fracture', ids: [2] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'shower', 'dryer'],
+          ailments: [
+            { type: 'leaf', part: 'head', dir: [0, 0.8, 0.6], tint: '#3F9A4A' }, // 0
+            { type: 'rinse', part: 'leg_R', dir: [-0.35, 0.4, 0.85], tint: '#5B4636' }, // 1
+          ],
+        },
+        {
+          station: 'clinic', tray: ['xray', 'wrap'],
+          ailments: [
+            { type: 'fracture', part: 'arm_L', dir: [0, 0.1, 1] }, // 2, cần đo
+          ],
+        },
+      ],
+    },
+  },
+  // 22. Bean, pug: bước 1 tới 4
+  {
+    level: 22, before: 5,
+    def: {
+      pet: 'pug', name: 'Bean', coat: 'silver', accessory: 'acc_flower', drain: 0.0105,
+      story: {
+        chapter: 3,
+        call: 'Bean guarded the cupcake table. Now there are no cupcakes.',
+        hello: 'Itchy spots! Was it the berry cupcake?',
+        ending: 'Bean will sing tonight. Sing, not snack!',
+      },
+      quests: [
+        { text: 'Calm the itchy spots', icon: 'rash', ids: [0, 1, 2] },
+        { text: 'Bring down his fever', icon: 'fever', ids: [3] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['ointment', 'bandage', 'thermometer', 'syrup'],
+          ailments: [
+            { type: 'rash', part: 'body', dir: [0.59, 0.41, 0.7] }, // 0
+            { type: 'rash', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 1
+            { type: 'rash', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
+            { type: 'fever', part: 'head', dir: [0, 0.8, 0.6] }, // 3
+          ],
+        },
+      ],
+    },
+  },
+  // 24. Sunny, puppy: bước 1 tới 2
+  {
+    level: 24, before: 3,
+    def: {
+      pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0073,
+      story: {
+        chapter: 3,
+        call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
+        hello: 'The cart stopped. In a thorny bush!',
+        ending: 'The parade glows! And L. writes: "Look for my light!"',
+      },
+      quests: [
+        { text: 'Pull out the thorns', icon: 'thorn', ids: [0, 1] },
+        { text: 'Cool the sore bump', icon: 'bump', ids: [2] },
+        { text: 'Care for the scrapes', icon: 'cut', ids: [3, 4] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['tweezers', 'icepack', 'cotton', 'ointment', 'bandage'],
+          ailments: [
+            { type: 'thorn', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'thorn', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
+            { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 2
+            { type: 'cut', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 3
+            { type: 'cut', part: 'body', dir: [0, 0.15, 1] }, // 4
+          ],
+        },
+      ],
+    },
+  },
+  // 25. Snowball, lamb: bước 1 tới 3
+  {
+    level: 25, before: 4,
+    def: {
+      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.008,
+      story: {
+        chapter: 4,
+        call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
+        hello: 'Brrr! That was a bumpy ride.',
+        twist: { at: 4, say: 'The fence left some splinters too!' },
+        ending: 'The light moved! Olive ran after it.',
+      },
+      quests: [
+        { text: 'Pull out the thorns', icon: 'thorn', ids: [2, 3] },
+        { text: 'Cool the sore bumps', icon: 'bump', ids: [0, 1] },
+        { text: 'Find the tiny splinters', icon: 'splinter', ids: [4, 5] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['tweezers', 'cotton', 'icepack', 'magnifier'],
+          ailments: [
+            { type: 'bump', part: 'head', dir: [0, 0.59, 0.81] }, // 0, cần đo
+            { type: 'bump', part: 'arm_R', dir: [-0.27, 0.14, 0.95] }, // 1
+            { type: 'thorn', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
+            { type: 'thorn', part: 'arm_L', dir: [0, 0.7, 0.7] }, // 3
+            { type: 'splinter', part: 'arm_L', dir: [0.19, -0.41, 0.89], appears: 0 }, // 4
+            { type: 'splinter', part: 'leg_L', dir: [0, -0.74, 0.67], appears: 0 }, // 5
+          ],
+        },
+      ],
+    },
+  },
+  // 25. Snowball, lamb: bước 4 tới 5
+  {
+    level: 25, before: 6,
+    def: {
+      pet: 'lamb', name: 'Snowball', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0069,
+      story: {
+        chapter: 4,
+        call: 'A light blinks on Snowy Hill! Snowball went to see. Her sled hit a fence.',
+        hello: 'Brrr! That was a bumpy ride.',
+        twist: { at: 3, say: 'Oh! Some scrapes under all that wool.' },
+        ending: 'The light moved! Olive ran after it.',
+      },
+      quests: [
+        { text: 'Pick off the leaves', icon: 'leaf', ids: [0, 1] },
+        { text: 'Give her a haircut', icon: 'fleece', ids: [2] },
+        { text: 'Care for the scrape', icon: 'cut', ids: [3] },
+        { text: 'Cover the scratches', icon: 'scratch', ids: [4, 5] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'clipper'],
+          ailments: [
+            { type: 'leaf', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 0
+            { type: 'leaf', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 1
+            { type: 'fleece', part: 'body', dir: [0, 0, 1] }, // 2
+          ],
+        },
+        {
+          station: 'clinic', tray: ['cotton', 'ointment', 'bandage'],
+          ailments: [
+            { type: 'cut', part: 'body', dir: [-0.4, -0.21, 0.89], appears: 2 }, // 3, cần đo
+            { type: 'scratch', part: 'body', dir: [0.79, -0.41, 0.46], appears: 2 }, // 4, cần đo
+            { type: 'scratch', part: 'arm_L', dir: [0, 0.1, 1], appears: 2 }, // 5
+          ],
+        },
+      ],
+    },
+  },
+  // 26. Olive, turtle: bước 1
+  {
+    level: 26, before: 2,
+    def: {
+      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0101,
+      story: {
+        chapter: 4,
+        call: 'Olive ran after the light. Slowly. Crunch, crunch, right into a bush!',
+        hello: 'She took half the bush home with her!',
+        ending: 'Olive says the light went over the ice.',
+      },
+      quests: [
+        { text: 'Clear leaves and thorns', icon: 'leaf', ids: [0, 1, 2, 3, 4] },
+        { text: 'Get the sticky sap off', icon: 'goo', ids: [5, 6] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'shower'],
+          ailments: [
+            { type: 'leaf', part: 'head', dir: [0, 0.8, 0.6], tint: '#D9482E' }, // 0
+            { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85], tint: '#D9482E' }, // 1
+            { type: 'leaf', part: 'body', dir: [0.6, 0, 0.8], tint: '#D9482E' }, // 2, cần đo
+            { type: 'thorn', part: 'arm_L', dir: [0, 0.1, 1] }, // 3
+            { type: 'thorn', part: 'arm_R', dir: [0, 0.1, 1] }, // 4
+            { type: 'goo', part: 'body', dir: [0, 0.15, 1], tint: '#E8A21C' }, // 5, cần đo
+            { type: 'goo', part: 'body', dir: [0.3, 0.7, 0.65], tint: '#E8A21C' }, // 6, cần đo
+          ],
+        },
+      ],
+    },
+  },
+  // 26. Olive, turtle: bước 2 tới 5
+  {
+    level: 26, before: 6,
+    def: {
+      pet: 'turtle', name: 'Olive', coat: 'moss', accessory: 'acc_leafhat', drain: 0.0098,
+      story: {
+        chapter: 4,
+        call: 'Olive ran after the light. Slowly. Crunch... crunch... SPLASH! Icy mud!',
+        hello: 'Brrr! Is there a turtle under that mud?',
+        ending: 'Olive says the light went over the ice.',
+      },
+      quests: [
+        { text: 'Get the icy mud off', icon: 'mud', ids: [0, 1] },
+        { text: 'Wash her shell', icon: 'rinse', ids: [2] },
+        { text: 'Make her shell shine', icon: 'dull_shell', ids: [3] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['scrubber', 'shower', 'polish'],
+          ailments: [
+            { type: 'mud', part: 'body', dir: [0, 0.15, 1], tint: '#4A6282' }, // 0, cần đo
+            { type: 'mud', part: 'head', dir: [0, 0.8, 0.6], tint: '#4A6282' }, // 1
+            { type: 'rinse', part: 'body', dir: [0, 0, 1], tint: '#4A6282' }, // 2
+            { type: 'dull_shell', part: 'body', dir: [0, 0, 1] }, // 3
+          ],
+        },
+      ],
+    },
+  },
+  // 27. Truffle, penguin: bước 1
+  {
+    level: 27, before: 2,
+    def: {
+      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0076,
+      story: {
+        chapter: 4,
+        call: 'Truffle took a short cut over the ice. Truffle has no ice skates.',
+        hello: 'Slip, slide, thump! Poor Truffle.',
+        ending: 'He saw a tiny lantern! It went past the snowman.',
+      },
+      quests: [
+        { text: 'Help his hurt wing', icon: 'fracture', ids: [0] },
+        { text: 'Care for the scrape', icon: 'cut', ids: [1] },
+        { text: 'Cool the sore bump', icon: 'bump', ids: [2] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['xray', 'wrap', 'cotton', 'ointment', 'bandage', 'icepack'],
+          ailments: [
+            { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 0, cần đo
+            { type: 'cut', part: 'body', dir: [0, -0.1, 0.99] }, // 1
+            { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 2
+          ],
+        },
+      ],
+    },
+  },
+  // 27. Truffle, penguin: bước 2
+  {
+    level: 27, before: 3,
+    def: {
+      pet: 'penguin', name: 'Truffle', coat: 'cocoa', accessory: 'acc_collar', drain: 0.0094,
+      story: {
+        chapter: 4,
+        call: 'Truffle took a short cut over the ice. He stopped to look. Too long!',
+        hello: 'Brrr! His feet are frozen in!',
+        ending: 'He saw a tiny lantern! It went past the snowman.',
+      },
+      quests: [
+        { text: 'Free his frozen feet', icon: 'ice', ids: [0] },
+        { text: 'Bring down his fever', icon: 'fever', ids: [1] },
+        { text: 'Cool the sore bump', icon: 'bump', ids: [2] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['dryer', 'thermometer', 'syrup', 'icepack'],
+          ailments: [
+            { type: 'ice', part: 'body', dir: [0, 0, 1] }, // 0
+            { type: 'fever', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+            { type: 'bump', part: 'arm_L', dir: [0, 0.1, 1] }, // 2
+          ],
+        },
+      ],
+    },
+  },
+  // 28. Bamboo, panda: bước 1
+  {
+    level: 28, before: 2,
+    def: {
+      pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.007,
+      story: {
+        chapter: 4,
+        call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
+        hello: 'A snowman in her tummy! And burrs outside!',
+        ending: 'No more snowmen for Bamboo! Who holds that light?',
+      },
+      quests: [
+        { text: 'Pull off the burrs', icon: 'burr', ids: [0, 1, 2] },
+        { text: 'Smooth her messy fur', icon: 'tangle', ids: [3] },
+        { text: 'Help her sore tummy', icon: 'tummy', ids: [4] },
+        { text: 'Bring down her fever', icon: 'fever', ids: [5] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'brush'],
+          ailments: [
+            { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
+            { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 1
+            { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] }, // 2
+            { type: 'tangle', part: 'head', dir: [0, 0.8, 0.6] }, // 3
+          ],
+        },
+        {
+          station: 'clinic', tray: ['stethoscope', 'thermometer', 'syrup'],
+          ailments: [
+            { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1] }, // 4
+            { type: 'fever', part: 'head', dir: [0, 0.8, 0.6] }, // 5
+          ],
+        },
+      ],
+    },
+  },
+  // 29. Frost, fox: bước 1
+  {
+    level: 29, before: 2,
+    def: {
+      pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0067,
+      story: {
+        chapter: 4,
+        call: 'Frost saw who holds the light! But first, a giant snowball fight.',
+        hello: 'Frost lost. She had so much fun!',
+        twist: { at: 5, say: 'Her nose is cold, but her head is hot!' },
+        ending: 'She says the light belongs to a small, happy dog!',
+      },
+      quests: [
+        { text: 'Cool the sore bumps', icon: 'bump', ids: [0, 1, 2] },
+        { text: 'Soothe her snowy eyes', icon: 'red_eye', ids: [3, 4] },
+        { text: 'Bring down her fever', icon: 'fever', ids: [5] },
+      ],
+      visits: [
+        {
+          station: 'clinic', tray: ['icepack', 'eyedrops', 'wrap', 'thermometer', 'syrup'],
+          ailments: [
+            { type: 'bump', part: 'body', dir: [0, 0, 1] }, // 0
+            { type: 'bump', part: 'arm_R', dir: [-0.39, -0.28, 0.88] }, // 1
+            { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 2
+            { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 3
+            { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 4
+            { type: 'fever', part: 'head', dir: [0, 0.9, 0.44], appears: 0 }, // 5
+          ],
+        },
+      ],
+    },
+  },
+  // 30. Lucky, puppy: bước 1 tới 4
+  {
+    level: 30, before: 5,
+    def: {
+      pet: 'puppy', name: 'Lucky', coat: 'red', accessory: 'acc_crown', drain: 0.0036,
+      story: {
+        chapter: 4,
+        call: 'The light is here! L. is for Lucky! He walked all night to see Quack.',
+        hello: 'Lucky! My oldest friend! Come in!',
+        twist: { at: 5, say: 'You walked so far! Let me see your paws.' },
+        ending: 'Lucky is home with Quack. Welcome to the garden, all!',
+      },
+      quests: [
+        { text: 'Get him clean and warm', icon: 'bath', ids: [0, 1, 2, 4] },
+        { text: 'Smooth his travel fur', icon: 'tangle', ids: [3] },
+        { text: 'Care for his sore paws', icon: 'cut', ids: [5, 6] },
+        { text: 'Bring down his fever', icon: 'fever', ids: [7] },
+      ],
+      visits: [
+        {
+          station: 'spa', tray: ['tweezers', 'scrubber', 'sponge', 'shower', 'dryer', 'brush'],
+          ailments: [
+            { type: 'bath', part: 'body', dir: [0, 0, 1] }, // 0
+            { type: 'mud', part: 'head', dir: [0, 0.8, 0.6] }, // 1
+            { type: 'grime', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 2
+            { type: 'tangle', part: 'body', dir: [0, 0.15, 1] }, // 3
+            { type: 'burr', part: 'ear_R', dir: [-0.1, -0.2, 0.97] }, // 4
+          ],
+        },
+        {
+          station: 'clinic', tray: ['cotton', 'ointment', 'bandage', 'thermometer', 'syrup'],
+          ailments: [
+            { type: 'cut', part: 'arm_L', dir: [0, -0.6, 0.8], appears: 0 }, // 5
+            { type: 'scratch', part: 'arm_R', dir: [0, -0.6, 0.8], appears: 0 }, // 6
+            { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 0 }, // 7
+          ],
+        },
+      ],
+    },
+  },
+];
+```
+
+### Ghép lại
+
+```ts
+/** Bước của M10 đã làm xong, 1 tới 6. */
+export const STEP: number = 1;
+export const levelsAt = (step: number): readonly LevelDef[] => FINAL.map((def, i) => EARLIER.find((e) => e.level === i + 1 && step < e.before)?.def ?? def);
+export const LEVELS: readonly LevelDef[] = levelsAt(STEP);
+```
+
+### Màu lông mới
+
+```ts
+/** Thêm vào COATS trong src/data/coats.ts, sau `fox`. */
+export const NEW_COATS = {
+  // Golden (bộ 2): second = tai, lưng, đuôi sẫm hơn; accent = ngực, mõm, tất sáng.
+  golden: {
+    honey:     { base: '#F0C98D', second: '#C98B4C', accent: '#FCEBD3', iris: '#9C602F' },
+    cream:     { base: '#F6E6CB', second: '#DDBE92', accent: '#FFF8EC', iris: '#8A5730' },
+    red:       { base: '#CF8A4A', second: '#9A5426', accent: '#EFC796', iris: '#7E4A22' },
+  },
+  // Mèo mướp (bộ 2): second = ngực, mõm, tất sáng; accent = sọc.
+  tabby: {
+    brown:     { base: '#B9A084', second: '#F6ECDD', accent: '#4A392E', iris: '#A8A64E' },
+    silver:    { base: '#BFC0C2', second: '#F7F6F3', accent: '#4B4C52', iris: '#7FA860' },
+    ginger:    { base: '#E9AE6C', second: '#FBEFDC', accent: '#B4642C', iris: '#B98A34' },
+  },
+  // Cừu con: second = mặt, tai, chân; accent = lòng tai, mõm.
+  lamb: {
+    cream:     { base: '#FBF5EA', second: '#E3BF9C', accent: '#F6DECB', iris: '#9A6630' },
+    blackface: { base: '#F3EADB', second: '#4A3F3D', accent: '#8C6A66', iris: '#8A5A30' },
+    cocoa:     { base: '#A98566', second: '#6E5140', accent: '#C99A8C', iris: '#7A5230' },
+  },
+  // Nhím con: base = lông nền dưới gai; second = mặt, bụng, chót gai (thân gai là second sẫm đi); accent = lòng tai, bàn tay, bàn chân.
+  hedgehog: {
+    brown:     { base: '#8C6A53', second: '#F8EAD4', accent: '#E7AE98', iris: '#4A2C1C' },
+    snow:      { base: '#CDB7A2', second: '#FFF8EE', accent: '#F2BDB0', iris: '#7A3A32' },
+    chestnut:  { base: '#7A4428', second: '#EBCB9E', accent: '#D8957A', iris: '#4A2C1C' },
+  },
+  // Rùa con: base = da; second = mai; accent = viền mai, yếm, mõm, vảy chân.
+  turtle: {
+    moss:      { base: '#8CC873', second: '#B56E38', accent: '#F8E2A4', iris: '#8A5426' },
+    sea:       { base: '#8FC7B4', second: '#4F7F7A', accent: '#CFE0B4', iris: '#3F3A5A' },
+    sand:      { base: '#D8C48E', second: '#A8743F', accent: '#F0DDA6', iris: '#5A3A22' },
+  },
+  // Cánh cụt con: base = lưng, cánh; second = mũ sẫm trên đầu; accent = bụng, mặt trắng.
+  penguin: {
+    gray:      { base: '#A3AABB', second: '#25232E', accent: '#FFFCF5', iris: '#7A5230' },
+    slate:     { base: '#5E6A7C', second: '#2A2E38', accent: '#F4F4F2', iris: '#5A3A26' },
+    cocoa:     { base: '#A88A70', second: '#5C4434', accent: '#F6EADA', iris: '#4A3020' },
+  },
+  // Chó lông dài: second = mảng vá và tai sẫm; accent = chót tai, viền mắt.
+  shihtzu: {
+    gold:      { base: '#FCF5EA', second: '#9E6539', accent: '#54362A', iris: '#7A4622' },
+    gray:      { base: '#EDEAE6', second: '#77757C', accent: '#3C3A42', iris: '#3F2C22' },
+    caramel:   { base: '#E3BC8C', second: '#8A5A36', accent: '#4A2E20', iris: '#4A3020' },
+  },
+} as const;
+```

@@ -1,13 +1,14 @@
 // Pictures and timings of the coat sheet (dev/coats.html), straight from the sources, no build.
-//   COATS_ROOT=<worktree>  coats.mjs shot <name> "<query>" [<name> "<query>" ...]   |   coats.mjs bench "<query>" [rounds]
+//   COATS_ROOT=<worktree> COATS_PACK=1 (models as the build packs them)  coats.mjs shot <name> "<query>" [<name> "<query>" ...]   |   coats.mjs bench "<query>" [rounds]
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { packModels } from '../../build/pack.mjs';
 import { connect, ROOT, SHOTS } from './lib.mjs';
 
 const root = process.env.COATS_ROOT ?? ROOT;
 const { createServer } = await import(pathToFileURL(path.join(ROOT, 'node_modules/vite/dist/node/index.js')).href);
-const server = await createServer({ root, configFile: false, base: '/', logLevel: 'error', cacheDir: path.join(ROOT, 'node_modules/.vite-' + path.basename(root)), server: { port: 0, host: '127.0.0.1', hmr: false, fs: { strict: false } }, optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] } });
+const server = await createServer({ root, configFile: false, plugins: process.env.COATS_PACK ? [packModels()] : [], base: '/', logLevel: 'error', cacheDir: path.join(ROOT, 'node_modules/.vite-' + path.basename(root)), server: { port: 0, host: '127.0.0.1', hmr: false, fs: { strict: false } }, optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] } });
 await server.listen();
 const base = `http://127.0.0.1:${server.httpServer.address().port}/dev/coats.html?`;
 const qa = await connect(), [mode, ...rest] = process.argv.slice(2), dpr = Number(process.env.QA_DPR ?? 2);
