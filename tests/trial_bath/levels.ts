@@ -3,7 +3,7 @@
 import { COATS } from '../../src/data/coats';
 import type { LevelDef, PetId } from '../../src/data/levels';
 
-const PETS: readonly PetId[] = ['turtle', 'penguin', 'hedgehog', 'fox', 'lamb', 'golden', 'tabby', 'shihtzu', 'pug'];
+const PETS: readonly PetId[] = ['turtle', 'penguin', 'hedgehog', 'fox', 'lamb', 'golden', 'tabby', 'shihtzu', 'pug', 'kitten'];
 
 export const TRIAL: readonly LevelDef[] = PETS.map((pet) => ({
   pet, name: pet, coat: Object.keys(COATS[pet])[0], accessory: 'acc_bow', drain: 0,

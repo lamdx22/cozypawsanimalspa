@@ -189,6 +189,7 @@ export const BALANCE = {
   STAIN_ENOUGH: 0.9, // sạch (hoặc khô) chừng này phần thấy được thì phần còn lại tự xong
   STAIN_ENOUGH_LEAST: 0.72, // làm quá STAIN_SURE_SEC giây thì chừng này là đủ: không ai bị kẹt
   STAIN_SURE_SEC: 7,
+  STAIN_MISSED: 0.1, // nhưng còn quá chừng này chưa hề được chạm tới (BATH_TOUCHED) thì vẫn đòi STAIN_ENOUGH: mảng bỏ sót không tự sạch
   QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
   QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
   QUILL_SHOW_AFTER: 2, // sau chừng này lần kéo lệch thì món đồ tự rướn dọc theo gai, chấm sáng chạy nhanh

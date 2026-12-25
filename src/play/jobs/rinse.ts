@@ -1,7 +1,7 @@
 // One dirty part and no bath: the shower washes the colour off, the dryer dries it, there and nowhere else (M10_DESIGN, `rinse`).
 import { Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
-import { clamp, damp, rand } from '../../core/tween';
+import { damp, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import { screenColor } from '../../pet/dye';
 import type { BoneId } from '../../pet/model';
@@ -120,8 +120,8 @@ export class Rinse implements Job {
   /** What came of it. `on`: where the water, or the air, is. */
   private gain(c: Care, on: Vector3, dt: number): boolean {
     const { a, stain, drying } = this;
-    const left = stain.left(drying), enough = this.spent > B.STAIN_SURE_SEC ? B.STAIN_ENOUGH_LEAST : B.STAIN_ENOUGH;
-    a.progress = Math.max(a.progress, clamp((1 - left) / enough));
+    const left = stain.left(drying);
+    a.progress = Math.max(a.progress, stain.done(drying, this.spent));
     if (a.progress >= this.from + B.BATH_MISSED_STEP) {
       this.from = a.progress;
       if (this.vain < B.BATH_UNDER_SEC) this.vain = 0;

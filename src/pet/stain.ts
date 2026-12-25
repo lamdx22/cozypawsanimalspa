@@ -143,6 +143,17 @@ export class Stain {
     return n / this.total[dry ? 1 : 0];
   }
 
+  /** How far it is, 1: done. Who has been at it for `sec` gets by with less, but not while a part of it was never touched. */
+  done(dry: boolean, sec: number): number {
+    let missed = 0;
+    if (sec > B.STAIN_SURE_SEC) {
+      const { counts, dust, wet, deep } = this, had = 1 - B.BATH_TOUCHED;
+      for (let k = 0; k < counts.length; k++) if (dry ? counts[k] === 1 && wet[k] > had : counts[k] > 0 && dust[k] > deep[k] * had) missed++;
+    }
+    const least = sec > B.STAIN_SURE_SEC && missed / this.total[dry ? 1 : 0] <= B.STAIN_MISSED;
+    return clamp((1 - this.left(dry)) / (least ? B.STAIN_ENOUGH_LEAST : B.STAIN_ENOUGH));
+  }
+
   /** The way of a tool through what is left, from `start` to the nearest bit, on to the next one and so on: corners of the coat. */
   way(dry: boolean, start: Vector3, most: number, out: number[]): void {
     out.length = 0;
