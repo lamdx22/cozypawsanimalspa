@@ -85,11 +85,38 @@ Producer giữ file này. Trạng thái: `todo`, `đang làm`, `QA`, `xong`.
 | Q4-2 (producer nâng lên S2): vết trầy nhìn đã sạch từ progress 0,4-0,6 mà bước lau chưa xong. Hạt bụi rõ hơn, hạt giữa vùng da mất sau cùng | gameplay-dev | xong, `builds/09-every-part-30-level.html`, chờ QA lượt 5 |
 | QA lượt 5 trên bản 09: `r13c.mjs` mọi nhóm, `grit.mjs` hai chiều, `all30.mjs`. Đạt thì thay link chính | qa-tester | xong: 0 lỗi S1/S2, 60/60 lượt thắng. Bản 09 đã lên link chính và `dist/` |
 | Q5-1: bỏ sót chân trước mà bước tắm vẫn tự xong. Thêm `arm_L`, `arm_R` vào `BATH_PARTS`, mỗi bên một phần (bản 10) | gameplay-dev | đang làm |
-| QA lượt 6: 13 ca P2 chưa chạy lần nào, trên bản 09 | qa-tester | đang chạy |
+| QA lượt 6: 13 ca P2 chưa chạy lần nào, trên bản 09 | qa-tester | xong: 13/13 đạt, 3 ca cần sửa câu mô tả, 3 lỗi S3 |
+| Q6-2 vết ở level 7 nằm giữa hai chân, Q6-3 lắc đầu quay quá mạnh (bản 10) | gameplay-dev | đang làm |
+| Q6-1 nới giới hạn lệch vùng trong GDD mục 9; sửa B-15, B-18, G-06, G-07 trong TEST_PLAN; ca mới F-10 cho cú lắc đầu | game-designer | xong. Lượt QA sau: `p2_looks.mjs` đổi B-18 theo bảng giới hạn từng vùng |
+| **Người dùng yêu cầu:** đưa lên GitHub và GitHub Pages. `main` = mã nguồn, `gh-pages` = `index.html` của bản đã qua QA. Trang: https://lamdx22.github.io/cozypawsanimalspa/ | producer | xong với bản 09; bản 10 đẩy lên cả hai nhánh sau khi qua QA |
+| Tải lại trang ở bưu thiếp của màn kế (đã thắng, chưa bắt đầu màn mới) thì game mở lại màn vừa thắng; sao không mất. Do `src/falcon-game.ts` nhớ màn bắt đầu gần nhất, tệp này của IDE | producer | để sau |
 | Kiểm lại phần tắm trên bản 10, rồi thay link chính; cập nhật GDD, TECH_DESIGN 18, TEST_PLAN R-13 (c) theo số của dev | qa-tester, producer | sau khi dev giao |
 | Tay vuốt rất nhanh trên máy chậm (vị trí ngón 48 ms một lần) có thể nhảy qua cả một chân nên thanh dừng ở 97 %. Dò thêm điểm giữa hai khung hình trong `src/level.ts` | gameplay-dev | để sau, đợi thử trên điện thoại thật |
 | Tắm thật chỉ 11.5 s chứ không phải 19.3 s: tính lại drain cho 14 level có tắm (tăng 7-19%), sửa cùng lúc `levels.ts`, `check_levels.mjs`, LEVELS | game-designer, gameplay-dev | sau khi bản 10 qua QA |
 | Q3-4: `bump` giống kẹo mút, `grime` giống miếng vá, `thorn` giống cà rốt. Vẽ lại cùng kiểu với vết mới | chờ người dùng | hỏi người dùng |
+
+## M9: Góp ý khi chơi trên điện thoại thật (26-12-2026)
+
+| Việc | Ai | Trạng thái |
+|---|---|---|
+| **Người dùng:** level 7 sấy xong vết thương mới "đùng cái xuất hiện". Vết có `appears` trỏ vào bath lộ dần khi xối và sấy, không nảy ra | gameplay-dev, game-designer | đang làm, sau bản 10 |
+| **Người dùng:** cầm vòi sen và máy sấy ở cán, không phải ở chỗ nước và gió | gameplay-dev (nhánh `held-handles`), game-designer | đang làm |
+| Gộp hai việc trên, QA một lượt, đẩy lên GitHub và trang web | producer, qa-tester | sau khi dev giao |
+
+## M10: Bớt lặp, thêm thú, thêm giải đố (người dùng chơi tới level 20 thấy chán, 26-12-2026)
+
+Số liệu: vết mới cuối cùng xuất hiện ở level 18 (`burr`); 12 level cuối chỉ trộn lại vết cũ. Tắm đủ ba bước ở 14/30 level. Sáu loài nhưng bốn model.
+
+| Việc | Ai | Trạng thái |
+|---|---|---|
+| Tạm bỏ bước đút bánh cuối level, giữ code và model để bật lại sau | gameplay-dev | vào bản 11 |
+| Thiết kế vết mới, dụng cụ mới, câu đố nhẹ, xếp lại level 7-30: `docs/M10_DESIGN.md` | game-designer | xong bản đề xuất; làm hai đợt, thứ tự ở mục 4 |
+| Hỏi người dùng: có làm đánh răng không, có xoá sao cũ của level 7-30 không | producer | đang hỏi |
+| Thú đợt 1: `lamb`, `hedgehog`, `turtle` (TECH_DESIGN mục 21) | artist-3d | xong trong Blender, producer duyệt; đang đưa người dùng xem. Rùa sửa nốt màu nền mai và viền đầu |
+| Tám kiểu lông trong shader, đưa `golden`, `tabby` vào game (nhánh `coats`) | gameplay-dev | đang làm |
+| Thú đợt 2: `penguin`, `fox`, `shihtzu`, rồi `pug` | artist-3d | đang làm |
+| Model dụng cụ, đồ vật, icon đợt 1 (`art/m10/`) | artist-3d | đang làm |
+| Đợt 1 bước 1: xếp lại level bằng vết đang có, tắm còn 6 level, đưa `golden`, `tabby` vào | game-designer, gameplay-dev | sau khi gộp bản 11 và nhánh `coats` |
 
 ## Để sau, chờ người dùng quyết
 - Quảng cáo, shop phụ kiện, mạng chơi (SDK Falcon có sẵn, đang tắt).

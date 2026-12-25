@@ -22,7 +22,7 @@ Kiểm tra sau mỗi lần sửa: `node tests/check_levels.mjs` (dữ liệu, ch
 - `bath`: phủ cả người, luôn là vết đầu tiên của lượt. `part` và `dir` chỉ để đủ kiểu dữ liệu, code không đọc.
 - `scratch` và `tangle` cùng lượt với `bath` tự khoá ở `covered` tới khi `bath` `done`. Không còn trường `under`.
 - `tint` là **màu chính** của `leaf`, `mud`, `grime`, `goo` khi câu chuyện nói tới một chất cụ thể; các loại khác không có. Ra đúng màu đã ghi, gân lá, vết nứt, chỗ bóng sáng hơn hoặc sẫm hơn quanh màu đó. Mảnh vụn, sợi kẹo dãn và bọt ngả màu ở đó dùng cùng màu. Bỏ trống là màu gốc. Danh sách ở mục "Màu theo lời kể".
-- `appears: n`: **không tồn tại** với người chơi tới khi vết `n` `done`. `n` có thể ở lượt trước. Mọi vết ẩn của một level chờ cùng một `n`, nên chúng hiện ra cùng lúc và `twist.say` được nói đúng một lần.
+- `appears: n`: **không tồn tại** với người chơi tới khi vết `n` `done`. Riêng khi `n` là `bath`, vết lộ dần từ lúc xối (GDD mục 5), nhưng chỉ là hình tới khi tắm xong. `n` có thể ở lượt trước. Mọi vết ẩn của một level chờ cùng một `n`, nên chúng hiện ra cùng lúc và `twist.say` được nói đúng một lần.
 - Vết của lượt 2 không có `appears` thì vẽ ngay từ lượt 1 nhưng **ngủ**: không nằm trong tầm với, không bị tính sai (GDD mục 5).
 - `tray` xếp theo **thứ tự cần làm, từ trái sang phải** (màn ngang: từ trên xuống): gỡ những thứ dính trên người, rồi chải bùn, rồi lần lượt từng nhiệm vụ, trong mỗi nhiệm vụ theo từng bước của vết; vết ẩn xếp sau. `quests` cũng viết theo thứ tự đó. Món thừa nằm lẫn cạnh món dễ nhầm với nó, không bao giờ đứng đầu, không đánh dấu. Đổi vết hay nhiệm vụ thì chạy `node tests/tray_order.mjs docs/LEVELS.md src/data/levels.ts` để xếp lại.
   Dụng cụ cho vết ẩn cùng lượt có sẵn trong khay từ đầu, thành một lời báo trước nho nhỏ. `treat` không nằm trong `tray`.
@@ -67,7 +67,7 @@ Level đầu tiên có từng loại vết: `bath` 1, `mud` 1, `grime` 14, `goo`
 | 13 | Cocoa (bunny) | khám: red_eye 2, scratch 2, cut | - | Dạy: mắt đỏ: nhỏ thuốc lúc bé mở mắt | cut | - | 41 | 0.0042 |
 | 14 | Smokey (kitten) | spa: bath, grime 2, leaf 2, scratch | - | Dạy: bẩn khô cứng, khác bùn: xà phòng trước rồi chải thật nhanh mới bong. Vết xước chờ tắm xong | - | - | 63 | 0.0037 |
 | 15 | Brownie (puppy) | khám: bump 2, cut 2 | - | Mới: khay có một món thừa. Cục u: giữ yên túi đá | - | wrap | 41 | 0.0045 |
-| 16 | Noodle (pug) | spa: bath, grime, leaf 2 | khám: rash 2, fever | Dạy: cháy nắng, phát ban: xoa kem phủ kín. Sốt cùng lộ ra sau khi tắm | rash, fever | - | 80 | 0.0032 |
+| 16 | Noodle (pug) | spa: bath, grime, leaf 2 | khám: rash 2, fever | Dạy: cháy nắng, phát ban: xoa kem phủ kín. Vết cháy nắng lộ dần khi tắm, sốt hiện ra lúc tắm xong | rash, fever | - | 80 | 0.0032 |
 | 17 | Scout (fox) | khám: fracture, bump 2, splinter | - | Mới: gãy xương lộ thêm dằm | splinter | - | 43 | 0.0048 |
 | 18 | Momo (panda) | spa: tangle 3, burr 3, flea 2 | - | Mới: quả ké phải kéo xa hơn. Spa không tắm, vòi sen là món thừa | - | shower | 44 | 0.0049 |
 
@@ -80,7 +80,7 @@ Level đầu tiên có từng loại vết: `bath` 1, `mud` 1, `grime` 14, `goo`
 | 21 | Bobo (panda) | spa: bath, mud 2, leaf | khám: fracture, fever | Mới: gãy xương thấy từ đầu, sốt lộ ra sau X-quang | fever | - | 83 | 0.0035 |
 | 22 | Bean (pug) | khám: tummy, fever, rash 3 | - | Mới: ngày ốm, ba loại vết trong người | rash | bandage | 42 | 0.0055 |
 | 23 | Mochi (bunny) | spa: bath, mud, goo, tangle 2 | - | Mới: sô-cô-la (bùn) và caramel (kẹo nhầy) cùng lúc, lần đầu cần cả sáu món trong khay spa | - | - | 67 | 0.0045 |
-| 24 | Sunny (puppy) | spa: bath, mud, grime | khám: bump, cut 2 | Mới: dầu mỡ khô và bùn cùng lúc, cục u và vết rách lộ ra sau khi tắm | bump, cut | - | 84 | 0.0037 |
+| 24 | Sunny (puppy) | spa: bath, mud, grime | khám: bump, cut 2 | Mới: dầu mỡ khô và bùn cùng lúc, cục u và vết rách lộ dần khi tắm | bump, cut | - | 84 | 0.0037 |
 
 ### Chương 5: Snowy Hill
 
@@ -310,7 +310,7 @@ export const LEVELS: readonly LevelDef[] = [
       chapter: 0,
       call: 'Bao rolled down the hill like a big fluffy ball. Wheee! Bump!',
       hello: 'Bao rolled through everything!',
-      twist: { at: 5, say: 'Wait! A sneaky thorn was hiding!' },
+      twist: { at: 5, say: 'Look, all clean! One more thorn to go!' },
       ending: 'Good as new! Bao says Dumpling ran to get help.',
     },
     quests: [
@@ -394,7 +394,7 @@ export const LEVELS: readonly LevelDef[] = [
       chapter: 1,
       call: 'Hide and seek! Peanut hid in a ditch. It was a very muddy ditch.',
       hello: 'Found you, Peanut! Bath time.',
-      twist: { at: 3, say: 'All clean! Oh, a scrape! To the clinic!' },
+      twist: { at: 3, say: 'All clean! See the scrapes? To the clinic!' },
       ending: 'Peanut giggles and points up. Pepper is in that tree!',
     },
     quests: [
@@ -414,7 +414,7 @@ export const LEVELS: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['cotton', 'ointment', 'bandage'],
         ailments: [
-          { type: 'cut', part: 'body', dir: [0.1, 0.3, 0.95], appears: 0 }, // 3
+          { type: 'cut', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 3
           { type: 'scratch', part: 'arm_L', dir: [0, 0.1, 1], appears: 0 }, // 4
           { type: 'scratch', part: 'ear_R', dir: [0, -0.2, 0.98], appears: 0 }, // 5
         ],
@@ -513,7 +513,7 @@ export const LEVELS: readonly LevelDef[] = [
       chapter: 1,
       call: 'Pudding hid in the picnic basket. The pink candy had melted. Oops!',
       hello: 'Stuck like candy! Poor Pudding.',
-      twist: { at: 3, say: 'Uh-oh, stings! Bees love candy too.' },
+      twist: { at: 3, say: 'See those stings? Bees love candy too!' },
       ending: 'All smooth again! Only Rusty is still hiding.',
     },
     quests: [
@@ -652,7 +652,7 @@ export const LEVELS: readonly LevelDef[] = [
       },
     ],
   },
-  // 16. Dạy: cháy nắng, phát ban: xoa kem phủ kín. Sốt cùng lộ ra sau khi tắm
+  // 16. Dạy: cháy nắng, phát ban: xoa kem phủ kín. Vết cháy nắng lộ dần khi tắm, sốt hiện ra lúc tắm xong
   {
     pet: 'pug', name: 'Noodle', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0032,
     story: {
@@ -898,14 +898,14 @@ export const LEVELS: readonly LevelDef[] = [
       },
     ],
   },
-  // 24. Mới: dầu mỡ khô và bùn cùng lúc, cục u và vết rách lộ ra sau khi tắm
+  // 24. Mới: dầu mỡ khô và bùn cùng lúc, cục u và vết rách lộ dần khi tắm
   {
     pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0037,
     story: {
       chapter: 3,
       call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
       hello: 'The cart is fine. Sunny is muddy.',
-      twist: { at: 3, say: 'Fluffy again! But what is that bump?' },
+      twist: { at: 3, say: 'Fluffy again! Now for that big bump.' },
       ending: 'The parade glows! And L. writes: "Look for my light!"',
     },
     quests: [

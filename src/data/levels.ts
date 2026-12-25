@@ -168,7 +168,7 @@ export const LEVELS: readonly LevelDef[] = [
       chapter: 0,
       call: 'Bao rolled down the hill like a big fluffy ball. Wheee! Bump!',
       hello: 'Bao rolled through everything!',
-      twist: { at: 5, say: 'Wait! A sneaky thorn was hiding!' },
+      twist: { at: 5, say: 'Look, all clean! One more thorn to go!' },
       ending: 'Good as new! Bao says Dumpling ran to get help.',
     },
     quests: [
@@ -252,7 +252,7 @@ export const LEVELS: readonly LevelDef[] = [
       chapter: 1,
       call: 'Hide and seek! Peanut hid in a ditch. It was a very muddy ditch.',
       hello: 'Found you, Peanut! Bath time.',
-      twist: { at: 3, say: 'All clean! Oh, a scrape! To the clinic!' },
+      twist: { at: 3, say: 'All clean! See the scrapes? To the clinic!' },
       ending: 'Peanut giggles and points up. Pepper is in that tree!',
     },
     quests: [
@@ -272,7 +272,7 @@ export const LEVELS: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['cotton', 'ointment', 'bandage'],
         ailments: [
-          { type: 'cut', part: 'body', dir: [0.1, 0.3, 0.95], appears: 0 }, // 3
+          { type: 'cut', part: 'body', dir: [0, 0.15, 1], appears: 0 }, // 3
           { type: 'scratch', part: 'arm_L', dir: [0, 0.1, 1], appears: 0 }, // 4
           { type: 'scratch', part: 'ear_R', dir: [0, -0.2, 0.98], appears: 0 }, // 5
         ],
@@ -371,7 +371,7 @@ export const LEVELS: readonly LevelDef[] = [
       chapter: 1,
       call: 'Pudding hid in the picnic basket. The pink candy had melted. Oops!',
       hello: 'Stuck like candy! Poor Pudding.',
-      twist: { at: 3, say: 'Uh-oh, stings! Bees love candy too.' },
+      twist: { at: 3, say: 'See those stings? Bees love candy too!' },
       ending: 'All smooth again! Only Rusty is still hiding.',
     },
     quests: [
@@ -510,7 +510,7 @@ export const LEVELS: readonly LevelDef[] = [
       },
     ],
   },
-  // 16. Dạy: cháy nắng, phát ban: xoa kem phủ kín. Sốt cùng lộ ra sau khi tắm
+  // 16. Dạy: cháy nắng, phát ban: xoa kem phủ kín. Vết cháy nắng lộ dần khi tắm, sốt hiện ra lúc tắm xong
   {
     pet: 'pug', name: 'Noodle', coat: 'cream', accessory: 'acc_partyhat', drain: 0.0032,
     story: {
@@ -756,14 +756,14 @@ export const LEVELS: readonly LevelDef[] = [
       },
     ],
   },
-  // 24. Mới: dầu mỡ khô và bùn cùng lúc, cục u và vết rách lộ ra sau khi tắm
+  // 24. Mới: dầu mỡ khô và bùn cùng lúc, cục u và vết rách lộ dần khi tắm
   {
     pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0037,
     story: {
       chapter: 3,
       call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
       hello: 'The cart is fine. Sunny is muddy.',
-      twist: { at: 3, say: 'Fluffy again! But what is that bump?' },
+      twist: { at: 3, say: 'Fluffy again! Now for that big bump.' },
       ending: 'The parade glows! And L. writes: "Look for my light!"',
     },
     quests: [

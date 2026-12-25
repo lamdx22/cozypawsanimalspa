@@ -10,14 +10,24 @@ import { EYE, seenNow, sightOf } from './sight';
 
 export type BathStage = 'dirty' | 'soapy' | 'wet';
 
+type Least = Readonly<Record<BathStage, { touched: number; share: number }>>;
+/** The same in every step: a stroke in passing is enough. */
+function brushed(share: number): Least {
+  const l = { touched: B.BATH_TOUCHED, share };
+  return { dirty: l, soapy: l, wet: l };
+}
+
 /** Parts nobody may leave out, however much of the rest is done. Of the head it is what lies above the eyes: chin and cheeks
- * are none of them, a stroke across the belly brushes those as well. Both ears are one part, the legs are two.
- * `least` is the share of its points the tool has to have been on; a part that shows fewer than `from` is not asked for. */
-const PARTS: readonly { bones: readonly BoneId[]; least: number; from: number }[] = [
-  { bones: ['head'], least: B.BATH_PARTS.crown, from: 3 },
-  { bones: ['ear_L', 'ear_R'], least: B.BATH_PARTS.ears, from: B.BATH_EARS_FROM },
-  { bones: ['leg_L'], least: B.BATH_PARTS.leg, from: 3 },
-  { bones: ['leg_R'], least: B.BATH_PARTS.leg, from: 3 },
+ * are none of them, a stroke across the belly brushes those as well. Both ears are one part, every leg and every arm is its own.
+ * `least` says what share of its points the tool has to have been on, and how much at each; a part that shows fewer than `from`
+ * is not asked for. */
+const PARTS: readonly { bones: readonly BoneId[]; least: Least; from: number }[] = [
+  { bones: ['head'], least: brushed(B.BATH_PARTS.crown), from: 3 },
+  { bones: ['ear_L', 'ear_R'], least: brushed(B.BATH_PARTS.ears), from: B.BATH_EARS_FROM },
+  { bones: ['leg_L'], least: brushed(B.BATH_PARTS.leg), from: 3 },
+  { bones: ['leg_R'], least: brushed(B.BATH_PARTS.leg), from: 3 },
+  { bones: ['arm_L'], least: B.BATH_ARM, from: 3 },
+  { bones: ['arm_R'], least: B.BATH_ARM, from: 3 },
 ];
 const HEAD = 0;
 /** By bone: which of them it belongs to, -1 for none. */
@@ -41,6 +51,10 @@ const REACH: Record<BathStage, { radius: number; sec: number }> = {
   soapy: { radius: B.RINSE_RADIUS, sec: B.RINSE_SEC },
   wet: { radius: B.DRY_RADIUS, sec: B.DRY_SEC },
 };
+
+/** At a place on the coat foam hides everything from the first of these on and nothing under the second; hair looks soaked from
+ * the first of the others on and dry under the second. In step with what pet/fur.ts draws. */
+const FOAM = { thick: 0.5, gone: 0.15 }, WATER = { soaked: 0.9, gone: 0.3 };
 
 /** The attribute the fur shader reads. Every pet has its own, all zero while it is clean and dry. */
 export function bathAttribute(fur: BufferGeometry): BufferAttribute {
@@ -76,6 +90,8 @@ export class BathField {
   /** Per part: how many of its counted points the tool has been on, and how many there are. */
   private readonly had = new Uint16Array(PARTS.length);
   private readonly all = new Uint16Array(PARTS.length);
+  /** The step `had` and `all` were counted for. */
+  private at: BathStage = 'dirty';
   private stale = false;
   private airy = false;
   private wave = 0;
@@ -149,6 +165,30 @@ export class BathField {
     let most = 0;
     for (const v of hairs) most = Math.max(most, this.soap[v]);
     return most;
+  }
+
+  /** The counted points at a rest-pose place: those of the same part within `radius`, or of any part, or else the nearest one. */
+  around(at: Vector3, bone: BoneId, radius: number): Int32Array {
+    const near = this.counted.filter((v) => this.gap(v, at) < radius), own = near.filter((v) => this.boneAt(v) === bone);
+    if (near.length) return own.length ? own : near;
+    let best = -1;
+    for (const v of this.counted) if (best < 0 || this.gap(v, at) < this.gap(best, at)) best = v;
+    return best < 0 ? near : Int32Array.of(best);
+  }
+
+  /** How much of the skin at these points has come to light on the screen, 0..1: none under dust and foam, `half` of it under
+   * soaked hair, all of it under dry hair. */
+  light(points: Int32Array, stage: BathStage, half: number): number {
+    if (stage === 'dirty') return 0;
+    // When a step ends the numbers are ahead of the picture, where the rest follows as a wave: the later of the two counts.
+    const out = this.attr.array as Uint8Array;
+    let sum = 0;
+    for (const v of points) {
+      const soap = Math.max(this.soap[v], out[v * 4 + 1] / 255), wet = Math.max(this.wet[v], out[v * 4 + 2] / 255);
+      const bare = clamp((FOAM.thick - soap) / (FOAM.thick - FOAM.gone)), dry = stage === 'wet' ? clamp((WATER.soaked - wet) / (WATER.soaked - WATER.gone)) : 0;
+      sum += bare * (half + (1 - half) * dry);
+    }
+    return points.length ? sum / points.length : 0;
   }
 
   // ---- whole-coat states ---------------------------------------------------------------------------------------
@@ -267,13 +307,14 @@ export class BathField {
     const { had, all } = this;
     had.fill(0);
     all.fill(0);
+    this.at = stage;
     let n = 0;
     for (const v of this.counted) {
       if (this.isFull(stage, v)) n++;
       const part = this.partOf(v);
       if (part < 0) continue;
       all[part]++;
-      if (this.worked(stage, v) >= B.BATH_TOUCHED) had[part]++;
+      if (this.worked(stage, v) >= PARTS[part].least[stage].touched) had[part]++;
     }
     return n / Math.max(1, this.counted.length);
   }
@@ -281,7 +322,7 @@ export class BathField {
   /** At the last `coverage`: the tool has hardly been on this one of PARTS. */
   lacks(part: number): boolean {
     const n = this.all[part], { least, from } = PARTS[part];
-    return n >= from && this.had[part] < n * least;
+    return n >= from && this.had[part] < n * least[this.at].share;
   }
 
   /** At the last `coverage`: the tool has been on every one of PARTS, be it in passing. */
@@ -291,10 +332,11 @@ export class BathField {
   }
 
   /** How a bone lights up while the step waits for what was left out: uAsk in pet/fur.ts. The inside of an ear and the sole of
-   * a foot have hardly any hair, but around the eyes nobody can wash. */
+   * a foot have hardly any hair, but around the eyes nobody can wash. A front leg lights up as a whole: water and air from the
+   * belly get half way over it, and the strip that is left is too thin to point at anything. */
   call(bone: number): number {
     const part = PART_OF[bone];
-    return part < 0 || !this.lacks(part) ? 0 : part === HEAD ? 2 : 3;
+    return part < 0 || !this.lacks(part) ? 0 : part === HEAD ? 2 : PARTS[part].least === B.BATH_ARM ? 4 : 3;
   }
 
   /** The point belongs to a part that has been left out. */

@@ -238,7 +238,7 @@
 .treat.back { animation: back .45s; }
 @keyframes back { 30% { scale: 1.16; } 65% { scale: .94; } }
 .feeding .treat { transform: none; visibility: visible; transition: transform .45s cubic-bezier(.2, 1.5, .45, 1) .2s, visibility 0s; }
-.feeding .tray, .ended .tray { transform: translate(-50%, 180%); }
+.feeding .tray, .resting .tray, .ended .tray { transform: translate(-50%, 180%); }
 .ended .treat { transform: translateY(190%); visibility: hidden; }
 .ended .top { transform: translateY(-190%); transition: transform .4s ease-in; }
 
@@ -424,7 +424,7 @@
 }
 .land .tray.enter { animation-name: tray-in-land; }
 @keyframes tray-in-land { from { transform: translate(140%, 50%); } }
-.land.land .feeding .tray, .land.land .ended .tray { transform: translate(150%, 50%); }
+.land.land .feeding .tray, .land.land .resting .tray, .land.land .ended .tray { transform: translate(150%, 50%); }
 .land .tool.sel { transform: translateX(calc(-7 * var(--u))) scale(1.1); }
 .land .ended .top-side { transform: translateX(-180%); transition: transform .4s ease-in; }
 .land .treat { left: auto; right: calc(env(safe-area-inset-right, 0px) + 22 * var(--u)); bottom: calc(50% - 42 * var(--u)); margin: 0 !important; transform: translateX(200%); }

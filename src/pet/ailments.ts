@@ -3,7 +3,7 @@
 import { Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { BALANCE as B } from '../data/balance';
-import { EXAM, HARMLESS, STEPS, type RubberTool, type StageId, type Step, type Verdict } from '../data/care';
+import { EXAM, HARMLESS, SEEN, STEPS, type RubberTool, type StageId, type Step, type Verdict } from '../data/care';
 import type { AilmentDef, AilmentType, VisitDef } from '../data/levels';
 import type { Stage } from '../core/stage';
 import { PLAIN } from './dye';
@@ -43,6 +43,10 @@ export class Ailment {
   readonly radius: number;
   /** Not there for the player until another ailment is done. */
   hidden: boolean;
+  /** Under the dirt all along: while `hidden` keeps it from the player's hands, the bath already brings it to light. */
+  buried = false;
+  /** Of a buried one: how much of it the coat right there lets through, 0..1. `shown` follows softly. */
+  lit = 0;
   /** Belongs to a later visit: seen, but no tool reaches it. */
   asleep = false;
   marks: Mark[] = [];
@@ -64,7 +68,7 @@ export class Ailment {
   flash = 0;
   /** 1 just nudged, falls to 0. */
   bump = 0;
-  /** 0..1 how far a hidden ailment has popped up. */
+  /** 0..1 how far a hidden ailment has popped up, or how clearly a buried one can be seen. */
   shown = 1;
   readonly spin: number;
   /** Main colour of the stuff: what flies off, drips or stretches has it too. */
@@ -111,6 +115,11 @@ export class Ailment {
   /** The player can work on it now. */
   get open(): boolean {
     return !this.done && !this.hidden && !this.asleep;
+  }
+
+  /** Nothing of it can be seen yet. */
+  get unseen(): boolean {
+    return this.hidden && this.shown <= 0;
   }
 
   /** Steps still to do, the current one first. A covered ailment has all of them ahead. */
@@ -186,7 +195,8 @@ export class Ailment {
   update(dt: number, pet: Pet, all: readonly Ailment[], onHop: (a: Ailment, to: Vector3) => void): void {
     this.bump = Math.max(0, this.bump - dt * 2.2);
     this.flash = Math.max(0, this.flash - dt);
-    if (!this.hidden && this.shown < 1) this.shown = Math.min(1, this.shown + dt / 0.45);
+    const due = this.buried ? this.lit : this.hidden ? 0 : 1;
+    if (this.shown < due) this.shown = Math.min(due, this.shown + dt / (this.buried ? B.LIGHT_SEC : 0.45));
     if (this.route && this.open && this.route.update(dt, this, pet, all)) onHop(this, this.seat(pet, N.clone()));
     this.look.update(dt);
   }
@@ -220,6 +230,7 @@ export function buildAilments(visits: readonly VisitDef[], index: number, pet: P
       const made = new Ailment(out.length, visit, a, pet, index, bath && (a.type === 'scratch' || a.type === 'tangle'), a.type === 'flea' ? fleas++ : 0, spots.filter((_, i) => i !== out.length));
       spots[made.id].copy(made.point);
       made.asleep = visit > 0;
+      made.buried = a.appears !== undefined && out[a.appears].type === 'bath' && SEEN.includes(a.type);
       out.push(made);
     }
   });
