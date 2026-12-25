@@ -97,4 +97,8 @@ export const FITS: Partial<Record<PuzzleKind, Partial<Record<Hard, FitDef>>>> = 
     // The two in the middle look alike: the pink line has to go on from one to the next
     2: { pieces: ['bone_shard_3', 'bone_shard_4', 'bone_shard_1', 'bone_shard_2'] },
   },
+  locket: {
+    // Two round shoulders and a tip are easy; the two with half a paw print each lie askew, and the one without print or rim is too many
+    3: { pieces: ['heart_shard_4', 'heart_shard_5', 'heart_shard_1', 'heart_shard_2', 'heart_shard_x', 'heart_shard_3'], spare: 'heart_shard_x', turned: { heart_shard_3: 1, heart_shard_4: 1 } },
+  },
 };

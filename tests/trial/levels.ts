@@ -117,4 +117,13 @@ export const TRIAL: readonly LevelDef[] = [
   ], [
     { text: 'Help his hurt wing', icon: 'fracture', ids: [0] },
   ]),
+  // Level 30, without its bath
+  level(4, 'puppy', 'red', 'Lucky', 'The light is here! L. is for Lucky! He walked all night to see Quack.', 'Lucky! My oldest friend! Come in!', 'clinic', ['cotton', 'ointment', 'bandage', 'glove'], [
+    { type: 'cut', part: 'arm_L', dir: [0, -0.6, 0.8] },
+    { type: 'cut', part: 'arm_R', dir: [0, -0.6, 0.8] },
+    { type: 'locket', part: 'body', dir: [0, 0.15, 1], puzzle: { kind: 'locket', hard: 3 } },
+  ], [
+    { text: 'Care for his sore paws', icon: 'cut', ids: [0, 1] },
+    { text: 'Mend his heart locket', icon: 'locket', ids: [2] },
+  ]),
 ];

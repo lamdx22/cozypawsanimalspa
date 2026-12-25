@@ -25,11 +25,11 @@ export class Shelf {
     scene.add(this.group);
   }
 
-  /** `top`: how high it is, `stretch`: how much wider than made. True while any of it can be seen. */
-  update(dt: number, wanted: boolean, top: number, stretch = 1): boolean {
+  /** `top`: how high it is, `stretch`: how much wider than made, `deep`: how far behind the front. True while any of it can be seen. */
+  update(dt: number, wanted: boolean, top: number, stretch = 1, deep = 0): boolean {
     this.up += clamp((wanted ? 1 : 0) - this.up, -dt * 3.4, dt * 3);
     this.group.visible = this.up > 0.001;
-    this.group.position.set(0, top - 0.62 * (1 - ease.out(this.up)), FRONT);
+    this.group.position.set(0, top - 0.62 * (1 - ease.out(this.up)), FRONT - deep);
     this.board.scale.x = stretch;
     return this.group.visible;
   }

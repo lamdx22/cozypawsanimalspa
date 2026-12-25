@@ -11,7 +11,7 @@ export type ToolId =
 export type AilmentType =
   | 'bath' | 'mud' | 'grime' | 'goo' | 'leaf' | 'thorn' | 'burr' | 'scratch' | 'tangle' | 'flea'
   | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter'
-  | 'vines' | 'fleece' | 'shell';
+  | 'vines' | 'fleece' | 'shell' | 'locket';
 export type StationId = 'spa' | 'clinic';
 /** Tên node trong props.glb. acc_collar gắn vào a_collar, còn lại gắn vào a_hat. */
 export type AccessoryId = 'acc_bow' | 'acc_flower' | 'acc_crown' | 'acc_partyhat' | 'acc_leafhat' | 'acc_collar';

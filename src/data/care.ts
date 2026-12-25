@@ -34,6 +34,7 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   vines: [['tied', 'tweezers']],
   fleece: [['shaggy', 'clipper']],
   shell: [['broken', 'glove']],
+  locket: [['broken', 'glove']],
 };
 
 /** Puzzles that are one more step of an ailment, and the tools it comes before: the medicine the germ asks for, the plaster cast. */
