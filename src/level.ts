@@ -25,12 +25,13 @@ import { Pet, type Hold, type SkinHit } from './pet/pet';
 import { BathRun } from './play/bath';
 import { Ending } from './play/ending';
 import { Hints, lessonOf } from './play/hints';
+import { GermHunt } from './play/germ';
 import { PuzzleRun } from './play/puzzle';
 import { reach } from './play/reach';
 import { aimOf, fingerFor, isHeld } from './tools/aim';
 import { Bandage } from './tools/bandage';
 import { Brush } from './tools/brush';
-import { EyeDrops, Syrup } from './tools/drip';
+import { emptySpoon, EyeDrops, Syrup } from './tools/drip';
 import { Tweezers } from './tools/pick';
 import { Magnifier, Stethoscope, XRayScan } from './tools/scan';
 import { IcePack, Thermometer } from './tools/still';
@@ -116,6 +117,8 @@ export class Level {
   private readonly thermo = new Thermometer();
   private readonly lens = new Magnifier();
   private readonly hints: Hints;
+  /** The bottles of this visit, if it asks which one helps. */
+  private germs: GermHunt | null = null;
   private readonly ending: Ending;
   private time = 0;
   /** Extra seconds before the bubbles come: something new has just turned up. */
@@ -204,6 +207,7 @@ export class Level {
     this.ending.dispose();
     this.care.bath?.stop();
     for (const a of this.ailments) a.knot?.dispose();
+    this.germs?.dispose();
     this.pet.dispose();
   }
 
@@ -219,14 +223,31 @@ export class Level {
     return this.table.station;
   }
 
-  /** Something small has to be looked at: the camera goes nearer, and leaves out what is above this height. Null: the whole pet. */
-  get near(): number | null {
-    const run = this.care.puzzle, { pet } = this;
-    if (this.phase === 'won' || this.phase === 'lost' || !run || run.solved || !run.a.open) return null;
-    let top = pet.eyes + 0.24;
-    // What can be cared for in the meantime has to be seen as well; the tweezers have the vines to do first.
-    for (const a of this.ailments) if (a !== run.a && a.open && a.cure !== 'tweezers') top = Math.max(top, a.point.y + 0.16);
-    return Math.min(pet.model.top, top);
+  /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
+   * asks to be seen well. */
+  readonly view = { lo: 0, hi: 0, close: false };
+
+  /** Brings `view` up to date. */
+  look(): void {
+    const { view, pet, germs } = this, run = this.care.puzzle, land = this.w.stage.landscape;
+    view.lo = -0.12;
+    view.hi = pet.model.top + 0.06;
+    view.close = false;
+    if (this.phase === 'won' || this.phase === 'lost' || !run) return;
+    if (germs?.here) {
+      // Room for the bottles in front of the table.
+      view.lo = land ? -0.36 : -0.5;
+      if (land) view.hi = Math.min(view.hi, Math.max(pet.eyes + 0.24, run.a.point.y + 0.2));
+      view.close = true;
+    } else if (land && run.board.kind === 'vines' && !run.solved && run.a.open) {
+      // Nearer. Held upright the pet fills the screen from side to side as it is.
+      let top = pet.eyes + 0.24;
+      // What can be cared for in the meantime has to be seen as well; the tweezers have the vines to do first.
+      for (const a of this.ailments) if (a !== run.a && a.open && a.cure !== 'tweezers') top = Math.max(top, a.point.y + 0.16);
+      view.lo = -0.06;
+      view.hi = Math.min(pet.model.top, top);
+      view.close = true;
+    }
   }
 
   private get table(): VisitDef {
@@ -255,8 +276,10 @@ export class Level {
     water.reset();
     const bath = this.ailments.find((a) => a.type === 'bath' && a.visit === visit);
     c.bath = bath ? new BathRun(c, bath) : null;
-    const asks = this.ailments.find((a) => a.knot && a.visit === visit);
-    c.puzzle = asks ? new PuzzleRun(asks, asks.knot!, (cost) => this.slipUp(cost)) : null;
+    const asks = this.ailments.find((a) => a.def.puzzle && a.visit === visit);
+    this.germs?.dispose();
+    this.germs = asks && !asks.knot ? new GermHunt(c, asks, () => this.think(this.germs!.medicine)) : null;
+    c.puzzle = asks ? new PuzzleRun(asks, asks.knot ?? this.germs!, (cost) => this.slipUp(cost)) : null;
     if (bath) {
       this.keepClear();
       water.fill(1, true);
@@ -382,7 +405,7 @@ export class Level {
     const { box, hud } = this.w;
     this.tool = id;
     box.level = box.stain = 0;
-    box.syrup = 1;
+    box.syrup = emptySpoon(this.care) ? 0 : 1;
     hud.setTool(id);
   }
 
@@ -398,6 +421,7 @@ export class Level {
       return;
     }
     if (this.phase !== 'care' && (this.phase !== 'treat' || !this.hungry)) return;
+    if (this.phase === 'care' && this.germs?.tap(x, y)) return;
     this.spent = false;
     const at = this.aim(x, y);
     this.touch = { ...at, hit: null, rest: new Vector3(), prev: new Vector3(), speed: 0, dx: 0, dy: 0, path: 0, worked: false, punished: false, dwell: 0, age: 0 };
@@ -682,6 +706,14 @@ export class Level {
       }
       return true;
     }
+    // Nothing in the spoon yet: first find out which medicine.
+    if (emptySpoon(this.care)) {
+      this.w.box.syrup = 0;
+      t.dwell = 0;
+      if (!t.worked) this.germs?.ask();
+      t.worked = true;
+      return true;
+    }
     // On a short pet the tummy reaches up into the circle of the mouth: a spoon that is nearer to it only looks for the place.
     const belly = left.some((a) => a.type === 'tummy' && (screenPx(this.w.stage, a.world(this.pet, V), W), Math.hypot(t.x - W.x, t.y - W.y) < d));
     t.dwell = belly || this.passing(t, 'syrup') ? 0 : t.dwell + dt;
@@ -788,6 +820,8 @@ export class Level {
     }
     if (this.ailments.some((a) => a.type === 'bath')) pet.bath.update(dt);
     for (const a of this.ailments) a.update(dt, pet, this.ailments, this.onHop);
+    this.germs?.update(dt);
+    this.look();
     xray.update(dt);
     chips.update(dt);
     strands.update(dt);

@@ -63,6 +63,7 @@ export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> =
   soft: ['sponge', 'scrubber', 'shower', 'dryer'],
   loose: 'all',
   tied: 'all',
+  germy: 'all',
   clean: ['cotton'],
   creamed: ['ointment'],
   swollen: ['tweezers'],

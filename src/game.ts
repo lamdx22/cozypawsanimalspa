@@ -69,9 +69,9 @@ const held = { menu: false, shell: false }; // who stops the game: the pause car
 let paused = false;
 let place = 0; // every change of place cancels loads still on the way
 let stale = false; // the tray or the room changed: frame the pet again
-/** From the middle of a tied up pet to the tips of the leaves, world units. */
-const KNOT_HALF = 0.68;
-let nearer: number | null = null; // the camera has gone up to a puzzle
+const framed = { lo: 0, hi: 0 }; // the heights the camera shows, as the level asked last time
+/** From the middle to the tips of the vines round a pet, or to the last bottle, world units. */
+const PUZZLE_HALF = 0.68;
 let firstTime = false; // the pet just won was never saved before
 let leading = false; // the first level of a new player: the tray shows whose turn it is
 let fresh: number | null = null; // the pet just won, until the garden has shown it arriving
@@ -279,7 +279,6 @@ async function openGarden(): Promise<void> {
 function relayout(snap: boolean): void {
   if (!hud) return;
   stale = false;
-  nearer = level?.near ?? null;
   const { width, height, landscape } = stage;
   hud.resize(width, height);
   const u = Math.min(1.5, Math.min(width, height) / 360);
@@ -295,14 +294,15 @@ function relayout(snap: boolean): void {
       snap,
     );
   } else if (level) {
-    const clear = hud.insets(), { top, half } = level.pet.model;
+    const clear = hud.insets(), { half } = level.pet.model;
     stage.setInsets(clear, snap);
-    // Everything from the front edge of the tub to the tips of the ears, on any screen.
-    const near = landscape ? level.near : null; // held upright the pet fills the screen from side to side as it is
-    const lo = near ? -0.06 : -0.12, hi = near ?? top + 0.06, boxW = Math.max(1.34, half * 2 + 0.2);
+    level.look();
+    const { lo, hi, close } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
+    framed.lo = lo;
+    framed.hi = hi;
     stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: new Vector3(0, 1.22, 4.6), boxW, boxH: hi - lo }, snap ? 0 : 3);
     const px = Math.min((width - clear.left - clear.right) / boxW, (height - clear.top - clear.bottom) / (hi - lo));
-    story.resize(landscape, width / 2 - half * px, width / 2 - (near ? Math.max(half, KNOT_HALF) : half) * px);
+    story.resize(landscape, width / 2 - half * px, width / 2 - (close ? Math.max(half, PUZZLE_HALF) : half) * px);
   }
 }
 
@@ -386,7 +386,7 @@ function frame(now: number): void {
     }
     world.wipe.update(dt);
     if (stale) relayout(true);
-    else if (level && level.near !== nearer) relayout(false);
+    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi)) relayout(false);
     if (inGarden) garden.update(dt);
     ambience(dt);
     foam.update(dt, level?.pet ?? null);

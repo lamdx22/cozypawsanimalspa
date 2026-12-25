@@ -34,6 +34,8 @@ function distance(c: Care, t: Touch, a: Ailment, tool: RubberTool): number | nul
   const k = c.k;
   if (a.knot) return tool === 'tweezers' ? vinePx(c, t, a) : null;
   let px = pxTo(c, t, a.world(c.pet, V));
+  // A germ sits where it hurts; there only the glass has something to do.
+  if (a.stage === 'germy' && tool !== 'magnifier') return null;
   // Eyes and itchy dots are also simply tapped: that counts as well, although the tool floats above the finger.
   if (tool === 'eyedrops' || tool === 'ointment') px = Math.min(px, fingerPx(c, t, V));
   const within = (most: number) => (px < most * k ? px : null);

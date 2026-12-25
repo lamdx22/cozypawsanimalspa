@@ -26,6 +26,8 @@ export interface Board {
   nudge(c: Choice): void;
   /** A wrong one takes itself away. */
   drop(c: Choice): void;
+  /** The magnifying glass rests on the sore place. */
+  look?(dt: number): void;
 }
 
 export class PuzzleRun {

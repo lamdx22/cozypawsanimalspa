@@ -14,6 +14,7 @@ const W = new Vector3();
 
 /** What a job teaches: mostly its tool; four ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
 export function lessonOf(type: AilmentType, tool: ToolId): string {
+  if (tool === 'magnifier' && type !== 'splinter') return 'germ';
   if (type === 'grime' || type === 'goo' || type === 'flea' || type === 'vines') return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
 }
@@ -148,7 +149,7 @@ export class Hints {
   /** A puzzle has a pace of its own: time to think, a nudge, then the hand. True while it is the job to do. */
   private puzzle(dt: number, touching: boolean): boolean {
     const { hand, save, care: c } = this.room, run = c.puzzle!, job = this.first(this.doable());
-    if (run.solved || job?.a !== run.a) return false;
+    if (run.solved || job?.a !== run.a || job.key !== run.board.kind) return false;
     this.idle = 0;
     const help = run.wait(dt, save.seen(job.key)), next = run.board.next();
     if (help === 'nudge' && next) {
@@ -156,8 +157,8 @@ export class Hints {
       next.at(V);
       c.pet.glance(V, 1.4, 0.7);
       c.sprites.emit('ring', V, { size: 0.13, grow: 2, life: 0.8, color: [1, 0.93, 0.7] });
-    }
-    this.wiggle(run.stuck && this.room.tool !== job.tool ? job.tool : null);
+    } else if (help === 'nudge') this.point(job);
+    this.wiggle(next && run.board.kind === 'germ' ? null : run.stuck && this.room.tool !== job.tool ? job.tool : null);
     if (help !== 'hand' || touching || this.lastTouch < 0.9) hand.hide();
     else this.act(job);
     return true;
@@ -213,6 +214,11 @@ export class Hints {
       path.length = 0;
       path.push(x, y, x + side * across, y + (y > height * 0.68 ? -down : down));
       to = [x, y];
+    } else if (key === 'germ' && c.puzzle?.board.next()) {
+      // The bottle itself, with an empty hand.
+      to = px(c.puzzle.board.next()!.at(V));
+      hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
+      return;
     } else if (a.limb) {
       kind = tool === 'xray' ? 'line' : 'zigzag';
       path.length = 0;
@@ -220,7 +226,7 @@ export class Hints {
       path.push(...px(a.limbAt(c.pet, down ? B.XRAY_FROM : 0.92, W)), ...px(a.limbAt(c.pet, down ? B.XRAY_TO : 0.2, W)));
       to = [path[0], path[1]];
     } else if (a.type === 'tummy') {
-      kind = 'circle';
+      kind = tool === 'magnifier' ? 'search' : 'circle';
       to = px(c.pet.toWorld('body', c.pet.belly, V));
     } else {
       const slow = a.type === 'cut' && (tool === 'cotton' || tool === 'ointment');

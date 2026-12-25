@@ -25,6 +25,16 @@ export interface KnotDef {
   over: readonly (readonly [number, number])[];
 }
 
+/** A germ, and so also the medicine against it. `dots`: how many it has, where that tells two of one shape apart. */
+export interface Germ { shape: 'star' | 'round' | 'moon' | 'drop'; dots?: 3 | 5 }
+
+export interface GermDef {
+  /** The labels of the bottles, from left to right. */
+  jars: readonly Germ[];
+  /** The bottle with the germ that makes the pet ill. */
+  sick: number;
+}
+
 const GREEN = '#6CCB3F', TEAL = '#1FB5A8', PLUM = '#9B5DE0', CORAL = '#FF7A59', SUN = '#FFC53D';
 
 export const KNOTS: Record<Hard, KnotDef> = {
@@ -60,4 +70,11 @@ export const KNOTS: Record<Hard, KnotDef> = {
     ],
     over: [[5, 4], [5, 3], [5, 1], [4, 3], [4, 2], [3, 1], [3, 0], [2, 1]],
   },
+};
+
+/** Grade 3, two germs at once, is not made yet: it asks what grade 2 does. */
+export const GERMS: Partial<Record<Hard, GermDef>> = {
+  1: { jars: [{ shape: 'round' }, { shape: 'star' }, { shape: 'moon' }], sick: 1 },
+  // The same star with another number of dots, and the same dots on another shape
+  2: { jars: [{ shape: 'star', dots: 5 }, { shape: 'round', dots: 3 }, { shape: 'star', dots: 3 }, { shape: 'moon' }], sick: 2 },
 };

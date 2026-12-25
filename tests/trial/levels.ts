@@ -4,6 +4,10 @@ import type { Hard } from '../../src/data/puzzles';
 
 const vines = (hard: Hard): AilmentDef => ({ type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard } });
 
+const germ = (type: 'fever' | 'tummy' | 'rash', hard: Hard): AilmentDef => ({
+  type, part: type === 'fever' ? 'head' : 'body', dir: type === 'fever' ? [0, 0.8, 0.6] : [0.15, -0.1, 1], puzzle: { kind: 'germ', hard },
+});
+
 function level(i: number, pet: PetId, coat: string, name: string, call: string, hello: string, station: StationId, tray: ToolId[], ailments: AilmentDef[], quests: QuestDef[]): LevelDef {
   return {
     pet, name, coat, accessory: (['acc_bow', 'acc_collar', 'acc_flower', 'acc_leafhat', 'acc_crown', 'acc_partyhat'] as const)[i % 6], drain: 0.004,
@@ -14,14 +18,14 @@ function level(i: number, pet: PetId, coat: string, name: string, call: string, 
 
 const free = (name: string): QuestDef[] => [{ text: `Set ${name} free`, icon: 'vines', ids: [0] }];
 
+// The two kinds take turns. With other jobs in the same visit, as docs/M10_LEVELS.md has them: 7 (its level 9), 14 (18), 12 (24)
 export const TRIAL: readonly LevelDef[] = [
   level(0, 'puppy', 'gold', 'Biscuit', 'Biscuit hid in the ivy. Now the ivy holds him tight!', 'Which vine is on top? Pull that one!', 'clinic', ['tweezers'], [vines(1)], free('Biscuit')),
-  level(1, 'panda', 'classic', 'Momo', 'Momo rolled in the reeds and cannot get out!', 'Look which one lies on top.', 'spa', ['tweezers'], [vines(2)], free('Momo')),
-  level(2, 'puppy', 'cream', 'Sunny', 'Sunny ran into the party lights. What a knot!', 'So many! Find the top one first.', 'clinic', ['tweezers'], [vines(3)], free('Sunny')),
-  level(3, 'panda', 'snow', 'Pepper', 'Pepper slept in a vine. It woke up first!', 'Which vine is on top? Pull that one!', 'clinic', ['tweezers'], [vines(1)], free('Pepper')),
-  level(4, 'puppy', 'chocolate', 'Brownie', 'Brownie dug up a whole bush, and it hugged him back.', 'Look which one lies on top.', 'clinic', ['tweezers'], [vines(2)], free('Brownie')),
-  level(5, 'panda', 'cocoa', 'Bamboo', 'Bamboo climbed the lamp post and took the lights along.', 'So many! Find the top one first.', 'clinic', ['tweezers'], [vines(3)], free('Bamboo')),
-  // With other jobs in the same visit, as docs/M10_LEVELS.md has them (levels 9, 18 and 24)
+  level(1, 'panda', 'classic', 'Poppy', 'Poppy sneezed so hard that her hat flew off!', 'Oh dear, she feels hot!', 'clinic', ['thermometer', 'magnifier', 'syrup'], [germ('fever', 1)], [{ text: 'Bring down her fever', icon: 'fever', ids: [0] }]),
+  level(2, 'puppy', 'chocolate', 'Brownie', 'Brownie dug up a whole bush, and it hugged him back.', 'Look which one lies on top.', 'clinic', ['tweezers'], [vines(2)], free('Brownie')),
+  level(3, 'panda', 'cocoa', 'Bean', 'Bean ate a snowman. All of it!', 'Listen! Something is in there.', 'clinic', ['stethoscope', 'magnifier', 'syrup'], [germ('tummy', 2)], [{ text: 'Help her sore tummy', icon: 'tummy', ids: [0] }]),
+  level(4, 'puppy', 'cream', 'Sunny', 'Sunny ran into the party lights. What a knot!', 'So many! Find the top one first.', 'clinic', ['tweezers'], [vines(3)], free('Sunny')),
+  level(5, 'panda', 'classic', 'Dot', 'Dot has red dots. Where do they come from?', 'So itchy!', 'clinic', ['magnifier', 'ointment'], [germ('rash', 2)], [{ text: 'Calm the itchy spots', icon: 'rash', ids: [0] }]),
   level(6, 'kitten', 'gray_tabby', 'Domino', 'Domino hid in a hollow log full of fleas. The vines hugged him tight!', 'All tied up! Which vine is on top?', 'clinic', ['tweezers', 'bandage'], [
     vines(1),
     { type: 'flea', part: 'head', dir: [-0.45, 0.76, 0.48] },
@@ -34,7 +38,21 @@ export const TRIAL: readonly LevelDef[] = [
     { text: 'Cover the scratches', icon: 'scratch', ids: [2, 3] },
     { text: 'One more flea!', icon: 'flea', ids: [4] },
   ]),
-  level(7, 'panda', 'cream', 'Momo', 'Momo has the last map piece! She rolled in the beach grass with it.', 'All rolled up! Which grass is on top?', 'spa', ['tweezers', 'shower', 'brush'], [
+  level(7, 'puppy', 'cream', 'Truffle', 'Truffle played in the snow all day long.', 'Which germ is it? Count the dots!', 'clinic', ['thermometer', 'magnifier', 'syrup'], [germ('fever', 2)], [{ text: 'Bring down his fever', icon: 'fever', ids: [0] }]),
+  level(8, 'panda', 'cocoa', 'Bamboo', 'Bamboo climbed the lamp post and took the lights along.', 'So many! Find the top one first.', 'clinic', ['tweezers'], [vines(3)], free('Bamboo')),
+  level(9, 'puppy', 'gold', 'Waffle', 'Waffle hid in the berry patch. Then he ate the berry patch.', 'His tummy makes funny sounds!', 'clinic', ['stethoscope', 'magnifier', 'syrup'], [germ('tummy', 1)], [{ text: 'Help his sore tummy', icon: 'tummy', ids: [0] }]),
+  level(10, 'panda', 'classic', 'Momo', 'Momo rolled in the reeds and cannot get out!', 'Look which one lies on top.', 'spa', ['tweezers'], [vines(2)], free('Momo')),
+  level(11, 'puppy', 'cream', 'Sunny', 'Sunny pulled the parade cart. Downhill. Very, very fast!', 'Is that Sunny or a string of lights?', 'clinic', ['tweezers', 'icepack', 'cotton', 'ointment', 'bandage'], [
+    vines(3),
+    { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] },
+    { type: 'cut', part: 'leg_L', dir: [0.35, 0.4, 0.85] },
+  ], [
+    { text: 'Untangle the lights', icon: 'vines', ids: [0] },
+    { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
+    { text: 'Care for the scrape', icon: 'cut', ids: [2] },
+  ]),
+  level(12, 'panda', 'snow', 'Pepper', 'Pepper slept in a vine. It woke up first!', 'Which vine is on top? Pull that one!', 'clinic', ['tweezers'], [vines(1)], free('Pepper')),
+  level(13, 'panda', 'cream', 'Momo', 'Momo has the last map piece! She rolled in the beach grass with it.', 'All rolled up! Which grass is on top?', 'spa', ['tweezers', 'shower', 'brush'], [
     vines(2),
     { type: 'burr', part: 'ear_R', dir: [0, 0.2, 0.98] },
     { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] },
@@ -45,14 +63,5 @@ export const TRIAL: readonly LevelDef[] = [
     { text: 'Untangle the beach grass', icon: 'vines', ids: [0] },
     { text: 'Pull off the burrs', icon: 'burr', ids: [1, 2, 3] },
     { text: 'Smooth her messy fur', icon: 'tangle', ids: [4, 5] },
-  ]),
-  level(8, 'puppy', 'cream', 'Sunny', 'Sunny pulled the parade cart. Downhill. Very, very fast!', 'Is that Sunny or a string of lights?', 'clinic', ['tweezers', 'icepack', 'cotton', 'ointment', 'bandage'], [
-    vines(3),
-    { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] },
-    { type: 'cut', part: 'leg_L', dir: [0.35, 0.4, 0.85] },
-  ], [
-    { text: 'Untangle the lights', icon: 'vines', ids: [0] },
-    { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
-    { text: 'Care for the scrape', icon: 'cut', ids: [2] },
   ]),
 ];
