@@ -12,7 +12,7 @@ const STEPS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['sponge', 'scrubber', 'shower'], goo: ['shower', 'tweezers'], tangle: ['brush'],
   leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
-  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'],
+  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'], shell: ['glove'],
 };
 const stepsOf = (a) => (a.found ? ['tweezers'] : a.puzzle?.kind === 'germ' ? STEPS[a.type].flatMap((t) => (t === 'syrup' || t === 'ointment' ? ['magnifier', t] : [t])) : STEPS[a.type]);
 /** Pulled out first of all, unless it only turns up later. `goo` is not one of them: it has to be softened under the shower. */

@@ -28,14 +28,14 @@ const only = Number(opt('--level', 0));
 export const NEEDS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['scrubber'], goo: ['shower', 'tweezers'], tangle: ['brush'], leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
-  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'],
+  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'], fleece: ['clipper'], shell: ['glove'],
 };
 /** The tools of one ailment, with those of its puzzle; a splinter that is `found` needs no looking for. */
 const needsOf = (a) => (a.puzzle?.kind === 'germ' ? [...NEEDS[a.type], 'magnifier'] : a.found ? ['tweezers'] : NEEDS[a.type]);
 const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'fleece'];
 /** Heavier dirt: only in a visit with a bath, one or two of them. */
 const HEAVY = ['mud', 'grime', 'goo'];
-const CLINIC_ONLY = ['cut', 'sting', 'bump', 'rash', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter'];
+const CLINIC_ONLY = ['cut', 'sting', 'bump', 'rash', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'shell'];
 /** The main colour of the things that lie on the coat, as in PLAIN of src/pet/dye.ts; `tint` replaces it. */
 const MAIN = { leaf: '#5FC23A', mud: '#6B4930', grime: '#635546', goo: '#FF5FA6' };
 const FOAM = '#F2EFF6';
@@ -44,19 +44,21 @@ const STANDS_OUT = 30;
 /** Seconds of work for one ailment, all its steps (LEVELS.md section 5). The bath was timed in the game at 400 px/s. */
 const WORK = {
   bath: 19.3, mud: 0.9, grime: 1.6, goo: 2.4, tangle: 2.4, leaf: 0.5, thorn: 0.7, burr: 1, flea: 4, scratch: 0.5, cut: 3, sting: 3.2, bump: 2.6, rash: 2, fracture: 4.4, fever: 3.4, tummy: 3.7,
-  red_eye: 3, splinter: 3.1, vines: 0, fleece: 8,
+  red_eye: 3, splinter: 3.1, vines: 0, fleece: 8, shell: 0,
 };
 /** Seconds for a splinter that already sticks out of the skin. */
 const FOUND_WORK = 0.6;
 /** Seconds to look and think, by grade of the puzzle (M10_DESIGN.md section 2). */
-const THINK = { vines: [12, 17, 22], germ: [10, 15, 20] };
-/** What each puzzle may be part of: `vines` is the whole job, `germ` one more step before the medicine. */
-const PUZZLES = { vines: ['vines'], germ: ['fever', 'tummy'] };
+const THINK = { vines: [12, 17, 22], germ: [10, 15, 20], shell: [12, 17, 22] };
+/** What each puzzle may be part of: `vines` and `shell` are the whole job, `germ` one more step before the medicine. */
+const PUZZLES = { vines: ['vines'], shell: ['shell'], germ: ['fever', 'tummy'] };
+/** The grades that are made. */
+const GRADES = { vines: 3, germ: 2, shell: 1 };
 const LIMIT = { call: 90, hello: 45, say: 45, ending: 70, quest: 24 };
 /** Things that lie on the coat as a prop or a patch; the others only colour or animate the pet. */
-const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines', 'fleece'].includes(t);
+const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines', 'fleece', 'shell'].includes(t);
 /** A tool name in a quest gives the answer away. */
-const TOOL_WORDS = /\b(tweezers?|sponge|shower|dryer|bandage|plaster|brush|comb|cotton|cream|ointment|ice|x-?ray|cast|thermometer|syrup|medicine|stethoscope|clippers?|drops?|scrub\w*|magnif\w*)\b/i;
+const TOOL_WORDS = /\b(tweezers?|sponge|shower|dryer|bandage|plaster|brush|comb|cotton|cream|ointment|ice|x-?ray|cast|thermometer|syrup|medicine|stethoscope|clippers?|gloves?|drops?|scrub\w*|magnif\w*)\b/i;
 
 // ---- colour ------------------------------------------------------------------------------------------------------
 
@@ -153,7 +155,8 @@ LEVELS.forEach((L, i) => {
       if (L.visits[a.visit].ailments[0].type === 'bath' && foam < STANDS_OUT) bad(i, `id ${id}: ${a.type} ${a.tint ?? MAIN[a.type]} is lost in the foam (${foam.toFixed(0)}, wanted ${STANDS_OUT})`);
     }
     if (a.type === 'fracture' && !/^arm_/.test(a.part)) bad(i, `id ${id}: fracture on ${a.part}`);
-    if (a.puzzle ? !PUZZLES[a.puzzle.kind]?.includes(a.type) || ![1, 2, 3].includes(a.puzzle.hard) : a.type === 'vines') bad(i, `id ${id}: puzzle ${JSON.stringify(a.puzzle)} on ${a.type}`);
+    if (a.puzzle ? !PUZZLES[a.puzzle.kind]?.includes(a.type) || !(a.puzzle.hard >= 1 && a.puzzle.hard <= GRADES[a.puzzle.kind]) : a.type in PUZZLES) bad(i, `id ${id}: puzzle ${JSON.stringify(a.puzzle)} on ${a.type}`);
+    if (a.type === 'shell' && L.pet !== 'turtle') bad(i, `id ${id}: ${L.pet} has no shell`);
     if (a.type === 'fleece' && L.pet !== 'lamb') bad(i, `id ${id}: ${L.pet} has no wool to shear`);
     if (a.found && (a.type !== 'splinter' || all[a.appears]?.type !== 'fleece')) bad(i, `id ${id}: only a splinter that comes to light under the wool can be found already`);
     if (wool >= 0 && id !== wool && a.appears !== wool && a.visit <= all[wool].visit && !(a.type === 'leaf' && /^ear_/.test(a.part))) bad(i, `id ${id}: ${a.type} on ${a.part} is in the way of the shearing, only leaves on the ears may be there`);
@@ -250,6 +253,7 @@ async function checkPlacement() {
     });
     const inv = {}, boxes = {}, faces = {};
     for (const f of FUR) {
+      if (!verts[f] && /^ear_/.test(f)) continue; // a turtle has none
       if (!node(f) || !verts[f]) throw new Error(`${id}.glb has no fur part ${f}`);
       inv[f] = node(f).matrixWorld.clone().invert();
       boxes[f] = new Box3().setFromPoints(hull[f]);
@@ -261,6 +265,10 @@ async function checkPlacement() {
   /** The game's Pet.place(), in the rest pose. */
   function place(p, part, dir) {
     if (/^eye_/.test(part)) return { point: p.faces[part].getCenter(new Vector3()).setZ(p.faces[part].max.z), normal: new Vector3(0, 0, 1), mask: [0, 0, 1, 1], on: 'head' };
+    if (/^ear_/.test(part) && !p.boxes[part]) { // TEMPLE in src/pet/pet.ts
+      dir = [part === 'ear_L' ? 0.62 : -0.62, 0.62, 0.48];
+      part = 'head';
+    }
     const c = p.boxes[part].getCenter(new Vector3()), d = new Vector3(...dir).normalize();
     const hit = new Raycaster(c.clone().addScaledVector(d, 2), d.clone().negate()).intersectObjects((p.wool ?? p.skin)[part], false)[0];
     if (!hit) return null;
@@ -383,7 +391,7 @@ async function checkPlacement() {
   };
 
   /** These have no spot of their own. */
-  const NOWHERE = ['bath', 'vines', 'fleece'];
+  const NOWHERE = ['bath', 'vines', 'fleece', 'shell'];
   const fixes = new Map();
   for (const { L, i, all } of table) {
     if (only && only !== i + 1) continue;

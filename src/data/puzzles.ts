@@ -1,5 +1,5 @@
 // The light puzzles (docs/M10_DESIGN.md section 2). Fixed data, nothing random: the same level always asks the same question.
-export type PuzzleKind = 'vines' | 'germ';
+export type PuzzleKind = 'vines' | 'germ' | 'shell';
 export type Hard = 1 | 2 | 3;
 
 export interface PuzzleDef { kind: PuzzleKind; hard: Hard }
@@ -34,6 +34,9 @@ export interface GermDef {
   /** The bottle with the germ that makes the pet ill. */
   sick: number;
 }
+
+/** Something in pieces: the names of their models, from left to right as they lie on the board. None lies right under its own gap. */
+export interface FitDef { pieces: readonly string[] }
 
 const GREEN = '#6CCB3F', TEAL = '#1FB5A8', PLUM = '#9B5DE0', CORAL = '#FF7A59', SUN = '#FFC53D';
 
@@ -77,4 +80,11 @@ export const GERMS: Partial<Record<Hard, GermDef>> = {
   1: { jars: [{ shape: 'round' }, { shape: 'star' }, { shape: 'moon' }], sick: 1 },
   // The same star with another number of dots, and the same dots on another shape
   2: { jars: [{ shape: 'star', dots: 5 }, { shape: 'round', dots: 3 }, { shape: 'star', dots: 3 }, { shape: 'moon' }], sick: 2 },
+};
+
+export const FITS: Partial<Record<PuzzleKind, Partial<Record<Hard, FitDef>>>> = {
+  shell: {
+    // Three big ones, each with a shape of its own
+    1: { pieces: ['shard_3_2', 'shard_3_3', 'shard_3_1'] },
+  },
 };

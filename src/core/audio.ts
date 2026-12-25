@@ -14,7 +14,7 @@ const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const TOOL_NOTE: Record<ToolId, number> = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
-  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, clipper: 73,
+  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, clipper: 73, glove: 75,
 };
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
@@ -370,6 +370,20 @@ export class GameAudio {
     if (!this.ready) return;
     this.hiss(420, 0.6, 0.16, 0.3 * size, { type: 'lowpass' });
     this.tone(170, 0.12, 0.16 * size, { to: 95 });
+  }
+
+  /** A piece is picked up. */
+  lift(): void {
+    if (this.ready) this.tone(300, 0.09, 0.3, { to: 520 });
+  }
+
+  /** The n-th piece clicks into its gap. */
+  click(n: number): void {
+    if (!this.ready) return;
+    this.hiss(3200, 2, 0.025, 0.42);
+    this.tone(620, 0.05, 0.4, { type: 'triangle', to: 380 });
+    this.tone(930, 0.045, 0.3, { type: 'triangle', to: 700, at: 0.045 });
+    this.bell(PENTA[Math.min(n * 2 - 1, PENTA.length - 1)], 0.6, 0.24, 0.06);
   }
 
   /** The phone itself hums for a moment, where it can and as long as sound is wanted. */

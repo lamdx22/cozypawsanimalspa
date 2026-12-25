@@ -5,7 +5,7 @@ export type StageId =
   | 'dirty' | 'soapy' | 'wet' | 'mud' | 'caked' | 'sticky' | 'soft'
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
-  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found' | 'tied' | 'germy' | 'shaggy';
+  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found' | 'tied' | 'germy' | 'shaggy' | 'broken';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -32,6 +32,7 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   splinter: [['hidden', 'magnifier'], ['found', 'tweezers']],
   vines: [['tied', 'tweezers']],
   fleece: [['shaggy', 'clipper']],
+  shell: [['broken', 'glove']],
 };
 
 /** The steps of one ailment of a level. The puzzle of the germ comes before the medicine it finds; a splinter the wool has given away
@@ -47,7 +48,7 @@ export function stepsOf(def: AilmentDef): readonly Step[] {
 export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier', 'clipper'];
 
 /** These hurt until they are healed: no smile before that. */
-export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'vines'];
+export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'vines', 'shell'];
 
 /** What has a body to be seen: when it waits for the bath or lies under the wool, it comes to light bit by bit as they go. The rest shows
  * nothing on the coat, or hops out of it. */
@@ -67,6 +68,7 @@ export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> =
   tied: 'all',
   germy: 'all',
   shaggy: 'all',
+  broken: 'all',
   clean: ['cotton'],
   creamed: ['ointment'],
   swollen: ['tweezers'],

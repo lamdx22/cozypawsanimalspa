@@ -1,5 +1,5 @@
 // The germ puzzle: the magnifying glass finds who makes the pet ill, and only the medicine with its portrait on the label helps.
-import { type BufferGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { type BufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BALANCE as B } from '../data/balance';
@@ -9,6 +9,7 @@ import { clamp, ease, lerp, rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
 import type { Care } from '../tools/types';
 import type { Board, Choice } from './puzzle';
+import { Shelf } from './shelf';
 
 /** The label on a bottle: its middle, and how big a germ is on it. */
 const LABEL = new Vector3(0, 0.066, 0.0475), PORTRAIT = 0.5, FLAT = 0.2;
@@ -16,8 +17,6 @@ const LABEL = new Vector3(0, 0.066, 0.0475), PORTRAIT = 0.5, FLAT = 0.2;
 const TALL = 0.173, WIDE = 0.1;
 /** The dots as they are modelled are too small to count on a label: this much bigger, each around its own middle. */
 const DOT = 1.75, DOT_CORNERS = 17;
-/** The board with the bottles hangs on the front edge of the table, so far in front. */
-const FRONT = 0.8, DEEP = 0.24;
 /** Found, it is so big. */
 const BIG = 1.8;
 /** Portrait, and landscape, where the screen is low. Bottles: how big, from one to the next. How high the board is, and how far a germ on a tummy climbs to look over them. */
@@ -90,8 +89,7 @@ export class GermHunt implements Board {
   private readonly c: Care;
   private readonly a: Ailment;
   private readonly germ: Mesh<BufferGeometry, MeshStandardMaterial>;
-  private readonly shelf = new Group();
-  private readonly board: Mesh;
+  private readonly shelf: Shelf;
   private readonly jars: Jar[];
   private readonly spoon: Mesh;
   private readonly syrup: Mesh | null = null;
@@ -99,7 +97,6 @@ export class GermHunt implements Board {
   private readonly right: number;
   private readonly poured: () => void;
   private t = 0;
-  private up = 0;
   private size = 0;
   private pulse = 0;
   /** Seconds since the right bottle was picked, below 0 before. */
@@ -120,13 +117,10 @@ export class GermHunt implements Board {
     this.germ.matrixAutoUpdate = this.germ.frustumCulled = this.germ.visible = false;
     c.pet.group.add(this.germ);
 
-    const wide = def.jars.length * UPRIGHT.step + 0.05;
-    this.board = new Mesh(once(`board${def.jars.length}`, () => new RoundedBoxGeometry(wide, 0.06, DEEP, 3, 0.024)), new MeshStandardMaterial({ color: '#fff3e2', roughness: 0.5 }));
-    this.board.position.y = -0.03;
-    this.shelf.add(this.board);
+    this.shelf = new Shelf(c.stage.scene, def.jars.length * UPRIGHT.step + 0.05);
     this.jars = def.jars.map((germ, i) => {
       const mesh = new Mesh(jarGeometry(germ), makePropMaterial());
-      this.shelf.add(mesh);
+      this.shelf.group.add(mesh);
       const jar: Jar = { mesh, germ, age: -i * 0.09, hop: 0, shake: 0, flash: 0, away: 0, leaving: false, choice: { id: key(germ).slice(5), ok: i === def.sick, at: (out) => this.middle(jar, out) } };
       return jar;
     });
@@ -140,9 +134,7 @@ export class GermHunt implements Board {
     }
     this.stream = new Mesh(once('stream', () => new RoundedBoxGeometry(0.03, 1, 0.03, 3, 0.015).translate(0, -0.5, 0)), new MeshStandardMaterial({ color: '#ff6f9c', roughness: 0.25 }));
     this.stream.visible = false;
-    this.shelf.add(this.spoon, this.stream);
-    this.shelf.visible = false;
-    c.stage.scene.add(this.shelf);
+    this.shelf.group.add(this.spoon, this.stream);
   }
 
   private get lay(): typeof UPRIGHT {
@@ -259,13 +251,8 @@ export class GermHunt implements Board {
   update(dt: number): void {
     this.t += dt;
     this.showGerm(dt);
-    const { shelf } = this, want = this.here ? 1 : 0;
-    this.up += clamp(want - this.up, -dt * 3.4, dt * 3);
-    shelf.visible = this.up > 0.001;
-    if (!shelf.visible) return;
     const { lay } = this;
-    shelf.position.set(0, lay.top - 0.62 * (1 - ease.out(this.up)), FRONT);
-    this.board.scale.x = lay.step / UPRIGHT.step;
+    if (!this.shelf.update(dt, this.here, lay.top, lay.step / UPRIGHT.step)) return;
     // Until the first try they take turns to hop: one of us!
     if (this.found && !this.touched && this.pour < 0 && (this.wave -= dt) <= 0) {
       this.wave = 3;
@@ -317,7 +304,7 @@ export class GermHunt implements Board {
     const { audio, sprites } = this.c;
     if (was < RISE && t >= RISE) audio.gulp();
     if (was < RISE + POUR && t >= RISE + POUR) {
-      sprites.sparkle(this.shelf.localToWorld(V.copy(bowl)), 10, 0.1);
+      sprites.sparkle(this.shelf.group.localToWorld(V.copy(bowl)), 10, 0.1);
       audio.ding();
       this.poured();
     }
@@ -369,15 +356,14 @@ export class GermHunt implements Board {
   }
 
   private middle(j: Jar, out: Vector3): Vector3 {
-    return out.copy(j.mesh.position).setY(j.mesh.position.y + (TALL * j.mesh.scale.y) / 2).add(this.shelf.position);
+    return out.copy(j.mesh.position).setY(j.mesh.position.y + (TALL * j.mesh.scale.y) / 2).add(this.shelf.group.position);
   }
 
   dispose(): void {
-    this.shelf.removeFromParent();
+    this.shelf.dispose();
     this.germ.removeFromParent();
     this.germ.material.dispose();
     for (const j of this.jars) j.mesh.material.dispose();
-    (this.board.material as MeshStandardMaterial).dispose();
     (this.stream.material as MeshStandardMaterial).dispose();
   }
 }

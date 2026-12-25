@@ -88,6 +88,11 @@ export const BALANCE = {
   PUZZLE_NUDGE_SEC: 6, // chừng này không tiến triển thì thứ đúng nhúc nhích, bé liếc về đó
   PUZZLE_NUDGE_AGAIN_SEC: 3,
   PUZZLE_HAND_SEC: 12, // bàn tay làm mẫu một bước
+  // Ghép mảnh: khoảng cách tới giữa chỗ trống
+  FIT_PX: 28, // gần tới mức này thì mảnh tự hút vào
+  FIT_LOOSE_PX: 46, // buông tay gần chỗ của nó tới mức này cũng tính là đúng
+  FIT_WRONG_PX: 40, // buông tay ở chỗ trống khác gần tới mức này là sai, xa hơn thì chỉ trượt về
+  FIT_LIFT_PX: 44, // mảnh nằm trên ngón tay chừng này để không bị che
 
   // Gỡ dây. Mọi *_PX nhân k
   VINE_PULL_PX: 60,
