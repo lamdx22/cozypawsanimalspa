@@ -274,8 +274,8 @@ export class Game {
     return false;
   }
   /** One of the small jobs of src/play/jobs, done the way state().ailments[].job says: the gesture and its way, read again for every bit
-   * of it. `pace` 1 is an easy hand; `onBit` is told before each one. Returns the seconds it took, or false. */
-  async chore(id, { pace = 1, limit = 40, onBit } = {}) {
+   * of it. `pace` 1 is an easy hand, `think` the milliseconds it waits before each; `onBit` is told before each one. Returns the seconds it took, or false. */
+  async chore(id, { pace = 1, limit = 40, onBit, think = 0 } = {}) {
     const t0 = Date.now(), first = await this.a(id), TOOLS = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish' };
     await this.tool(TOOLS[first.type]);
     let bit = 0;
@@ -283,6 +283,7 @@ export class Game {
       const a = await this.a(id);
       if (!a || a.done || !a.job) { if (this.touches.size) await this.up(); return (Date.now() - t0) / 1000; }
       const { do: how, path } = a.job, end = path.at(-1);
+      if (think) await sleep(think);
       await onBit?.(a, bit++);
       switch (how) {
         case 'wiggle': {
