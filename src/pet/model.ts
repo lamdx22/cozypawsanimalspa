@@ -51,6 +51,8 @@ export interface PetModel {
   eye: number;
   /** How far above the place for hats an open crown stands: on the tips of the hair around it, or the coat swallows its rim. */
   rim: number;
+  /** The place for hats in the rest pose. */
+  crown: Vector3;
 }
 
 export interface PetSkeleton {
@@ -138,6 +140,7 @@ export function buildModel(scene: Group, wanted: Hide): PetModel {
   const fur = mergeFur(furMeshes, index, top);
   const hide = hideFor(wanted, fur);
   const detail = mergeDetails(detailMeshes, index, fur);
+  const crown = new Vector3().setFromMatrixPosition(scene.getObjectByName('a_hat')!.matrixWorld);
   const spines = spineMeshes.length ? spinesOf(mergeFur(spineMeshes, index, top), fur) : null;
 
   return {
@@ -150,7 +153,8 @@ export function buildModel(scene: Group, wanted: Hide): PetModel {
     top: top.y,
     half: reach(fur, (x) => Math.abs(x)),
     eye: eyeRadius(detail, invRest),
-    rim: hide === 'plush' ? 0.045 : 0.07 * makeOf(fur).depth * around(P.setFromMatrixPosition(scene.getObjectByName('a_hat')!.matrixWorld), fur) - 0.015,
+    rim: hide === 'plush' ? 0.045 : 0.07 * makeOf(fur).depth * around(crown, fur) - 0.015,
+    crown,
     skeleton() {
       const root = scene.clone(true) as Group;
       const bones = {} as Record<BoneId, Object3D>;

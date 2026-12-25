@@ -223,7 +223,7 @@ Mã màu ở khối `NEW_COATS`, mục 10: thêm vào `COATS`, sau `fox`. Khối
 
 ### Phụ kiện
 
-- **Nhím:** Domino và Juniper đội `acc_crown`. Không `acc_collar`, không `acc_leafhat`. Số gai xuyên qua mũ, đo trên GLB, trong 147 gai ở đầu: vương miện 6, hoa 7, nơ 9, mũ tiệc 22, mũ lá 67.
+- **Nhím:** Domino và Juniper đội `acc_crown`. Không `acc_collar`, không `acc_leafhat`. Số gai xuyên qua mũ, đo trên GLB, trong 147 gai ở đầu: vương miện 6, hoa 7, nơ 9, mũ tiệc 22, mũ lá 67. Từ M10 game ép gai nằm rạp dưới `acc_leafhat` và `acc_partyhat` (`HOLLOW` trong `src/pet/dress.ts`), nên hai mũ này cũng dùng được.
 - **Rùa:** cổ khuất sau đầu nên không đeo `acc_collar`. Brownie `acc_bow`, Olive `acc_leafhat`.
 - **Bobo** (level 21) đội `acc_leafhat`, để hai bé liền nhau không cùng đội vương miện.
 - **Momo** (level 18, `shihtzu`) cài `acc_flower` ngay gốc túm tóc: đo trên GLB thì thấy 98% bông hoa, che bớt cái nơ hồng có sẵn. `acc_collar` chỉ thấy 56% vì râu che, `acc_partyhat` và `acc_leafhat` bị túm tóc đâm xuyên: đừng dùng ba món này. `acc_bow` che trọn nơ hồng và gốc túm tóc, `acc_crown` ôm quanh túm tóc: dùng được.

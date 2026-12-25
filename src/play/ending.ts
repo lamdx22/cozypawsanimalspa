@@ -8,7 +8,7 @@ import type { Stage } from '../core/stage';
 import { ease, rand, type Tweens } from '../core/tween';
 import type { GameAudio } from '../core/audio';
 import type { Sprites } from '../fx/sprites';
-import { COLLAR_SIZE, dress } from '../pet/dress';
+import { COLLAR_SIZE, dress, press } from '../pet/dress';
 import type { Pet } from '../pet/pet';
 import type { Toolbox } from '../tools/toolbox';
 
@@ -28,6 +28,8 @@ export interface Scene {
 
 const V = new Vector3();
 const W = new Vector3();
+/** Height of the party hat with its pompom. */
+const PARTY_HAT = 0.35;
 
 export class Ending {
   private readonly s: Scene;
@@ -52,8 +54,11 @@ export class Ending {
     const len = pet.furU.uMaxLen;
     tweens.add({ dur: 0.9, delay: 0.3, ease: ease.elastic, update: (k) => { len.value = 0.05 + 0.006 * k; } });
     // The camera leans in while the pet shows off; the card takes the lower part of the screen (the right in landscape).
-    const top = pet.model.top;
-    stage.frame({ look: new Vector3(0, top * 0.56, 0), from: new Vector3(0.1, 1.12, 4.3), boxW: pet.model.half * 2 + 0.16, boxH: top + 0.3 }, 2.2);
+    // One that rocks needs more room beside it, one that hops in a tall hat more room above.
+    const { sway, hop } = pet.nature.cheer, top = pet.model.top, wide = pet.model.half * 2 + 0.16 + 2 * sway;
+    const tip = this.s.accessory === 'acc_partyhat' ? pet.model.crown.y + PARTY_HAT : top;
+    const above = Math.max(0, tip + hop - top - 0.15);
+    stage.frame({ look: new Vector3(0, top * 0.56 + above / 2, 0), from: new Vector3(0.1, 1.12, 4.3), boxW: wide, boxH: top + 0.3 + above }, 2.2);
   }
 
   private eat(): void {
@@ -149,9 +154,13 @@ export class Ending {
       });
     } else {
       m.position.y = at + 0.9;
+      press(pet, id, 0);
       tweens.add({
         dur: 0.6, ease: ease.in,
-        update: (k) => { m.position.y = at + (1 - k) * 0.9; },
+        update: (k) => {
+          m.position.y = at + (1 - k) * 0.9;
+          press(pet, id, k ** 4);
+        },
         done: () => {
           pet.do('hop');
           tweens.add({ dur: 0.45, ease: ease.linear, update: (k) => { m.scale.set(1 + Math.sin(k * 9) * (1 - k) * 0.22, 1 - Math.sin(k * 9) * (1 - k) * 0.3, 1 + Math.sin(k * 9) * (1 - k) * 0.22); } });

@@ -40,6 +40,9 @@ const PLUSH = /* glsl */ `
 #define TUFTY 0.35
 #define FOAM_TO 0.52
 #define FOAM_UP 2.0
+#define SOAKED vec3(0.66, 0.72, 0.82)
+#else
+#define SOAKED vec3(0.69, 0.72, 0.77)
 #endif
 #ifndef WET_LOCKS
 #define WET_LOCKS vec3(0.62, 0.17, 0.62)
@@ -541,7 +544,7 @@ void main() {
   col = mix(col, mudCol, mud);
   if (t > 0.0) col = mix(col, vCrustCol * mix(0.6, 1.3, h), caked);
   // Water makes hair dark and deep in colour, not just dim.
-  vec3 soaked = col * mix(col, vec3(1.0), 0.36) * vec3(0.66, 0.72, 0.82) * (0.52 + 0.68 * h);
+  vec3 soaked = col * mix(col, vec3(1.0), 0.36) * SOAKED * (0.52 + 0.68 * h);
   col = mix(col, soaked, wet * SOAKS * (1.0 - mud));
 #endif
   col = mix(col, col * vec3(1.0, 0.42, 0.42) + vec3(0.16, 0.012, 0.018) * (0.4 + 0.6 * min(1.0, dot(col, vec3(1.2)))), vMore.x * 0.8);
@@ -622,7 +625,17 @@ void main() {
   wet *= 1.0 - bare;
   lit += vec3(1.0, 0.94, 0.86) * spec * wet * 0.42 * smoothstep(0.5, 0.95, h) * (1.0 - mud);
   // Black hair cannot get any darker: there the water shows as a cold sheen on every lock.
+#ifndef HIDE
   lit += vec3(0.105, 0.13, 0.17) * wet * smoothstep(0.15, 0.75, h) * smoothstep(0.12, 0.03, grey) * (0.45 + 0.55 * ndv) * ao * (1.0 - mud);
+#else
+  // Laid out flat in one piece it would turn blue: it stays black, and the window shines on it as on lacquer.
+  float lacquer = wet * smoothstep(0.12, 0.03, grey) * ao * (1.0 - mud);
+  if (lacquer > 0.0) {
+    vec3 nb = normalize(n + (vec3(tuft.b, tuft.r, tuft.a) - 0.5) * 0.3);
+    lit *= 1.0 - 0.45 * lacquer;
+    lit += lacquer * vec3(1.0, 0.96, 0.92) * (pow(clamp(dot(nb, hv), 0.0, 1.0), 60.0) * 0.5 * (0.7 + 0.3 * hair.r) + 0.018 * smoothstep(0.0, 0.9, reflect(-v, nb).y));
+  }
+#endif
 
   if (mud > 0.003 && t == 0.0) {
     // Thick mud: one heavy, glossy lump with a rounded rim, nothing like the dust around it.

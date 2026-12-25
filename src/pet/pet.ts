@@ -175,7 +175,7 @@ export class Pet {
   private readonly bathAttr: BufferAttribute;
   /** How the hair lies: pressed flat, combed, where foam may stand. */
   readonly nap: Nap;
-  private readonly spines: Spines | null;
+  readonly spines: Spines | null;
   private trim: Trim | null = null;
   private field: BathField | null = null;
   private readonly wounds: WoundSheet;

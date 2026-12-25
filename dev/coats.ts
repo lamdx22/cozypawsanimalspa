@@ -136,6 +136,7 @@ async function open(): Promise<Sheet> {
       sun.position.set(2.6, 3.2, 2.6);
       turned.rotation.y = turn;
       turned.add(pet.group);
+      turned.updateMatrixWorld();
       scene.add(turned, sun, new AmbientLight('#ffe4dc', 1.2));
       pet.setComfort(Number(say('comfort', '0.9')));
       put(pet, state);
