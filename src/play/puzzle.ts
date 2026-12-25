@@ -20,6 +20,8 @@ export interface Choice {
 export interface Board {
   readonly kind: PuzzleKind;
   readonly hard: Hard;
+  /** It stands before the pet and hides what else there is to do. */
+  readonly front?: boolean;
   /** What can be chosen now, wrong ones too. */
   choices(): readonly Choice[];
   /** The right step to do next. */

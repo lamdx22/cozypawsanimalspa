@@ -23,7 +23,7 @@ const LIFT: Partial<Record<AilmentType, number>> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
   rinse: 0.03, stuck: 0, sand_ear: 0.03, quill: 0.1, shed: 0, ice: 0, cough: 0, dull_shell: 0, film: 0.01, gash: 0.02,
-  vines: 0, fleece: 0, shell: 0.03,
+  vines: 0, fleece: 0, shell: 0.03, locket: 0.05,
 };
 
 /** Wounds that lie flat on the skin need room, as half widths: they move to where the player sees them whole. */

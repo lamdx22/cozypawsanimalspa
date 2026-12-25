@@ -14,7 +14,7 @@ export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: 
 
 /** What the levels to come ask for and nobody has written yet is missing here: tests/check_levels.mjs refuses a level of today that needs it.
  * The same goes for the tools in HOLD of tools/toolbox.ts. */
-export const STEPS = {
+export const STEPS: Record<AilmentType, readonly Step[]> = {
   bath: [['dirty', 'sponge'], ['soapy', 'shower'], ['wet', 'dryer']],
   mud: [['mud', 'scrubber']],
   grime: [['caked', 'scrubber']],
@@ -47,7 +47,8 @@ export const STEPS = {
   vines: [['tied', 'tweezers']],
   fleece: [['shaggy', 'clipper']],
   shell: [['broken', 'glove']],
-} as Partial<Record<AilmentType, readonly Step[]>> as Record<AilmentType, readonly Step[]>;
+  locket: [['broken', 'glove']],
+};
 
 /** Puzzles that are one more step of an ailment, and the tools it comes before: the medicine the germ asks for, the plaster cast. */
 const EXTRA: Partial<Record<PuzzleKind, { step: Step; before: readonly RubberTool[] }>> = {

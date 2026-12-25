@@ -31,6 +31,7 @@ import { JobTool, type Job } from './play/jobs/job';
 import { GermHunt } from './play/germ';
 import { Film } from './play/film';
 import { Jigsaw } from './play/jigsaw';
+import { Locket } from './play/locket';
 import { PuzzleRun } from './play/puzzle';
 import { reach } from './play/reach';
 import { aimOf, fingerFor, isHeld } from './tools/aim';
@@ -147,6 +148,8 @@ export class Level {
   private auraAt = 0;
   /** The tool did its job this frame. */
   private busy = false;
+  /** All is done, but the last thing still has something to show. */
+  private leaving = false;
 
   constructor(index: number, model: PetModel, world: World, on: LevelEvents) {
     this.index = index;
@@ -310,7 +313,9 @@ export class Level {
   private pieces(a: Ailment): Jigsaw | null {
     const c = this.care, { kind, hard } = a.def.puzzle!, def = FITS[kind]?.[hard];
     if (!def) return null;
-    return new Jigsaw(c, a, kind === 'shell' ? new Shards(this.pet, this.w.stage.scene, def.pieces) : new Film(c, a, def.pieces), def.turned);
+    const broken = kind === 'shell' ? new Shards(this.pet, this.w.stage.scene, def.pieces) : kind === 'bones' ? new Film(c, a, def.pieces) : new Locket(c, a, def.pieces, def.spare);
+    // In front of the chest a big heart hides wounds: it comes when nothing else is left to do, or with the glove.
+    return new Jigsaw(c, a, broken, def.turned, () => kind !== 'locket' || this.tool === 'glove' || !this.mine().some((o) => o !== a && o.open));
   }
 
   /** From above the picture down onto the cushion, or into the water. */
@@ -542,12 +547,16 @@ export class Level {
       if (c.bath && a.type !== 'bath') this.keepClear();
     }
     if (a.type === 'mud' || a.type === 'grime') c.bath?.settle(); // the soap may have waited only for this
-    if (this.phase === 'care' && this.mine().every((o) => o.done)) this.leaveVisit();
+    if (this.phase !== 'care' || !this.mine().every((o) => o.done)) return;
+    if (this.fit?.showing) this.leaving = true;
+    else this.leaveVisit();
   }
 
   /** What had to wait for ailment `a` comes to light. */
   private reveal(a: Ailment): void {
-    const found = this.ailments.filter((o) => o.hidden && o.def.appears === a.id);
+    const all = this.ailments.filter((o) => o.hidden && o.def.appears === a.id), found = all.filter((o) => o.type !== 'locket' || !o.asleep);
+    // Nobody jumps at a locket that is only taken out in a later visit.
+    for (const o of all) if (!found.includes(o)) o.hidden = false;
     if (!found.length) return;
     // What the bath has brought to light is clear to see before Quack speaks of it, also where the hair still dries by itself.
     for (const o of found) o.lit = 1;
@@ -854,7 +863,7 @@ export class Level {
 
     if (this.phase === 'intro' && this.time >= B.INTRO_SEC) this.begin();
     if (this.phase === 'move') this.moving(before);
-    if (this.phase === 'care' && this.def.drain > 0 && !c.puzzle?.thinking) {
+    if (this.phase === 'care' && this.def.drain > 0 && !c.puzzle?.thinking && !this.leaving) {
       this.away = t ? 0 : this.away + dt;
       if (this.away < B.DRAIN_IDLE_SEC) this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
       pet.setComfort(this.comfort);
@@ -905,6 +914,10 @@ export class Level {
     pet.update(dt);
     this.carryRings(dt);
     this.fit?.update(dt);
+    if (this.leaving && this.phase === 'care' && !this.fit?.showing) {
+      this.leaving = false;
+      this.leaveVisit();
+    }
     if (hud.thinking) hud.placeThought(...this.headPx());
     // Tools ask for their sound every frame; a step that is over, or no finger at all, ends it at once.
     if (this.spent || !this.touch) this.w.audio.stopLoops();

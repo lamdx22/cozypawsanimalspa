@@ -13,7 +13,7 @@ const V = new Vector3();
 const W = new Vector3();
 
 /** What a job teaches: mostly its tool; some ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
-const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash', 'vines', 'shell'];
+const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash', 'vines', 'shell', 'locket'];
 export function lessonOf(type: AilmentType, tool: ToolId): string {
   if (tool === 'magnifier' && type !== 'splinter') return 'germ';
   if (tool === 'glove' && type === 'fracture') return 'bones';
@@ -83,8 +83,11 @@ export class Hints {
   }
 
   /** The job to do now: always the first one that can be done. What the player still has to learn only decides how it is
-   * shown, never which one comes first. With foam all over, the heavy dirt that holds the bath up goes before all else. */
+   * shown, never which one comes first. With foam all over, the heavy dirt that holds the bath up goes before all else, and what
+   * stands in front of the pet goes before what is behind it. */
   private first(todo: readonly Lesson[]): Lesson | undefined {
+    const run = this.room.care.puzzle, front = run?.board.front && todo.find((l) => l.a === run.a);
+    if (front) return front;
     if (!this.held) return todo[0];
     return todo.find((l) => l.tool === 'scrubber' && !this.room.save.seen(l.key)) ?? this.nearest(todo);
   }

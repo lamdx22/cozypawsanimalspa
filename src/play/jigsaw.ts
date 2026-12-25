@@ -8,7 +8,7 @@ import type { Ailment } from '../pet/ailments';
 import type { SkinHit } from '../pet/pet';
 import type { Care, Touch } from '../tools/types';
 import type { Board, Choice } from './puzzle';
-import { FRONT, Shelf } from './shelf';
+import { Shelf } from './shelf';
 
 /** One piece as it is drawn. Its own space: x to the right, y up, +z towards whoever looks at it. */
 export interface Body {
@@ -24,8 +24,9 @@ export interface Body {
   lit(k: number): void;
 }
 
-/** How the pieces lie on the board: how big, how high the board is, and how far down the camera has to look for it. */
-export interface Lay { size: number; top: number; low: number }
+/** How the pieces lie on the board: how big, how high the board is, and how far down the camera has to look for it. Two rows stand like
+ * the steps of a stair, and `top` is the lower one. */
+export interface Lay { size: number; top: number; low: number; rows?: 1 | 2 }
 
 /** The thing that came apart. */
 export interface Broken {
@@ -84,8 +85,8 @@ interface Piece {
   wag: number;
 }
 
-/** Between two pieces on the board. */
-const ROOM = 0.05;
+/** Between two pieces on the board. From one row to the next: so much higher, and so much further back. */
+const ROOM = 0.05, STEP = 0.27, DEEP = 0.16;
 /** On the board a piece leans back a little. */
 const LEAN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.2);
 /** In the hand it is so close to the camera: in front of everything. The hand itself is behind it. */
@@ -115,8 +116,10 @@ export class Jigsaw implements Board {
   private readonly a: Ailment;
   private readonly it: Broken;
   private readonly called: () => boolean;
-  private readonly shelf: Shelf;
+  /** One for each row, the lower one first. */
+  private readonly shelves: readonly Shelf[];
   private readonly pieces: Piece[];
+  /** How wide the boards were made. */
   private readonly wide: number;
   private readonly hand: SkinHit = { bone: 'body', point: new Vector3(), normal: new Vector3(0, 0, 1) };
   private held: Piece | null = null;
@@ -158,8 +161,21 @@ export class Jigsaw implements Board {
       };
       return piece;
     });
-    this.wide = this.pieces.reduce((n, p) => n + p.room * it.lay[0].size + ROOM, ROOM);
-    this.shelf = new Shelf(c.stage.scene, this.wide, it.board);
+    this.wide = this.widest(it.lay[0]);
+    this.shelves = Array.from({ length: Math.max(...it.lay.map((l) => l.rows ?? 1)) }, () => new Shelf(c.stage.scene, this.wide, it.board));
+  }
+
+  /** The row of a piece: the first ones stand in the lower one. */
+  private rowOf(i: number, lay: Lay): number {
+    return Math.floor((i * (lay.rows ?? 1)) / this.pieces.length);
+  }
+
+  private rowWide(row: number, lay: Lay): number {
+    return this.pieces.reduce((n, p, i) => (this.rowOf(i, lay) === row ? n + p.room * lay.size + ROOM : n), ROOM);
+  }
+
+  private widest(lay: Lay): number {
+    return Math.max(this.rowWide(0, lay), lay.rows === 2 ? this.rowWide(1, lay) : 0);
   }
 
   private get lay(): Lay {
@@ -174,6 +190,11 @@ export class Jigsaw implements Board {
   /** The pieces are in the picture. */
   get here(): boolean {
     return this.ready || (this.whole > 0 && this.whole < 1);
+  }
+
+  /** It has come before the pet and hides what else there is to do. */
+  get front(): boolean {
+    return this.ready && this.it.move !== undefined;
   }
 
   /** What has to be seen then, in the world: from the front of the board to the top of what is mended. */
@@ -410,7 +431,7 @@ export class Jigsaw implements Board {
 
   /** After the pet has moved: a piece in its gap goes with it. */
   update(dt: number): void {
-    const { a, c, it, lay, pieces, ready } = this, was = this.whole, wide = it.lay[0].size, k = lay.size / wide;
+    const { a, c, it, lay, pieces, ready } = this, was = this.whole;
     this.t += dt;
     if (a.done && !was) { // healed by other means
       this.whole = 1;
@@ -419,7 +440,7 @@ export class Jigsaw implements Board {
       it.mend(1);
     }
     it.move?.(dt, ready || this.whole > 0, this.whole);
-    this.shelf.update(dt, ready, lay.top, k);
+    this.shelves.forEach((s, i) => s.update(dt, ready && i < (lay.rows ?? 1), lay.top + i * STEP, this.widest(lay) / this.wide, i * DEEP));
     if (this.whole >= 1) return;
     if (!was && a.cure !== 'glove') return; // another step comes first
     if (!c.puzzle?.started && ready && (this.wave -= dt) <= 0) {
@@ -429,10 +450,11 @@ export class Jigsaw implements Board {
         if (p.turns) p.wag = 1 + i * 0.3;
       });
     }
-    let x = ((ROOM - this.wide) / 2) * k;
-    for (const p of pieces) {
-      const room = (p.room * wide + ROOM) * k;
-      this.place(p, x + room / 2, lay, ready, dt);
+    let x = 0, row = -1;
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i], mine = this.rowOf(i, lay), room = p.room * lay.size + ROOM;
+      if (mine !== row) x = (ROOM - this.rowWide((row = mine), lay)) / 2;
+      this.place(p, x + room / 2, this.shelves[row], lay, ready, dt);
       x += room;
     }
     this.shineFor = Math.max(0, this.shineFor - dt);
@@ -444,7 +466,7 @@ export class Jigsaw implements Board {
   }
 
   /** `x`: the middle of its place on the board. */
-  private place(p: Piece, x: number, lay: Lay, ready: boolean, dt: number): void {
+  private place(p: Piece, x: number, shelf: Shelf, lay: Lay, ready: boolean, dt: number): void {
     const { c, it } = this, { body } = p;
     if (ready || p.age > 0) p.age += dt;
     p.hop = Math.max(0, p.hop - dt * 1.9);
@@ -452,13 +474,13 @@ export class Jigsaw implements Board {
     p.flash = Math.max(0, p.flash - dt);
     p.wag = Math.max(0, p.wag - dt * 1.4);
     p.angle += (p.turns * QUARTER - p.angle) * (1 - Math.exp(-dt * 16));
-    body.show(p.age > 0 && (p.state === 'in' || p.state === 'held' || (this.shelf.group.visible && (p.state === 'home' || p.go < 1))));
+    body.show(p.age > 0 && (p.state === 'in' || p.state === 'held' || (shelf.group.visible && (p.state === 'home' || p.go < 1))));
     let size = lay.size;
     if (p.state === 'home' || p.state === 'gone') {
       const beat = p.hop > 1 ? (c.puzzle?.started || p.flash > 0 ? p.hop - 1 : 0) : p.hop;
       const turn = p.angle - (p.wag < 1 ? Math.sin(p.wag * Math.PI) * 0.5 : 0) + Math.sin(p.shake * 22) * 0.16 * p.shake;
       this.lies(p);
-      T.set(x - MID.x * size, this.shelf.group.position.y + (HALF.y - MID.y) * size + Math.abs(Math.sin(beat * Math.PI)) * 0.06, FRONT); // it comes up with the board
+      T.copy(shelf.group.position).add(V.set(x - MID.x * size, (HALF.y - MID.y) * size + Math.abs(Math.sin(beat * Math.PI)) * 0.06, 0)); // it comes up with the board
       Q.copy(LEAN).multiply(R.setFromAxisAngle(Z, turn));
       size *= p.state === 'gone' ? 0.001 : Math.max(0.001, ease.back(clamp(p.age / 0.36)));
       if (p.state === 'gone') T.y += 0.16;
@@ -516,7 +538,7 @@ export class Jigsaw implements Board {
   }
 
   dispose(): void {
-    this.shelf.dispose();
+    for (const s of this.shelves) s.dispose();
     this.it.dispose();
   }
 }

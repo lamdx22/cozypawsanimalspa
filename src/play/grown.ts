@@ -81,16 +81,19 @@ export abstract class Grown implements Broken {
   protected out = 0;
   /** While it mends it goes back at this moment. */
   protected abstract readonly back: number;
+  /** All gaps, and the one that calls. */
+  protected readonly holes: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly call: Mesh<BufferGeometry, MeshBasicMaterial>;
 
   constructor(scene: Scene, bodies: readonly Chip[], hole: Color, call: Color) {
     this.bodies = bodies;
     this.group.matrixAutoUpdate = false;
     const gaps = bodies.flatMap((b) => b.gap ?? []);
+    this.holes = new Mesh(mergeGeometries(gaps), new MeshBasicMaterial({ color: hole }));
     this.call = new Mesh(gaps[0], new MeshBasicMaterial({ color: call, transparent: true, depthWrite: false }));
     this.call.position.z = 0.001;
     this.call.visible = false;
-    this.group.add(new Mesh(mergeGeometries(gaps), new MeshBasicMaterial({ color: hole })), this.call);
+    this.group.add(this.holes, this.call);
     this.group.traverse((o) => { o.frustumCulled = false; });
     scene.add(this.group, ...bodies.map((b) => b.mesh));
   }
@@ -142,9 +145,8 @@ export abstract class Grown implements Broken {
   dispose(): void {
     for (const b of this.bodies) b.dispose();
     this.group.removeFromParent();
-    const [holes] = this.group.children as [Mesh<BufferGeometry, MeshBasicMaterial>];
-    holes.geometry.dispose();
-    holes.material.dispose();
+    this.holes.geometry.dispose();
+    this.holes.material.dispose();
     this.call.material.dispose();
   }
 }
