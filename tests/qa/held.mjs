@@ -1,0 +1,25 @@
+// The bath bar stands at 0.97 because one hind leg was left out. What does a restless player do then? Waits, turns the phone (finger up and finger down), pauses, takes the wrong tool, comes back,
+// restarts. Nothing may be lost, nothing may end by itself, and one stroke on the leg must still end the step. Usage: held.mjs [level 1|4|14|23]      Pictures: held/<level>_<n>_<what>.png
+import fs from 'node:fs'; import path from 'node:path';
+import { connect, serve, sleep, Report, SHOTS } from './lib.mjs';
+const [level = '1'] = process.argv.slice(2), P = [390, 844], L = [844, 390]; fs.mkdirSync(path.join(SHOTS, 'held'), { recursive: true });
+const BOX = { 1: [[0.11, 0.89, 0.285, 0.69], [0.355, 0.645, 0.235, 0.91]], 4: [[0.16, 0.83, 0.285, 0.705], [0.38, 0.615, 0.25, 0.915]], 14: [[0.18, 0.9, 0.285, 0.73], [0.393, 0.635, 0.265, 0.93]], 23: [[0.16, 0.84, 0.225, 0.79], [0.405, 0.59, 0.26, 0.93]] }[level];
+const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'treat'], c = await connect(), srv = await serve(), r = new Report(`held L${level}`);
+const g = await c.page(srv.url + '?mock=1&level=' + level, ...P, { scale: 2, init: `if (!localStorage.dev_save) localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL }))};` }); await g.care(); await sleep(500);
+let n = 0; const pic = (what) => g.shot(`held/${level}_${++n}_${what}`), bath = async () => (await g.st()).ailments.find((a) => a.type === 'bath'), box = () => BOX[g.w > g.h ? 1 : 0], comfort = async () => (await g.st()).comfort;
+for (const a of (await g.st()).ailments.filter((x) => x.visit === 0 && ['leaf', 'thorn', 'burr', 'mud'].includes(x.type))) await g.job(a.id);
+const stroke = async (f, all, half) => { const [x0, x1, y0, y1] = box(), y = y0 + (y1 - y0) * f, a = !all && f > 0.64 ? (x0 + x1) / 2 + (x1 - x0) * 0.09 : x0, b = half ? (x0 + x1) / 2 : x1; await g.drag(b, y, a, y, 450 * (b - a) / (x1 - x0)); };
+const fill = async (stage) => { const ROWS = [0.1, 0.93, 0.36, 0.22, 0.84, 0.5, 0.66, 0.6]; for (let i = 0; i < 60; i++) { const b = await bath(); if (b.stage !== stage || b.done || b.progress >= 0.9699) return b; await stroke(ROWS[i % 8]); } return bath(); };
+for (const [stage, tool, wrong] of [['dirty', 'sponge', 'shower'], ['soapy', 'shower', 'sponge'], ['wet', 'dryer', 'shower']]) {
+  await g.size(...P); await sleep(700); await g.tool(tool); let b = await fill(stage); const at = b.progress; r.ok(`${tool}: stands at 0.97 or below without the leg`, b.stage === stage && !b.done && at <= 0.9701, at); await sleep(900); await pic(`${tool}_held`);
+  const same = async (what) => { const q = await bath(), now = { stage: q.stage, progress: q.progress }; r.ok(`${tool}: ${what}, nothing lost and nothing ended`, q.stage === stage && !q.done && q.progress >= at - 0.001 && q.progress <= 0.9701, now); };
+  await sleep(5000); await same('left alone for 5 s');
+  await g.size(...L); await sleep(1200); await pic(`${tool}_turned`); await same('turned on its side'); await stroke(0.3); await same('one stroke over the head, sideways');
+  { const [x0, x1, y0, y1] = box(), y = y0 + (y1 - y0) * 0.45; await g.down((x0 + x1) / 2, y); await g.go([[x1, y]], 200); await g.size(...P); await sleep(200); await g.move(0.5, 0.45); await sleep(200); await g.up(); await sleep(900); await same('turned back with the finger down'); }
+  await g.press('pause'); await sleep(1200); if (tool === 'sponge') await pic('paused'); await g.press('resume'); await sleep(900); await same('paused and resumed');
+  const c0 = await comfort(); await g.tool(wrong); await sleep(200); await stroke(0.3, true); await stroke(0.93, true); await sleep(500); const th = await g.ev(`(() => { const t = document.querySelector('[data-ui=thought]'); return !t || t.hidden ? null : t.dataset.tool; })()`); r.note(`${tool}: two strokes with the ${wrong} instead`, { comfortLost: +(c0 - (await comfort())).toFixed(3), thought: th }); await pic(`${tool}_wrong_tool`); await same(`the ${wrong} used by mistake`);
+  await g.tool(tool); await sleep(200); let k = 0; for (; k < 6; k++) { const q = await bath(); if (q.stage !== stage || q.done || q.progress >= 1) break; await stroke([0.93, 0.84][k % 2], true); } b = await bath(); r.ok(`${tool}: then at most two strokes on the leg`, k <= 2 && (b.stage !== stage || b.done || b.progress >= 1), { strokes: k, stage: b.stage, done: b.done });
+  if (tool === 'sponge') for (const a of (await g.st()).ailments.filter((x) => x.visit === 0 && x.type === 'grime' && !x.done)) await g.job(a.id);
+}
+await sleep(1200); const before = (await g.events()).length; await g.press('pause'); await sleep(700); await g.press('restart'); await sleep(1500); await g.care(); await sleep(900); const b = await bath(), ev = await g.events(); await pic('restarted'); r.ok('restart: a dirty pet again, one levelStart', b.stage === 'dirty' && b.progress === 0 && ev.length === before + 1 && ev.at(-1).startsWith('levelStart'), { bath: b.stage, progress: b.progress, events: ev });
+r.ok('no errors', !g.errors.length, g.errors.slice(0, 3)); await g.done(); r.end(); srv.close(); c.close();

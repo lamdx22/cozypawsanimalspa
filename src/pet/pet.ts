@@ -1,0 +1,1143 @@
+// One living pet: skeleton, face, springs, moods and reactions. Rules live elsewhere; this only acts.
+import {
+  Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Raycaster, SRGBColorSpace,
+  Vector3,
+} from 'three';
+import type { Intersection, ShaderMaterial } from 'three';
+import type { Coat } from '../data/coats';
+import type { PartId, PetId } from '../data/levels';
+import type { Species } from '../data/species';
+import { BALANCE as B } from '../data/balance';
+import { clamp, damp, lerp, rand, Spring } from '../core/tween';
+import { BathField, bathAttribute } from './bath';
+import { makeDetailMaterial, type DetailUniforms } from './details';
+import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
+import { BONES, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
+import { Nap } from './nap';
+import { MAX_WOUNDS, turnWounds, Wound, WoundSheet, type WoundKind } from './wound';
+
+/** What is being done to it right now. The first four react to the part under the finger. */
+export type Hold = 'none' | 'scrub' | 'rinse' | 'dry' | 'pet' | 'pull' | 'dab' | 'soothe' | 'cool' | 'measure' | 'listen' | 'tickle' | 'watch' | 'wince';
+export type Act = 'relief' | 'shake' | 'wrong' | 'flinch' | 'hop' | 'hello' | 'startle' | 'proud' | 'giggle' | 'sneeze' | 'shiver' | 'gulp' | 'wriggle';
+export type Stage = 'normal' | 'treat' | 'win' | 'lose';
+
+export interface SkinHit {
+  bone: BoneId;
+  /** World point and normal on the skin. */
+  point: Vector3;
+  normal: Vector3;
+}
+
+/** One leg as a stick, in the rest pose: from the joint to the far end of the paw. */
+export interface Limb { bone: BoneId; from: Vector3; axis: Vector3; length: number }
+
+/** A place on the skin in the rest pose. */
+export interface SkinSpot { bone: BoneId; point: Vector3; normal: Vector3 }
+
+type Zone = 'head' | 'ear' | 'belly' | 'arm' | 'leg';
+
+/** One coat of every make that has been on the stage: as long as it lives its shader stays built, and the next pet with the
+ * same needs does not have to wait for it. */
+const KEPT = new Map<string, ShaderMaterial>();
+
+const DEG = Math.PI / 180;
+const TAU = Math.PI * 2;
+/** Part of a jump that is spent in the air; the rest is landing. */
+const AIRBORNE = 0.74;
+/** How a sore leg is pulled up, in radians: 20 degrees, and a little towards the body. */
+const SORE = { up: 0.35, in: 0.08 };
+/** One bow and the sitting up after it. */
+const BOW_SEC = 2.5;
+const ACT_SEC: Record<Act, number> = {
+  relief: 0.7, shake: 0.8, wrong: 0.7, flinch: 0.45, hop: 0.6, hello: 1.1, startle: 0.8, proud: 1, giggle: 0.7, sneeze: 0.85, shiver: 0.5, gulp: 1.1, wriggle: 0.8,
+};
+
+/** Resting faces by comfort (GDD section 8), saddest first. */
+const MOODS = [
+  { lid: 40, brow: -22, raise: 0, mouth: 'sad', pitch: 11, ears: 1, wag: 0, wagHz: 0, sway: 0, down: 0.5, breath: 1.4 },
+  { lid: 28, brow: -16, raise: 0, mouth: 'sad', pitch: 6, ears: 0.6, wag: 0, wagHz: 0, sway: 0.2, down: 0.35, breath: 0.8 },
+  { lid: 8, brow: 0, raise: 0, mouth: 'smile', pitch: 0, ears: 0, wag: 0.22, wagHz: 1.6, sway: 0.5, down: 0, breath: 1 },
+  { lid: 0, brow: 4, raise: 0.012, mouth: 'open', pitch: -3, ears: -0.25, wag: 0.42, wagHz: 3.2, sway: 1, down: 0, breath: 1.15 },
+] as const;
+const MOOD_AT = [0.25, 0.55, 0.8];
+/** The two happy ones while something still hurts: brave, but no smile. */
+const BRAVE = [
+  { lid: 16, brow: -10, raise: 0, mouth: 'sad', pitch: 3, ears: 0.35, wag: 0.08, wagHz: 1.2, sway: 0.3, down: 0.15, breath: 0.9 },
+  { lid: 8, brow: -7, raise: 0.004, mouth: 'sad', pitch: 0, ears: 0.15, wag: 0.16, wagHz: 1.6, sway: 0.5, down: 0.05, breath: 1 },
+] as const;
+
+const V = new Vector3();
+const V2 = new Vector3();
+const Q = new Quaternion();
+const M = new Matrix4();
+const ZERO = new Matrix4().makeScale(0, 0, 0);
+
+export class Pet {
+  /** Place this in the scene. */
+  readonly group = new Group();
+  readonly skel: PetSkeleton;
+  readonly model: PetModel;
+  readonly nature: Species;
+  readonly fur: Mesh<BufferGeometry, ShaderMaterial>;
+  readonly face: Mesh;
+  readonly furU: FurUniforms;
+  readonly faceU: DetailUniforms;
+  stage: Stage = 'normal';
+  hold: Hold = 'none';
+  /** World point the pet reacts to while held: the finger, or where the pull comes from. */
+  readonly holdAt = new Vector3();
+  /** World point it watches; null looks at the player. */
+  gaze: Vector3 | null = null;
+  /** 0..1 how close the treat is. */
+  hunger = 0;
+  /** 1 moves freely, lower while a finger rests on it. */
+  calm = 1;
+  /** Part of the pet under the finger. */
+  zone: BoneId | null = null;
+  /** Height above the seat while it jumps in or out. */
+  air = 0;
+  /** 0..1 how wide the mouth opens for a spoon. */
+  gape = 0;
+  /** Sore eyes keep shutting, in a steady beat so a drop can be timed. */
+  soreEyes = false;
+  /** Seconds the eyes stay shut after a drop went in. */
+  wince = 0;
+  private eyeT = 0;
+  /** How far the beat has closed the lids, 0..1. */
+  private shut = 0;
+  /** A sore leg it keeps off the ground. */
+  sparing: BoneId | null = null;
+  readonly id: PetId;
+  /** Middle of the tummy in the rest pose. */
+  readonly belly: Vector3;
+  /** A part starts to enjoy the bath. */
+  onFeel?: (zone: Zone, how: Hold) => void;
+
+  private readonly rest: Matrix4[];
+  private readonly home = new Map<Object3D, { p: Vector3; q: Quaternion }>();
+  private readonly earUp: boolean;
+  /** How far the eyes sit above the head's pivot. */
+  private readonly eyeUp: number;
+  private mood = 1;
+  private moodMix = { lid: 28, brow: -12, raise: 0, pitch: 6, ears: 0.6, wag: 0, sway: 0.2, down: 0.35, breath: 0.8 };
+  private act: Act | null = null;
+  private actT = 0;
+  private readonly actFrom = new Vector3();
+  private t = rand(0, 50);
+  private wagPhase = 0;
+  private blinkAt = rand(1, 3);
+  private blinkT = 1;
+  private twitchAt = rand(3, 6);
+  private twitchT = 1;
+  private twitchSide = 1;
+  private glanceLeft = 0;
+  private readonly glanceTo = new Vector3();
+  private readonly idleLook = { x: 0, y: 0, tx: 0, ty: 0, next: 2 };
+  private happyL = 0;
+  private happyR = 0;
+  private lidL = 28;
+  private lidR = 28;
+  private readonly sp = {
+    yaw: new Spring(0, 90, 13), pitch: new Spring(0, 90, 13), roll: new Spring(0, 80, 11),
+    leanX: new Spring(0, 70, 10), leanZ: new Spring(0, 70, 10), squash: new Spring(0, 220, 13), hop: new Spring(0, 160, 16),
+    earL: new Spring(0, 95, 7), earR: new Spring(0, 95, 7), earFL: new Spring(0, 95, 7), earFR: new Spring(0, 95, 7),
+    armL: new Spring(0, 90, 11), armR: new Spring(0, 90, 11), tail: new Spring(0, 120, 9),
+  };
+  private lastRoll = 0;
+  private lastYaw = 0;
+  private mouthNow: 'smile' | 'open' | 'sad' = 'sad';
+  private mouthPop = 1;
+  private spots = 0;
+  private readonly feel = { zone: null as Zone | null, side: 1, how: 'none' as Hold, amt: 0, t: 0, on: false, off: 0 };
+  private spare = 0;
+  private readonly bathAttr: BufferAttribute;
+  /** How the hair lies: pressed flat, combed, where foam may stand. */
+  readonly nap: Nap;
+  private field: BathField | null = null;
+  private readonly wounds: WoundSheet;
+  /** Hair over the left and the right eye. */
+  private lidHair: [number[], number[]] | null = null;
+  private readonly shown = new Set<BoneId>();
+
+  constructor(id: PetId, model: PetModel, coat: Coat, nature: Species, shells: number) {
+    this.id = id;
+    this.nature = nature;
+    this.model = model;
+    this.skel = model.skeleton();
+    this.group.add(this.skel.root);
+    this.rest = model.invRest.map((m) => m.clone().invert());
+    this.eyeUp = this.rest[BONES.indexOf('eye_L')].elements[13] - this.rest[BONES.indexOf('head')].elements[13];
+    for (const name of BONES) {
+      const o = this.skel.bones[name];
+      this.home.set(o, { p: o.position.clone(), q: o.quaternion.clone() });
+    }
+    this.wounds = new WoundSheet(model.fur);
+    const furMat = makeFurMaterial(this.wounds.map, this.wounds.left);
+    const faceMat = makeDetailMaterial();
+    this.furU = furMat.uniforms;
+    this.faceU = faceMat.uniforms;
+    this.bathAttr = bathAttribute(model.fur);
+    this.nap = new Nap(model);
+    this.fur = new Mesh(shellGeometry(model.fur, shells, this.own()), furMat);
+    this.face = new Mesh(model.detail, faceMat);
+    this.fur.frustumCulled = this.face.frustumCulled = false;
+    this.fur.renderOrder = 1;
+    this.furU.uShells.value = shells;
+    // The drawn meshes follow the bones, not their own place in the tree.
+    this.fur.matrixAutoUpdate = this.face.matrixAutoUpdate = false;
+    this.group.add(this.fur, this.face);
+    this.setCoat(coat);
+    const ear = this.skel.skin.ear_L?.[0];
+    if (ear) {
+      ear.geometry.computeBoundingBox();
+      this.earUp = ear.geometry.boundingBox!.getCenter(V).y > 0;
+    } else this.earUp = true;
+    this.belly = this.place('body', [0, -0.1, 1]).point;
+    this.update(0.0001);
+  }
+
+  setCoat(c: Coat): void {
+    this.furU.uBase.value.set(c.base);
+    this.furU.uSecond.value.set(c.second);
+    this.furU.uAccent.value.set(c.accent);
+    this.faceU.uIris.value.set(c.iris);
+    // Dark brown eyes read as black holes on a phone: lift them, keep the hue.
+    const iris = this.faceU.uIris.value, light = Math.max(iris.r, iris.g, iris.b);
+    if (light < 0.22) iris.multiplyScalar(0.22 / light);
+    this.faceU.uLid.value.set(c.base).multiplyScalar(0.92);
+    this.faceU.uLid2.value.set(c.second).multiplyScalar(0.92);
+    // Brows: a dark take on the coat, always readable against it.
+    const dark = new Color(c.second).lerp(new Color('#4a2c20'), 0.72);
+    this.faceU.uBrow.value.copy(dark);
+  }
+
+  /** What only this pet has on its coat; the rest of the mesh is shared by its kind. */
+  private own(): Record<string, BufferAttribute> {
+    return { aBath: this.bathAttr, aNap: this.nap.attr, aWound: this.wounds.near };
+  }
+
+  setShells(n: number): void {
+    this.fur.geometry = shellGeometry(this.model.fur, n, this.own());
+    this.furU.uShells.value = n;
+  }
+
+  /** The coat has this on it, or will have. While the level is being built that is free; later on its shader is built anew. */
+  use(part: Part): void {
+    const m = this.fur.material;
+    if (part in m.defines) return;
+    m.defines[part] = '';
+    m.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.group.removeFromParent();
+    this.group.traverse((o) => { if (o instanceof Mesh && o.geometry.userData.own) o.geometry.dispose(); });
+    const kind = Object.keys(this.fur.material.defines).sort().join();
+    if (KEPT.has(kind)) this.fur.material.dispose();
+    else KEPT.set(kind, this.fur.material);
+    this.wounds.dispose();
+    (this.face.material as ShaderMaterial).dispose();
+  }
+
+  /** Dirt, soap and water on the coat; made on first use, most pets never need it. */
+  get bath(): BathField {
+    if (!this.field) this.use('DIRT');
+    return (this.field ??= new BathField(this.model.fur, this.bathAttr, this.nap, this.rest[BONES.indexOf('eye_L')].elements[13]));
+  }
+
+  /** The lids are as dusty and as wet as the hair next to them. */
+  private wetLids(): void {
+    this.lidHair ??= [this.hairOver('eye_L'), this.hairOver('eye_R')];
+    const coat = this.bathAttr.array as Uint8Array, v = this.faceU.uLidCoat.value;
+    this.lidHair.forEach((hairs, side) => {
+      let dust = 0, wet = 0;
+      for (const i of hairs) {
+        dust += coat[i * 4];
+        wet += coat[i * 4 + 2];
+      }
+      const n = 255 * Math.max(1, hairs.length);
+      v.setComponent(side * 2, dust / n);
+      v.setComponent(side * 2 + 1, smooth((wet / n - 0.3) / 0.25));
+    });
+  }
+
+  private hairOver(eye: 'eye_L' | 'eye_R'): number[] {
+    const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), head = BONES.indexOf('head');
+    const at = this.place(eye, [0, 0, 1]).point, out: number[] = [];
+    for (let i = 0; i < pos.count; i++) if (tag.getX(i) === head && pos.getY(i) > at.y && V.fromBufferAttribute(pos, i).distanceTo(at) < this.model.eye * 1.9) out.push(i);
+    return out;
+  }
+
+  boneIndex(bone: BoneId): number {
+    return BONES.indexOf(bone);
+  }
+
+  /** From the rest pose into a bone's own space. */
+  boneInverse(bone: BoneId): Matrix4 {
+    return this.model.invRest[BONES.indexOf(bone)];
+  }
+
+  // ---- skin ----------------------------------------------------------------------------------------------------
+
+  private readonly hits: Intersection[] = [];
+
+  /** Nearest skin point under a ray, on any part or only on `part`. */
+  raycast(ray: Raycaster, part?: BoneId): SkinHit | null {
+    this.hits.length = 0;
+    for (const name of part ? [part] : BONES) {
+      const list = this.skel.skin[name];
+      if (list) for (const m of list) m.raycast(ray, this.hits);
+    }
+    let best: Intersection | null = null;
+    for (const h of this.hits) if (!best || h.distance < best.distance) best = h;
+    if (!best) return null;
+    let o: Object3D | null = best.object;
+    while (o && !this.home.has(o)) o = o.parent;
+    const bone = (o ? o.name : 'body') as BoneId;
+    return {
+      bone,
+      point: best.point.clone(),
+      normal: best.face!.normal.clone().transformDirection(best.object.matrixWorld),
+    };
+  }
+
+  /** Where a direction from the middle of a part leaves the skin, in the rest pose (LEVELS.md, "Cach doc du lieu"). */
+  place(part: PartId, dir: readonly [number, number, number]): { point: Vector3; normal: Vector3; missed: boolean } {
+    const pos = this.model.fur.getAttribute('position'), bone = this.model.fur.getAttribute('aBone');
+    const nor = this.model.fur.getAttribute('normal');
+    const index = this.model.fur.index!;
+    const b = BONES.indexOf(part);
+    if (part === 'eye_L' || part === 'eye_R') return { point: new Vector3().setFromMatrixPosition(this.rest[b]).add(V.set(0, 0, this.model.eye)), normal: new Vector3(0, 0, 1), missed: false };
+    const lo = new Vector3(9, 9, 9), hi = new Vector3(-9, -9, -9);
+    for (let i = 0; i < pos.count; i++) {
+      if (bone.getX(i) !== b) continue;
+      V.fromBufferAttribute(pos, i);
+      lo.min(V);
+      hi.max(V);
+    }
+    const c = lo.add(hi).multiplyScalar(0.5);
+    const d = new Vector3(...dir).normalize();
+    const ray = new Raycaster(c.clone().addScaledVector(d, 2), d.clone().negate()).ray;
+    let best = Infinity;
+    const point = new Vector3(), normal = new Vector3();
+    const A = new Vector3(), B = new Vector3(), C = new Vector3(), H = new Vector3();
+    for (let i = 0; i < index.count; i += 3) {
+      const ia = index.getX(i), ib = index.getX(i + 1), ic = index.getX(i + 2);
+      if (bone.getX(ia) !== b) continue;
+      A.fromBufferAttribute(pos, ia);
+      B.fromBufferAttribute(pos, ib);
+      C.fromBufferAttribute(pos, ic);
+      if (!ray.intersectTriangle(A, B, C, true, H)) continue;
+      const dist = H.distanceTo(ray.origin);
+      if (dist >= best) continue;
+      best = dist;
+      point.copy(H);
+      normal.fromBufferAttribute(nor, ia).add(V.fromBufferAttribute(nor, ib)).add(V.fromBufferAttribute(nor, ic)).normalize();
+    }
+    if (best < Infinity) return { point, normal, missed: false };
+    for (let i = 0; i < pos.count; i++) {
+      if (bone.getX(i) !== b) continue;
+      const dist = ray.distanceSqToPoint(V.fromBufferAttribute(pos, i));
+      if (dist < best) {
+        best = dist;
+        point.copy(V);
+        normal.fromBufferAttribute(nor, i);
+      }
+    }
+    return { point, normal, missed: true };
+  }
+
+  /** Rest-pose point to where it is now, in the world. */
+  toWorld(bone: BoneId, rest: Vector3, out = new Vector3()): Vector3 {
+    const i = BONES.indexOf(bone);
+    return out.copy(rest).applyMatrix4(this.model.invRest[i]).applyMatrix4(this.skel.bones[bone].matrixWorld);
+  }
+
+  normalToWorld(bone: BoneId, rest: Vector3, out = new Vector3()): Vector3 {
+    const i = BONES.indexOf(bone);
+    return out.copy(rest).transformDirection(this.model.invRest[i]).transformDirection(this.skel.bones[bone].matrixWorld);
+  }
+
+  /** World point on a bone back to the rest pose, the space spots live in. */
+  toRest(bone: BoneId, world: Vector3, out = new Vector3()): Vector3 {
+    const i = BONES.indexOf(bone);
+    return out.copy(world).applyMatrix4(M.copy(this.skel.bones[bone].matrixWorld).invert()).applyMatrix4(this.rest[i]);
+  }
+
+  /** Fix a prop to the skin: +Y of the prop points out along the normal. */
+  attach(bone: BoneId, prop: Object3D, restPoint: Vector3, restNormal: Vector3, spin = 0): void {
+    const i = BONES.indexOf(bone);
+    const inv = this.model.invRest[i];
+    this.skel.bones[bone].add(prop);
+    prop.position.copy(restPoint).applyMatrix4(inv);
+    V.copy(restNormal).transformDirection(inv);
+    prop.quaternion.setFromUnitVectors(V2.set(0, 1, 0), V).multiply(Q.setFromAxisAngle(V2, spin));
+  }
+
+  /** The skin around a rest-pose point, looked for along its normal: where a dot of cream or a red patch really lies. */
+  drape(at: Vector3, normal: Vector3): SkinSpot {
+    const pos = this.model.fur.getAttribute('position'), nor = this.model.fur.getAttribute('normal'), bone = this.model.fur.getAttribute('aBone');
+    const index = this.model.fur.index!, tail = BONES.indexOf('tail');
+    const ray = new Raycaster(at.clone().addScaledVector(normal, 0.25), normal.clone().negate()).ray;
+    const A = new Vector3(), B = new Vector3(), C = new Vector3(), H = new Vector3();
+    const out: SkinSpot = { bone: 'body', point: at.clone(), normal: normal.clone() };
+    let best = 0.5;
+    for (let i = 0; i < index.count; i += 3) {
+      const ia = index.getX(i);
+      if (bone.getX(ia) === tail) continue;
+      A.fromBufferAttribute(pos, ia);
+      if (A.distanceToSquared(at) > 0.09) continue;
+      B.fromBufferAttribute(pos, index.getX(i + 1));
+      C.fromBufferAttribute(pos, index.getX(i + 2));
+      if (!ray.intersectTriangle(A, B, C, true, H)) continue;
+      const d = H.distanceTo(ray.origin);
+      if (d >= best) continue;
+      best = d;
+      out.point.copy(H);
+      out.normal.fromBufferAttribute(nor, ia).add(V.fromBufferAttribute(nor, index.getX(i + 1))).add(V.fromBufferAttribute(nor, index.getX(i + 2))).normalize();
+      out.bone = BONES[bone.getX(ia)];
+    }
+    return out;
+  }
+
+  /** Room a part takes up in the rest pose. */
+  bounds(bone: BoneId): Box3 {
+    const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone), out = new Box3();
+    for (let i = 0; i < pos.count; i++) if (tag.getX(i) === b) out.expandByPoint(V.fromBufferAttribute(pos, i));
+    return out;
+  }
+
+  limb(bone: BoneId): Limb {
+    const pos = this.model.fur.getAttribute('position'), tag = this.model.fur.getAttribute('aBone'), b = BONES.indexOf(bone);
+    const from = new Vector3().setFromMatrixPosition(this.rest[b]), tip = from.clone();
+    let far = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (tag.getX(i) !== b) continue;
+      const d = V.fromBufferAttribute(pos, i).distanceToSquared(from);
+      if (d <= far) continue;
+      far = d;
+      tip.copy(V);
+    }
+    const axis = tip.sub(from), length = Math.max(0.01, axis.length());
+    return { bone, from, axis: axis.divideScalar(length), length };
+  }
+
+  /** A patch of mud, baked-on dirt (`color` says what it is made of), tangle or sore skin; returns the setter for its amounts, 0..1 each. */
+  addSpot(rest: Vector3, radius: number, color?: string): (mud: number, crust: number, tangle: number, sore?: number) => void {
+    const i = this.spots;
+    if (i >= MAX_SPOTS) return () => {};
+    this.spots++;
+    this.furU.uSpot.value[i].set(rest.x, rest.y, rest.z, radius);
+    if (color) {
+      const c = new Color(color);
+      this.furU.uSpotCol.value[i].set(c.r, c.g, c.b, 1);
+    }
+    this.furU.uSpotCount.value = this.spots;
+    const amt = this.furU.uSpotAmt.value[i].set(0, 0, 0, 0);
+    return (mud, crust, tangle, sore = 0) => {
+      if (mud > 0 || crust > 0) this.use('DIRT');
+      if (tangle > 0) this.use('KNOT');
+      amt.set(mud, crust, tangle, sore);
+    };
+  }
+
+  /** A wound drawn into skin and hair. `axis` lies along it, `fit` is what a thin leg shrinks it to. */
+  addWound(bone: BoneId, point: Vector3, normal: Vector3, axis: Vector3, fit: number, kind: WoundKind, art: Uint8Array): Wound | null {
+    this.use('WOUND');
+    return this.wounds.count < MAX_WOUNDS ? new Wound(this.furU, this.wounds, BONES.indexOf(bone), point, normal, axis, fit, kind, art) : null;
+  }
+
+  // ---- acting --------------------------------------------------------------------------------------------------
+
+  /** Comfort 0..1; dropping to a lower mood needs 0.03 more, so the face never flickers on a threshold. */
+  setComfort(c: number): void {
+    let level = 0;
+    for (let i = 0; i < 3; i++) if (c >= MOOD_AT[i] - (this.mood > i ? 0.03 : 0)) level = i + 1;
+    this.mood = level;
+  }
+
+  /** A wound that hurts is still there: whatever the comfort, the pet does not smile by itself. */
+  hurting = false;
+
+  get moodLevel(): number {
+    return this.mood;
+  }
+
+  do(act: Act, from?: Vector3): void {
+    this.act = act;
+    this.actT = 0;
+    if (from) this.actFrom.copy(from);
+    if (act === 'hop' || act === 'relief') this.sp.squash.v -= 2.2;
+    if (act === 'relief') this.sp.hop.v += 0.75;
+    if (act === 'hop') this.sp.hop.v += 1.25;
+    if (act === 'flinch') this.sp.squash.v -= 1.4;
+    if (act === 'startle') {
+      this.sp.hop.v += 0.7;
+      this.sp.squash.v += 1.6;
+    }
+    if (act === 'proud') this.sp.hop.v += 0.6;
+  }
+
+  /** Air blowing over the coat: world direction, strength 0..1, centre and radius. */
+  blow(dir: Vector3 | null, strength = 0, at?: Vector3, radius = 0.3): void {
+    const w = this.furU.uWind.value;
+    if (!dir) {
+      w.w = 0;
+      return;
+    }
+    w.set(dir.x, dir.y, dir.z, strength);
+    if (at) this.furU.uWindAt.value.set(at.x, at.y, at.z, radius);
+  }
+
+  /** The seat is hit: squash and spring back. */
+  land(): void {
+    this.sp.squash.v -= 3.4;
+    this.sp.earFL.v += 5;
+    this.sp.earFR.v += 5;
+  }
+
+  /** Sore or not, the eyes are open right now. */
+  get eyesOpen(): boolean {
+    return !this.soreEyes || (this.wince <= 0 && this.eyeT < B.EYE_OPEN_SEC);
+  }
+
+  /** Eyes open and not in the middle of a blink: a good moment for a picture. */
+  get awake(): boolean {
+    return this.eyesOpen && this.blinkT >= 1;
+  }
+
+  /** The beat of sore eyes starts with them open. */
+  openEyes(): void {
+    this.eyeT = this.wince = 0;
+  }
+
+  /** Half a second on one part starts its reaction, which lingers a little after the finger has left. */
+  private sense(dt: number): void {
+    const f = this.feel, touched = this.zone !== null && (this.hold === 'scrub' || this.hold === 'rinse' || this.hold === 'dry');
+    const name = this.zone ?? '';
+    const zone: Zone | null = !touched ? null : name === 'head' ? 'head' : name.startsWith('ear') ? 'ear' : name.startsWith('arm') ? 'arm' : name.startsWith('leg') ? 'leg' : 'belly';
+    const side = name.endsWith('_R') ? -1 : name.endsWith('_L') ? 1 : f.side;
+    if (zone && zone === f.zone && this.hold === f.how && side === f.side) {
+      f.t += dt;
+      f.off = 0;
+      if (!f.on && f.t > 0.5) {
+        f.on = true;
+        this.onFeel?.(zone, f.how);
+      }
+    } else if ((f.off += dt) > 0.4 || !f.on) {
+      f.on = false;
+      if (f.amt < 0.05 && zone) {
+        f.zone = zone;
+        f.side = side;
+        f.how = this.hold;
+        f.t = 0;
+        f.off = 0;
+      }
+    }
+    f.amt += ((f.on ? 1 : 0) - f.amt) * damp(f.on ? 6 : 9, dt);
+  }
+
+  update(dt: number): void {
+    this.sense(dt);
+    if (this.wince > 0) {
+      this.wince -= dt;
+      this.eyeT = 0;
+    } else this.eyeT = (this.eyeT + dt) % (B.EYE_OPEN_SEC + B.EYE_SHUT_SEC);
+    this.shut = approach(this.shut, this.eyesOpen ? 0 : 1, dt * 13);
+    this.t += dt;
+    const t = this.t, sp = this.sp, b = this.skel.bones;
+    const m = this.hurting && this.mood >= 2 ? BRAVE[this.mood - 2] : MOODS[this.mood], mix = this.moodMix, k = damp(7, dt);
+    for (const key of ['lid', 'brow', 'raise', 'pitch', 'ears', 'wag', 'sway', 'down', 'breath'] as const) {
+      mix[key] += (m[key] - mix[key]) * k;
+    }
+
+    // Targets start from the mood; what happens right now writes over them.
+    let lidL: number = mix.lid, lidR: number = mix.lid;
+    let brow: number = mix.brow * (mix.brow < 0 ? this.nature.brow : 1), raise: number = mix.raise;
+    let mouth: 'smile' | 'open' | 'sad' = m.mouth;
+    let smileEyes = false, wink = 0;
+    let pitch = mix.pitch * DEG, yaw = 0, roll = Math.sin(t * 0.7) * 0.02 * (0.4 + mix.sway);
+    let leanX = 0, leanZ = Math.sin(t * 1.9) * 0.025 * mix.sway;
+    let ears = mix.ears, earBlow = 0;
+    let armL = 0, armR = 0;
+    let kickL = 0, kickR = 0, jiggle = 0, stretch = 0, cross = 0;
+    let wag = mix.wag, wagHz: number = m.wagHz, tailUp = 0;
+    let turn = 0, jump = 0, rise = 0; // the whole pet: around itself, off the seat, and how fast that goes
+    let bow = 0; // how far the chest is down, radians
+    const calm = this.calm;
+
+    // Where it looks.
+    const il = this.idleLook;
+    il.next -= dt;
+    if (il.next <= 0) {
+      il.next = rand(1.6, 4.2);
+      il.tx = Math.random() < 0.45 ? 0 : rand(-0.35, 0.35);
+      il.ty = Math.random() < 0.45 ? 0 : rand(-0.12, 0.16);
+    }
+    const kl = damp(3.5, dt);
+    let lookX = il.tx, lookY = il.ty - mix.down * 0.5;
+    this.glanceLeft -= dt;
+    const gaze = this.gaze ?? (this.glanceLeft > 0 ? this.glanceTo : null);
+    if (gaze) {
+      b.head.getWorldPosition(V);
+      V.y += this.eyeUp;
+      V2.copy(gaze).sub(V);
+      this.group.getWorldQuaternion(Q);
+      V2.applyQuaternion(Q.invert());
+      const far = Math.max(0.35, V2.z + 0.55);
+      lookX = clamp(Math.atan2(V2.x, far), -0.75, 0.75);
+      lookY = clamp(Math.atan2(V2.y, far), -0.55, 0.6);
+    }
+    const kg = Math.min(1, kl * (gaze ? 1.8 : 1));
+    il.x += (lookX - il.x) * kg;
+    il.y += (lookY - il.y) * kg;
+    yaw += il.x * 0.5;
+    pitch -= il.y * 0.42;
+
+    const calmly = this.hurting ? 'sad' : 'smile';
+    // Side of the finger, -1..1 across the pet.
+    const side = clamp((this.holdAt.x - this.group.position.x) / 0.35, -1, 1);
+    switch (this.hold) {
+      case 'pet':
+      case 'scrub':
+      case 'soothe':
+        smileEyes = true;
+        roll += -side * 0.13 + Math.sin(t * 9) * 0.012;
+        yaw += side * 0.1;
+        leanZ += -side * 0.035;
+        brow = 5;
+        raise = 0.008;
+        if (this.hold !== 'scrub') mouth = m.mouth === 'sad' ? 'smile' : m.mouth;
+        else mouth = this.mood >= 2 ? 'open' : 'smile';
+        wag = Math.max(wag, 0.3);
+        wagHz = Math.max(wagHz, 2.2);
+        break;
+      case 'rinse':
+        lidL = lidR = 34;
+        roll += -side * 0.05;
+        mouth = this.mood >= 1 ? 'smile' : 'sad';
+        ears = Math.max(ears, 0.35);
+        brow = 3;
+        break;
+      case 'dab': // careful with a sore spot: bites its lip and holds still
+        lidL = lidR = 22;
+        brow = -10;
+        mouth = 'sad';
+        roll += side * 0.06;
+        leanZ += side * 0.02;
+        break;
+      case 'wince':
+        smileEyes = true;
+        brow = 14;
+        mouth = 'sad';
+        roll += side * 0.1;
+        leanX -= 0.05;
+        break;
+      case 'cool':
+        smileEyes = true;
+        mouth = 'smile';
+        roll += -side * 0.06;
+        brow = 4;
+        break;
+      case 'measure': // squints up at the thing on its forehead
+        lidL = lidR = 0;
+        lookX = 0;
+        cross = 1;
+        yaw *= 0.2;
+        roll *= 0.3;
+        mouth = calmly;
+        raise = 0.012;
+        ears = 0.1;
+        break;
+      case 'listen': // holds its breath
+        lidL = lidR = 6;
+        mouth = calmly;
+        roll *= 0.3;
+        break;
+      case 'tickle':
+        smileEyes = true;
+        mouth = 'open';
+        jiggle = 0.8;
+        roll += side * 0.07;
+        break;
+      case 'watch':
+        lidL = lidR = 4;
+        raise = 0.01;
+        pitch += 0.07;
+        mouth = calmly;
+        break;
+      case 'dry':
+        lidL = lidR = 45;
+        roll += side * 0.1;
+        yaw += -side * 0.16;
+        leanZ += side * 0.03;
+        earBlow = -side || 0.4;
+        mouth = this.mood >= 1 ? 'smile' : 'sad';
+        break;
+      case 'pull':
+        wink = side >= 0 ? 1 : -1;
+        brow = 14;
+        raise = -0.008;
+        roll += -side * 0.12;
+        leanZ += clamp(-this.pullX, -1, 1) * 0.11;
+        leanX += clamp(-this.pullY, -1, 1) * -0.05;
+        mouth = 'sad';
+        break;
+    }
+
+    const f = this.feel;
+    if (f.amt > 0.03 && f.zone) {
+      const a = f.amt, s = f.side;
+      if (f.how === 'scrub') {
+        if (f.zone === 'head') { // pushes its crown up into the hand
+          pitch -= 0.1 * a;
+          stretch = 0.022 * a;
+          roll += Math.sin(t * 5) * 0.03 * a;
+        } else if (f.zone === 'ear') {
+          roll += s * -0.1 * a;
+          if (a > 0.4) {
+            wink = s;
+            smileEyes = false;
+          }
+          earBlow += Math.sin(f.t * 30) * Math.max(0, 1 - Math.abs(f.t - 0.75) * 3) * 1.4;
+          ears = 0.7;
+        } else if (f.zone === 'belly') {
+          mouth = 'open';
+          jiggle = a;
+          pitch += 0.07 * a;
+          leanX += 0.03 * a;
+        } else if (f.zone === 'arm') {
+          if (s > 0) armL = 0.13 * a;
+          else armR = 0.13 * a;
+        } else {
+          const kick = Math.max(0, Math.sin(t * 17)) * 0.15 * a;
+          if (s > 0) kickL = kick;
+          else kickR = kick;
+          mouth = 'open';
+        }
+      } else if (f.how === 'rinse') {
+        if (f.zone === 'head') { // water in the face: eyes shut tight, ears down
+          lidL = lidR = 74;
+          ears = 1;
+          pitch += 0.06 * a;
+          mouth = 'sad';
+          brow = -6;
+        } else if (f.zone === 'ear') ears = 1;
+        else if (f.zone === 'belly') {
+          smileEyes = a > 0.4;
+          stretch = -0.012 * a;
+          mouth = 'smile';
+        } else if (f.zone === 'arm') {
+          const shake = Math.sin(f.t * 24) * Math.max(0, 1 - Math.abs(f.t - 0.85) * 2.4) * 0.16;
+          if (s > 0) armL = 0.05 * a + shake;
+          else armR = 0.05 * a + shake;
+        } else if (s > 0) kickL = 0.05 * a;
+        else kickR = 0.05 * a;
+      } else if (f.how === 'dry') {
+        if (f.zone === 'head') roll += Math.sin(t * 8) * 0.04 * a;
+        else if (f.zone === 'ear') earBlow *= 1 + a;
+        else if (f.zone === 'belly') {
+          lidL = lidR = 14;
+          pitch += 0.09 * a;
+          raise = 0.012;
+          mouth = 'open';
+        } else if (f.zone === 'arm') {
+          if (s > 0) armL = 0.1 * a;
+          else armR = 0.1 * a;
+        } else if (s > 0) kickL = 0.12 * a;
+        else kickR = 0.12 * a;
+      }
+    }
+
+    // Short acts.
+    if (this.act) {
+      this.actT += dt;
+      const both = this.nature.cheer.paws === 'both' ? 1 : 0.15; // who sits on its front legs keeps them down
+      const len = ACT_SEC[this.act], p = this.actT / len, fade = Math.max(0, 1 - p);
+      switch (this.act) {
+        case 'relief':
+          mouth = 'open';
+          smileEyes = p < 0.85;
+          armL = armR = Math.sin(Math.min(1, p * 1.3) * Math.PI) * 0.7 * both;
+          wag = 0.5;
+          wagHz = 4;
+          break;
+        case 'shake': {
+          const s = Math.sin(p * Math.PI * 6) * fade;
+          sp.roll.x = s * 0.34;
+          sp.yaw.x += Math.cos(p * Math.PI * 6) * fade * 0.05;
+          sp.leanZ.x = -s * 0.12;
+          smileEyes = true;
+          mouth = 'smile';
+          break;
+        }
+        case 'wrong':
+          sp.yaw.x += Math.sin(p * Math.PI * 4) * fade * 14 * dt;
+          mouth = 'sad';
+          brow = -18;
+          lidL = lidR = 30;
+          ears = 1;
+          leanX -= 0.08 * fade;
+          break;
+        case 'flinch':
+          leanX -= 0.06 * fade;
+          roll += (this.actFrom.x > this.group.position.x ? 0.16 : -0.16) * fade;
+          lidL = lidR = 20;
+          break;
+        case 'startle':
+          mouth = p < 0.55 ? 'open' : 'sad';
+          lidL = lidR = -4;
+          raise = 0.02;
+          brow = 6;
+          ears = -0.5;
+          leanX -= 0.05 * fade;
+          break;
+        case 'proud':
+          mouth = 'open';
+          smileEyes = p > 0.25;
+          pitch += p < 0.45 ? 0.12 : -0.06;
+          wag = 0.5;
+          wagHz = 4;
+          break;
+        case 'giggle':
+          mouth = 'open';
+          smileEyes = true;
+          jiggle = Math.max(jiggle, fade);
+          break;
+        case 'sneeze': // breathes in, then out through the bubble
+          smileEyes = true;
+          mouth = p < 0.55 ? 'open' : 'smile';
+          pitch += p < 0.5 ? -0.2 * Math.sin(p * Math.PI) : 0.22 * fade * 2;
+          if (p > 0.5 && p - dt / len <= 0.5) sp.squash.v -= 2;
+          break;
+        case 'shiver':
+          sp.leanZ.x += Math.sin(this.actT * 70) * 0.006 * fade;
+          smileEyes = true;
+          break;
+        case 'gulp': // a wrinkled nose, then: oh, it is sweet
+          smileEyes = true;
+          mouth = p < 0.3 ? 'sad' : 'open';
+          brow = p < 0.3 ? 16 : 5;
+          roll += p < 0.3 ? 0.08 : 0;
+          break;
+        case 'wriggle':
+          sp.leanZ.x += Math.sin(this.actT * 16) * 0.008 * fade;
+          roll += Math.sin(this.actT * 13) * 0.05 * fade;
+          break;
+        case 'hop':
+        case 'hello':
+          if (this.mood >= 2 && !this.hurting) { // a sad one hops with a sad face
+            mouth = 'open';
+            smileEyes = this.act === 'hello' ? p < 0.7 : p < 0.5;
+          }
+          armL = Math.sin(Math.min(1, p * 1.2) * Math.PI) * 1.1 * (this.act === 'hello' ? 1 : both);
+          armR = this.act === 'hello' ? 0 : armL;
+          break;
+      }
+      if (this.act === 'shake') {
+        this.happyL = this.happyR = Math.max(this.happyL, 0.9);
+      }
+      if (p >= 1) this.act = null;
+    }
+
+    if (this.stage === 'treat') {
+      lidL = lidR = -4;
+      brow = 6;
+      raise = 0.014;
+      smileEyes = false;
+      mouth = this.hunger > 0.25 ? 'open' : 'smile';
+      ears = -0.4;
+      pitch -= 0.05 * this.hunger;
+      wag = 0.45;
+      wagHz = 3.6;
+    } else if (this.stage === 'win') {
+      smileEyes = true;
+      brow = 6;
+      raise = 0.014;
+      ears = -0.4;
+      armL = armR = 0;
+      lidL = lidR = 0;
+      const c = this.nature.cheer;
+      wag = c.wag;
+      wagHz = c.wagHz;
+      if (this.chewing) mouth = Math.sin(t * 15.7) > 0 ? 'open' : 'smile';
+      else {
+        mouth = 'open';
+        const T = (this.cheerT += dt), go = Math.min(1, T * 3), beat = Math.sin(T * c.beat * TAU), cast = this.spared;
+        tailUp = c.tailUp;
+        if (c.paws !== 'none') {
+          const left = c.paws === 'both' || cast === 'arm_R', right = c.paws === 'both' || !left;
+          if (left && cast !== 'arm_L') armL = c.lift + beat * c.swing;
+          if (right && cast !== 'arm_R') armR = c.lift - beat * c.swing;
+        }
+        roll += beat * c.sway + clamp(beat * 2.5, -1, 1) * c.tilt * go;
+        const rump = Math.sin(this.wagPhase) * c.rump * go;
+        turn += rump;
+        leanZ += beat * c.sway - rump * 0.3;
+        if (c.hop) {
+          const n = T * c.beat, a = (n % 1) / AIRBORNE, up = Math.max(0, Math.sin(Math.min(1, a) * Math.PI));
+          if (a < 1) {
+            jump = c.hop * 4 * a * (1 - a);
+            rise = ((c.hop * 4 * (1 - 2 * a)) / AIRBORNE) * c.beat;
+            kickL = kickR = -0.4 * up;
+            turn += up * c.twist * (Math.floor(n) % 2 ? -1 : 1);
+          } else if (n % 1 - dt * c.beat <= AIRBORNE) sp.squash.v -= 2.2;
+        }
+        if (c.bow) {
+          const p = T % BOW_SEC, down = smooth(p / 0.3) - smooth((p - 1.5) / 0.35);
+          bow = c.bow * down;
+          jump = bow * 0.12;
+          pitch -= bow * 0.85;
+          kickL = kickR = bow; // the feet stay where they are
+        }
+        if (c.slowBlink) {
+          smileEyes = T % 2 > 1.1;
+        }
+      }
+    } else if (this.stage === 'lose') {
+      this.loseT += dt;
+      const yawn = this.loseT < 1.1;
+      smileEyes = false;
+      lidL = lidR = yawn ? 50 : 75;
+      brow = -8;
+      mouth = yawn && this.loseT > 0.15 ? 'open' : 'smile';
+      pitch = yawn ? -0.16 : 0.26;
+      roll += yawn ? 0 : 0.13;
+      yaw *= 0.2;
+      ears = 0.9;
+      wag = 0;
+      leanZ = Math.sin(t * 1.1) * 0.012;
+    }
+
+    if (this.gape > 0.05 && this.stage === 'normal') {
+      mouth = 'open';
+      pitch -= 0.05 * this.gape;
+    }
+
+    // Blinks and ear twitches never stop.
+    this.blinkAt -= dt;
+    if (this.blinkAt <= 0) {
+      this.blinkAt = Math.random() < 0.2 ? 0.28 : rand(2, 5);
+      this.blinkT = 0;
+    }
+    this.blinkT += dt / 0.17;
+    const blink = this.blinkT < 1 ? Math.sin(this.blinkT * Math.PI) : 0;
+    this.twitchAt -= dt;
+    if (this.twitchAt <= 0) {
+      this.twitchAt = rand(4, 7);
+      this.twitchT = 0;
+      this.twitchSide = Math.random() < 0.5 ? -1 : 1;
+    }
+    this.twitchT += dt / 0.32;
+    const twitch = this.twitchT < 1 ? Math.sin(this.twitchT * Math.PI * 3) * (1 - this.twitchT) * 0.22 : 0;
+
+    // Springs carry everything, so poses always blend.
+    sp.yaw.to(yaw * lerp(0.35, 1, calm), dt);
+    sp.pitch.to(pitch, dt);
+    sp.roll.to(roll * lerp(0.45, 1, calm), dt);
+    sp.leanX.to(leanX, dt);
+    sp.leanZ.to(leanZ * (this.hold === 'pull' ? 1 : lerp(0.4, 1, calm)), dt);
+    sp.squash.to(0, dt);
+    sp.hop.to(0, dt);
+    sp.armL.to(armL, dt);
+    sp.armR.to(armR, dt);
+
+    const breathe = Math.sin(t * 2.1 * mix.breath) * 0.5 + 0.5;
+    const tremble = this.mood === 0 && this.stage === 'normal' ? Math.sin(t * 46) * 0.0025 : 0;
+    const root = this.skel.root;
+    root.position.set(tremble + Math.sin(t * 25) * 0.0035 * jiggle, this.air + jump + Math.max(-0.01, sp.hop.x), 0);
+    const sq = clamp(sp.squash.x, -0.2, 0.2) + sp.hop.v * 0.02 + stretch + Math.sin(t * 21) * 0.008 * jiggle;
+    root.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
+    root.rotation.set(sp.leanX.x + bow, turn, sp.leanZ.x);
+
+    b.body.scale.set(1 + breathe * 0.012, 1 + breathe * 0.008, 1 + breathe * 0.022);
+    this.pose(b.head, sp.pitch.x, sp.yaw.x, sp.roll.x, 0, breathe * 0.006, 0);
+
+    // Ears lag behind the head and drop with the mood.
+    const dRoll = (sp.roll.x - this.lastRoll) / Math.max(dt, 1e-3), dYaw = (sp.yaw.x - this.lastYaw) / Math.max(dt, 1e-3);
+    this.lastRoll = sp.roll.x;
+    this.lastYaw = sp.yaw.x;
+    const drag = this.earUp ? 0.09 : -0.11;
+    const flutter = earBlow ? Math.sin(t * 27) * 0.09 : 0;
+    const el = sp.earL.to(clamp(dRoll * drag, -0.7, 0.7) + earBlow * 0.35 + flutter, dt);
+    const er = sp.earR.to(clamp(dRoll * drag, -0.7, 0.7) + earBlow * 0.35 - flutter, dt);
+    const fl = sp.earFL.to(clamp(dYaw * 0.06, -0.5, 0.5) - (sp.hop.v + rise) * 0.25, dt);
+    const fr = sp.earFR.to(clamp(-dYaw * 0.06, -0.5, 0.5) - (sp.hop.v + rise) * 0.25, dt);
+    if (this.earUp) {
+      const droop = ears * 0.42;
+      this.pose(b.ear_L, fl + Math.max(0, ears) * 0.12, 0, -droop + el + (this.twitchSide > 0 ? twitch : 0));
+      this.pose(b.ear_R, fr + Math.max(0, ears) * 0.12, 0, droop + er - (this.twitchSide < 0 ? twitch : 0));
+    } else {
+      const out = -ears * 0.12 + 0.02;
+      this.pose(b.ear_L, fl * 0.7, 0, out + el + (this.twitchSide > 0 ? Math.abs(twitch) : 0) + Math.max(0, sp.hop.v) * 0.2);
+      this.pose(b.ear_R, fr * 0.7, 0, -out + er - (this.twitchSide < 0 ? Math.abs(twitch) : 0) - Math.max(0, sp.hop.v) * 0.2);
+    }
+
+    this.wagPhase += dt * wagHz * Math.PI * 2;
+    this.tailUp += (tailUp - this.tailUp) * damp(5, dt);
+    this.pose(b.tail, this.tailUp, sp.tail.to(Math.sin(this.wagPhase) * wag, dt), Math.cos(this.wagPhase) * wag * 0.2);
+    // A sore leg is pulled up, and barely moves with the rest.
+    this.spare += ((this.sparing ? 1 : 0) - this.spare) * damp(6, dt);
+    if (this.sparing) this.spared = this.sparing;
+    const hurt = (name: BoneId) => (this.spared === name ? this.spare : 0);
+    const hl = hurt('arm_L'), hr = hurt('arm_R');
+    this.pose(b.arm_L, lerp(-sp.armL.x * 1.15, -SORE.up, hl) - bow * 1.5, 0, (sp.armL.x * 0.75 + Math.sin(t * 1.3) * 0.02) * (1 - hl * 0.8) - hl * SORE.in);
+    this.pose(b.arm_R, lerp(-sp.armR.x * 1.15, -SORE.up, hr) - bow * 1.5, 0, (-sp.armR.x * 0.75 - Math.sin(t * 1.3 + 1) * 0.02) * (1 - hr * 0.8) + hr * SORE.in);
+    const kick = 0.02 + mix.sway * 0.035;
+    const beat = Math.sin(t * 1.7), ll = hurt('leg_L'), lr = hurt('leg_R');
+    this.pose(b.leg_L, lerp(Math.max(0, beat) * -kick - kickL, -SORE.up, ll), 0, Math.sin(t * 1.1) * 0.015 * (1 - ll));
+    this.pose(b.leg_R, lerp(Math.max(0, -beat) * -kick - kickR, -SORE.up, lr), 0, Math.sin(t * 1.3) * 0.015 * (1 - lr));
+
+    if (this.soreEyes) { // they must stay in view, and only the beat shuts them
+      smileEyes = false;
+      wink = 0;
+    }
+    // Face.
+    this.happyL = approach(this.happyL, smileEyes || wink > 0 ? 1 : 0, dt * 9);
+    this.happyR = approach(this.happyR, smileEyes || wink < 0 ? 1 : 0, dt * 9);
+    const kf = damp(14, dt);
+    this.lidL += (lidL - this.lidL) * kf;
+    this.lidR += (lidR - this.lidR) * kf;
+    const lid = (v: number) => (this.soreEyes ? Math.max(Math.min(v, 10), this.shut * 76) : Math.max(v, blink * 76));
+    this.cross += (cross - this.cross) * kf;
+    this.eye('L', this.happyL, lid(this.lidL), lerp(il.x, -1.1, this.cross), lerp(il.y, 1.3, this.cross));
+    this.eye('R', this.happyR, lid(this.lidR), lerp(il.x, 1.1, this.cross), lerp(il.y, 1.3, this.cross));
+    this.browL += (brow - this.browL) * kf;
+    this.browY += (raise - this.browY) * kf;
+    this.pose(b.brow_L, 0, 0, this.browL * DEG, 0, this.browY, 0);
+    this.pose(b.brow_R, 0, 0, -this.browL * DEG, 0, this.browY, 0);
+    if (mouth !== this.mouthNow) {
+      this.mouthNow = mouth;
+      this.mouthPop = 0.55;
+    }
+    this.mouthPop += (1 - this.mouthPop) * damp(16, dt);
+    for (const id of ['smile', 'open', 'sad'] as const) {
+      const bone = `mouth_${id}` as const;
+      this.show(bone, id === mouth);
+      const s = this.mouthPop;
+      const open = id !== 'open' ? 1 : this.stage === 'treat' ? 0.55 + this.hunger * 0.55 : this.gape > 0.05 && this.stage === 'normal' ? 0.4 + this.gape * 0.75 : 1;
+      b[bone].scale.set(lerp(1, s, 0.4), s * open, 1);
+    }
+    this.show('nose', true);
+    this.show('brow_L', true);
+    this.show('brow_R', true);
+
+    this.group.updateMatrixWorld(true);
+    if (this.field) this.wetLids();
+    const fu = this.furU.uBones.value, du = this.faceU.uBones.value;
+    for (let i = 0; i < BONES.length; i++) {
+      const name = BONES[i];
+      if (i < FUR_BONES || this.shown.has(name)) du[i].multiplyMatrices(b[name].matrixWorld, this.model.invRest[i]);
+      else du[i].copy(ZERO);
+      if (i < FUR_BONES) fu[i].copy(du[i]);
+    }
+    turnWounds(this.furU, fu, this.wounds.count);
+    this.furU.uTime.value = t % 1000;
+  }
+
+  /** A towel wrapped around body and arms, cut from the pet's own shape. Its origin is the lower hem. */
+  blanket(): Mesh {
+    const src = this.model.fur, pos = src.getAttribute('position'), nor = src.getAttribute('normal'), bone = src.getAttribute('aBone');
+    const wraps = (i: number) => bone.getX(i) === 0 || BONES[bone.getX(i)].startsWith('arm');
+    let bottom = 9, top = -9;
+    for (let i = 0; i < pos.count; i++) if (bone.getX(i) === 0) { bottom = Math.min(bottom, pos.getY(i)); top = Math.max(top, pos.getY(i)); }
+    const lo = lerp(bottom, top, 0.34), hi = lerp(bottom, top, 0.86), y = (i: number) => pos.getY(i) + nor.getY(i) * 0.05;
+    const p: number[] = [], n: number[] = [], uv: number[] = [], index: number[] = [], seen = new Map<number, number>();
+    const add = (i: number): number => {
+      let at = seen.get(i);
+      if (at === undefined) {
+        seen.set(i, (at = p.length / 3));
+        const h = clamp(y(i), lo, hi), out = 0.085;
+        p.push(pos.getX(i) + nor.getX(i) * out, h - lo, pos.getZ(i) + nor.getZ(i) * out);
+        n.push(nor.getX(i), nor.getY(i), nor.getZ(i));
+        uv.push(0.5, (h - lo) / (hi - lo));
+      }
+      return at;
+    };
+    const idx = src.index!;
+    for (let i = 0; i < idx.count; i += 3) {
+      const t = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
+      if (t.every(wraps) && t.some((v) => y(v) > lo && y(v) < hi)) index.push(...t.map(add));
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new Float32BufferAttribute(n, 3));
+    g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+    g.setIndex(index);
+    // Woven stripes, darker where the cloth folds at the hem and under the chin.
+    const cv = document.createElement('canvas');
+    cv.width = 1;
+    cv.height = 128;
+    const c = cv.getContext('2d')!;
+    for (let v = 0; v < 128; v++) {
+      const k = v / 127, stripe = (k > 0.1 && k < 0.2) || (k > 0.25 && k < 0.28) || (k > 0.72 && k < 0.75) || (k > 0.8 && k < 0.9);
+      c.fillStyle = stripe ? '#fff6f1' : `hsl(${342 + k * 6} 92% ${66 + 8 * Math.sin(k * Math.PI)}%)`;
+      c.fillRect(0, 127 - v, 1, 1);
+    }
+    const map = new CanvasTexture(cv);
+    map.colorSpace = SRGBColorSpace;
+    const m = new Mesh(g, new MeshStandardMaterial({ map, roughness: 1, side: DoubleSide }));
+    m.position.set(0, lo, 0).applyMatrix4(this.model.invRest[0]);
+    this.skel.bones.body.add(m);
+    return m;
+  }
+
+  /** Pull vector on screen while tweezers hold something, -1..1. */
+  pullX = 0;
+  pullY = 0;
+  chewing = false;
+  private loseT = 0;
+  /** Seconds since the biscuit was gone. */
+  private cheerT = 0;
+  private tailUp = 0;
+  private browL = -12;
+  private browY = 0;
+  private cross = 0;
+  private spared: BoneId | null = null;
+
+  setStage(s: Stage): void {
+    this.stage = s;
+    this.loseT = this.cheerT = 0;
+  }
+
+  private show(name: BoneId, on: boolean): void {
+    if (on) this.shown.add(name);
+    else this.shown.delete(name);
+  }
+
+  private eye(side: 'L' | 'R', happy: number, lid: number, lookX: number, lookY: number): void {
+    const b = this.skel.bones, closed = happy > 0.5;
+    this.show(`eye_${side}`, !closed);
+    this.show(`lid_${side}`, !closed);
+    this.show(`eyeHappy_${side}`, closed);
+    this.pose(b[`eye_${side}`], -lookY * 0.13, lookX * 0.13, 0);
+    this.pose(b[`lid_${side}`], lerp(lid, 76, clamp(happy * 2)) * DEG, 0, 0);
+    if (closed) {
+      const s = clamp((happy - 0.5) * 2.4, 0.15, 1);
+      b[`eyeHappy_${side}`].scale.set(1, s, 1);
+    }
+  }
+
+  private pose(o: Object3D, rx: number, ry: number, rz: number, x = 0, y = 0, z = 0): void {
+    const h = this.home.get(o)!;
+    o.rotation.set(rx, ry, rz);
+    Q.copy(h.q);
+    o.quaternion.premultiply(Q);
+    o.position.set(h.p.x + x, h.p.y + y, h.p.z + z);
+  }
+
+  /** Look at something for a moment, then back at the player. */
+  glance(at: Vector3, seconds = 1.1): void {
+    this.glanceLeft = seconds;
+    this.glanceTo.copy(at);
+  }
+}
+
+const smooth = (x: number): number => {
+  const k = clamp(x);
+  return k * k * (3 - 2 * k);
+};
+
+function approach(x: number, target: number, step: number): number {
+  return x < target ? Math.min(target, x + step) : Math.max(target, x - step);
+}

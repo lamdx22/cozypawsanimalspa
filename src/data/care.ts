@@ -1,0 +1,55 @@
+// How each ailment is cured: its stages in order, each with the tool that ends it. Copied from docs/GDD.md section 5.
+import type { AilmentType, ToolId } from './levels';
+
+export type StageId =
+  | 'dirty' | 'soapy' | 'wet' | 'mud' | 'caked' | 'sticky' | 'soft'
+  | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
+  | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
+  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found';
+export type RubberTool = Exclude<ToolId, 'treat'>;
+export type Verdict = 'V' | '-' | 'X';
+export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
+
+export const STEPS: Record<AilmentType, readonly Step[]> = {
+  bath: [['dirty', 'sponge'], ['soapy', 'shower'], ['wet', 'dryer']],
+  mud: [['mud', 'scrubber']],
+  grime: [['caked', 'scrubber']],
+  goo: [['sticky', 'shower'], ['soft', 'tweezers']],
+  leaf: [['stuck', 'tweezers']],
+  thorn: [['stuck', 'tweezers']],
+  burr: [['stuck', 'tweezers']],
+  scratch: [['sore', 'bandage']],
+  tangle: [['tangled', 'brush']],
+  flea: [['loose', 'tweezers']],
+  cut: [['grimy', 'cotton'], ['clean', 'ointment'], ['creamed', 'bandage']],
+  sting: [['stinger', 'tweezers'], ['swollen', 'icepack']],
+  bump: [['swollen', 'icepack']],
+  rash: [['itchy', 'ointment']],
+  fracture: [['hurt', 'xray'], ['cracked', 'wrap']],
+  fever: [['hot', 'thermometer'], ['checked', 'syrup']],
+  tummy: [['achy', 'stethoscope'], ['heard', 'syrup']],
+  red_eye: [['teary', 'eyedrops']],
+  splinter: [['hidden', 'magnifier'], ['found', 'tweezers']],
+};
+
+/** Looking and listening never hurts: harmless on every stage they do not end. */
+export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier'];
+
+/** These hurt until they are healed: no smile before that. */
+export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter'];
+
+/** The tools of the bath. While the bath is not done, it alone decides whether one of them is wrong. */
+export const WASH: readonly RubberTool[] = ['sponge', 'scrubber', 'shower', 'dryer'];
+
+/** 'all': nothing is wrong there. */
+export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> = {
+  dirty: ['scrubber'],
+  soapy: ['sponge', 'scrubber'],
+  wet: ['shower', 'scrubber'],
+  sticky: ['sponge', 'scrubber', 'dryer'],
+  soft: ['sponge', 'scrubber', 'shower', 'dryer'],
+  loose: 'all',
+  clean: ['cotton'],
+  creamed: ['ointment'],
+  swollen: ['tweezers'],
+};

@@ -1,0 +1,9 @@
+// C-07: the X-ray glass, a picture about every 90 ms while the finger goes along the leg in 2.5 s and then rests. Usage: xray.mjs <level> <w>x<h> [screen density 1] [ms between picking the tool and touching 400]
+import fs from 'node:fs';
+import path from 'node:path';
+import { connect, serve, sleep, Report, SHOTS } from './lib.mjs';
+const [level = '8', size = '390x844', scale = '1', wait = '400'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), c = await connect(), srv = await serve(), r = new Report(`xray L${level} ${size}`), dir = path.join(SHOTS, 'xray'); fs.mkdirSync(dir, { recursive: true });
+const g = await c.page(srv.url + '?mock=1&level=' + level, w, h, { scale: Number(scale), init: `localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ['tweezers', 'bandage', 'xray', 'wrap', 'treat'] }))};` }); await g.care(); await sleep(400);
+const f = (await g.st()).ailments.find((a) => a.type === 'fracture'), [p, q] = f.finger ?? f.limb; await g.tool('xray'); await sleep(Number(wait)); const t0 = Date.now(), log = []; let live = true, k = 0;
+const eye = (async () => { while (live) { const t = Date.now() - t0, a = await g.a(f.id), pic = (await g.s('Page.captureScreenshot', { format: 'jpeg', quality: 85 })).data; log.push([t, a.stage, a.progress]); fs.writeFileSync(path.join(dir, `${level}_${w}_x${scale}_w${wait}_${String(k++).padStart(2, '0')}_${t}.jpg`), Buffer.from(pic, 'base64')); } })();
+await g.down(...p); await g.go([q], 2500); await sleep(1500); await g.up(); await sleep(1200); live = false; await eye; r.note('limb', f.limb); r.note('finger', f.finger ?? 'the same'); r.note('time/stage/progress', log.map((x) => x.join(' ')).join(' | ')); r.ok('no errors', !g.errors.length, g.errors.slice(0, 2)); await g.done(); r.end(); srv.close(); c.close();

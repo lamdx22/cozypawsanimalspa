@@ -1,0 +1,161 @@
+// Copied from docs/GDD.md section 8. Every tuning number of the rules lives here.
+export const BALANCE = {
+  // Comfort
+  COMFORT_START: 0.5,
+  COMFORT_GAIN_TOTAL: 0.6, // chia đều cho số việc của cả level
+  COMFORT_WRONG: 0.05,
+  COMFORT_LOSE_AT: 0.001,
+  DRAIN_SCALE: 1, // núm chỉnh độ khó cả game
+  STAR3: 0.7,
+  STAR2: 0.4,
+
+  // Thời gian làm mỗi vết, giây
+  BRUSH_SEC: 2.4,
+  BRUSH_RADIUS: 0.08, // đơn vị 3D: búi rối dưới răng lược xẹp trước
+  BRUSH_SPOT_SEC: 0.7, // chải chừng này thì chỗ ngay dưới lược hết rối
+  STILL_RATE: 0.5, // sponge và brush khi ngón đứng yên
+  MOVE_PX_PER_SEC: 30, // nhân k
+  BANDAGE_ANIM_SEC: 0.35,
+
+  // Tắm cả người
+  BATH_POINTS: 300,
+  SOAP_RADIUS: 0.2, // đơn vị 3D
+  SOAP_SEC: 0.17, // để một điểm ngay dưới ngón đầy từ 0 tới 1
+  RINSE_RADIUS: 0.27,
+  RINSE_SEC: 0.16,
+  DRY_RADIUS: 0.26,
+  DRY_SEC: 0.17,
+  BATH_FLAT: 0.6, // trong phần này của bán kính thì đầy hết tốc độ
+  BATH_FACING: 0.4, // chỉ đếm da nhìn về phía camera hơn chừng này (cosin); rìa bóng dáng thì bỏ
+  BATH_ENOUGH: 0.9,
+  BATH_EASE_FROM_SEC: 7, // chà thật tới đây mà chưa xong thì mức cần phủ bắt đầu giảm
+  BATH_EASE_TO_SEC: 12, // tới đây thì còn BATH_ENOUGH_LEAST
+  BATH_ENOUGH_LEAST: 0.65,
+  BATH_SURE_SEC: 14, // từ đây, đã phủ BATH_SURE_COVER thì tự hoàn tất
+  BATH_SURE_COVER: 0.35,
+  // Tắm là tắm cả người: đỉnh đầu và trán (trên tầm mắt), đôi tai, từng chân. Phần nào chưa được chạm tới chừng này số điểm của nó thì không bước nào xong
+  BATH_PARTS: { crown: 0.5, ears: 0.15, leg: 0.3 },
+  BATH_EARS_FROM: 30, // đôi tai hiện ra ít điểm đếm hơn chừng này (mèo, gấu trúc) thì không đòi: nhỏ quá, khó chạm trúng
+  BATH_TOUCHED: 0.1, // một điểm coi là đã chạm tới khi dụng cụ làm ở đó được chừng này (0 tới 1)
+  BATH_SPREAD_SEC: 0.5,
+  BATH_MISSED_FROM: 0.25,
+  BATH_MISSED_SEC: 0.9, // chừng này mà phủ thêm chưa được BATH_MISSED_STEP thì chỗ sót sáng lên
+  BATH_MISSED_STEP: 0.04,
+  BATH_LAST_FROM: 0.7, // phủ tới đây thì phần còn lại sáng luôn, khỏi đợi: chỉ còn mép và góc, dễ tưởng là đã xong
+  FOAM_CLEAR: 0.1, // bọt mỏng quanh vết khác
+
+  // Chỗ bẩn hơn
+  MUD_PATH_PX: 260, // nhân k; nhát nào cũng tính, cộng dồn, không cần xà phòng
+  SPONGE_VAIN_SEC: 1.2, // bọt biển chà trên bùn chừng này thì bé nghĩ tới bàn chải
+  SCRUB_PATH_PX: 480, // nhân k
+  SCRUB_SLOW_PX_PER_SEC: 150, // nhân k
+  SCRUB_SLOW_RATE: 0.4,
+  SCRUB_CHIPS: 5,
+  SCRUB_SOAP_RADIUS: 0.12,
+  SCRUB_SOAP_MIN: 0.5,
+  GOO_SEC: 1.2,
+  GOO_PX: 44, // nhân k
+
+  // Tầm với. Đơn vị 3D, hoặc px nhân k với k = min(rộng, cao) / 360
+  REACH: 0.16,
+  REACH_MIN_PX: 30,
+  RIM_PX: 8, // lúc tắm: ngón chạm chòm lông ngoài cùng (chóp tai), dưới đó không có da, thì tính là chạm vào trong chừng này
+  PICK_PX: 34,
+  FLEA_PX: 44,
+  TREAT_PX: 60,
+  TREAT_CALM_SEC: 0.9, // vừa xong vết cuối, tay còn đang vuốt dở thì chưa tính là đút bánh; cầm bánh từ nút thì được ngay
+  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 90, stinger: 40, splinter: 30 },
+
+  // Kích thước vết, đơn vị 3D
+  MUD_RADIUS: 0.13,
+  GRIME_RADIUS: 0.11,
+  TANGLE_RADIUS: 0.12,
+
+  // Phòng khám. Mọi *_PX nhân k
+  COTTON_PATH_PX: 200,
+  COTTON_FAST_PX_PER_SEC: 260,
+  COTTON_FAST_RATE: 0.35,
+  CREAM_CUT_LENGTH: 0.18,
+  CREAM_CUT_DOTS: 5,
+  CREAM_CUT_PX: 26, // 18 thì vuốt ngang một nhát hay sót nút đầu khi vết nằm nghiêng
+  CREAM_CUT_STEP_PX: 8, // ngón phải đi thêm chừng này mới được nút kế, để chạm một cái không xong cả vết
+  CREAM_RASH_RING: 0.075, // một nút ở tâm và sáu nút trên vòng này
+  CREAM_RASH_PX: 26,
+  CREAM_RASH_STEP_PX: 20,
+  CREAM_TAP_PX: 12, // chạm thẳng vào nút trống gần hơn chừng này thì được kem ngay
+  ICE_SEC: 2.6,
+  ICE_STILL_PX_PER_SEC: 40,
+  ICE_MOVE_RATE: 0.3,
+  XRAY_DOTS: 5,
+  XRAY_FROM: 0.15, // vị trí trên trục chi, 0 là vai
+  XRAY_TO: 0.9,
+  XRAY_RADIUS: 0.08,
+  XRAY_MIN_PX: 30, // tay gập vào lòng, chấm cuối hay trượt khỏi ngón khi kéo thẳng xuống
+  XRAY_DOT_SEC: 0.35,
+  LIMB_PX: 56,
+  WRAP_TURNS: 6,
+  WRAP_SIDE_PX: 12,
+  WRAP_PATH_PX: 160, // quãng đường cũng đổi được một vòng
+  WRAP_STROKE_PX: 18, // nhát ngắn không sang bên kia: đi được chừng này là nửa vòng
+  THERMO_PX: 46,
+  THERMO_SEC: 2.2,
+  THERMO_FALL_RATE: 2,
+  SYRUP_PX: 44,
+  SYRUP_SEC: 0.5,
+  SYRUP_STILL_PX_PER_SEC: 40, // nhân k; nhanh hơn là còn đang trên đường, chưa tính sai
+  SYRUP_REFILL_SEC: 0.6,
+  TUMMY_REACH: 0.2,
+  STETHO_NEAR: 0.16,
+  STETHO_HIT: 0.07,
+  STETHO_MIN_PX: 20,
+  STETHO_SEC: 1.2,
+  EYE_PX: 40,
+  EYE_DROPS: 3,
+  EYE_OPEN_SEC: 1.3,
+  EYE_SHUT_SEC: 0.7,
+  EYE_WINCE_SEC: 0.6,
+  DROP_EVERY_SEC: 1,
+  LENS_RADIUS: 0.1,
+  LENS_SEC: 0.7,
+
+  // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
+  HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này
+  HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ
+
+  // Sai dụng cụ
+  WRONG_DWELL_SEC: 0.4,
+  WRONG_BUBBLE_SEC: 1.6,
+
+  // Bọ
+  FLEA_SIT_SEC: 1.8,
+  FLEA_SIT_ADD_SEC: 0.2,
+  FLEA_SIT_MAX_SEC: 4,
+  FLEA_HOP_SEC: 0.35,
+  FLEA_CLEAR: 0.16,
+
+  // Nhịp màn hình
+  INTRO_SEC: 1.2,
+  MOVE_SEC: 1.7,
+  MOVE_COVERED_AT_SEC: 0.95,
+  MOVE_REVEAL_ADD_SEC: 1.2, // khi vết ẩn vừa hiện ra ở việc cuối của lượt
+  SAY_SEC: 2.8, // bong bóng của Quack
+  SAY_MIN_SEC: 0.6,
+  SAY_LETTERS_PER_SEC: 60,
+  QUEST_READ_SEC: 1.3, // đầu level: mỗi dòng nhiệm vụ mở chữ chừng này rồi tới dòng kế
+  QUEST_TOUCH_SEC: 3, // mở bằng tay
+  QUEST_NEWS_SEC: 2.6, // tự mở khi có dòng mới
+  QUEST_DONE_SEC: 1.7, // dòng vừa xong còn hiện chữ
+  REVEAL_DELAY_SEC: 0.3,
+  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống
+  AFTER_PRINT_SEC: 0.7, // ảnh "After" chụp sau khi phụ kiện bắt đầu rơi chừng này
+  WIN_CARD_DELAY_SEC: 2.4,
+  LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống
+  LOSE_CARD_DELAY_SEC: 1.6,
+
+  // Gợi ý khi người chơi không làm được việc gì
+  HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
+  HINT_SOFT_SEC: 8,
+  HINT_STRONG_SEC: 14,
+
+  GARDEN_SLOTS: 12,
+} as const;

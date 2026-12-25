@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "name": "Cozy Paws: Animal Spa",
+  "category": "CASUAL",
+  "pitch": "Answer rescue postcards, then bathe and patch up fluffy 3D strays at a toy-like pet spa until every lost friend is home.",
+  "coreLoop": "Read who needs help, look at what is wrong with the pet, pick the right tool and do the real gesture: lather, rinse and dry the whole coat, scrub off thick dirt, or X-ray, bandage, soothe and pull out splinters on the clinic table. Each rescue tells the next bit of the story, leads to the next postcard and brings the pet to your garden.",
+  "playerAction": "Rubs soap, water and warm air over a fluffy pet and heals its wounds with the right tool",
+  "theme": "A warm, sunlit toy-like pet spa and mint green clinic with soap foam, bubbles and very soft fur",
+  "palette": ["#f0a99c", "#ffd9cb", "#ff7fa3", "#58cfc0", "#ffc93c", "#6b4a3a"],
+  "icon": { "symbol": "A smiling fluffy cream puppy covered in white soap foam with a pink heart plaster", "background": "#58cfc0" }
+}

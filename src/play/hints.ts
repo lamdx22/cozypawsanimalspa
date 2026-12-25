@@ -1,0 +1,219 @@
+// Teaching by showing (GDD section 11): which lesson is due, what the ghost hand acts out, and the quiet nudges later on.
+import { Vector3 } from 'three';
+import { BALANCE as B } from '../data/balance';
+import { STEPS } from '../data/care';
+import type { AilmentType, ToolId } from '../data/levels';
+import type { Save } from '../core/save';
+import type { Ailment } from '../pet/ailments';
+import { fingerFor, isHeld, unitPx } from '../tools/aim';
+import type { Care } from '../tools/types';
+import type { Hand, HandKind } from '../ui/hand';
+import type { Hud } from '../ui/hud';
+
+const V = new Vector3();
+const W = new Vector3();
+
+/** What a job teaches: mostly its tool; four ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
+export function lessonOf(type: AilmentType, tool: ToolId): string {
+  if (type === 'grime' || type === 'goo' || type === 'flea') return type;
+  return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
+}
+
+export interface Classroom {
+  care: Care;
+  hand: Hand;
+  hud: Hud;
+  save: Save;
+  readonly treating: boolean;
+  readonly tool: ToolId | null;
+  /** The tools of this visit from left to right: the order the work is done in. */
+  readonly tray: readonly ToolId[];
+  mouthPx(): [number, number];
+}
+
+interface Lesson { key: string; tool: ToolId; a: Ailment }
+
+export class Hints {
+  private readonly room: Classroom;
+  /** Something in this level is new to the player. */
+  private readonly taught: boolean;
+  private idle = 0;
+  private still = 0;
+  private soft = 0;
+  private lastTouch = 0;
+  private showing = '';
+  private wiggling: ToolId | null = null;
+  private readonly path: number[] = [];
+  private pathAge = 9;
+
+  constructor(room: Classroom) {
+    this.room = room;
+    this.taught = room.care.all.some((a) => STEPS[a.type].some(([, tool]) => !room.save.seen(lessonOf(a.type, tool))));
+  }
+
+  /** A finger came down. */
+  touched(): void {
+    this.lastTouch = 0;
+    this.showing = '';
+    this.room.hand.hide();
+  }
+
+  /** Something went right. */
+  worked(): void {
+    this.idle = this.soft = 0;
+    if (!this.held) this.wiggle(null);
+  }
+
+  /** The bath stops at heavy dirt, and heavy dirt waits for soap: what can be done right now, as the tray reads from left to right. */
+  private doable(): Lesson[] {
+    const { care: c } = this.room, bath = c.bath, out: Lesson[] = [];
+    for (const a of c.all) {
+      if (!a.open || a.stage === 'covered') continue;
+      let tool: ToolId | null = a.cure;
+      if (a.type === 'bath') {
+        if (bath?.stage === 'dirty' && bath.full) continue;
+      } else if (a.type === 'grime' && bath && !bath.soaped(a)) tool = 'sponge';
+      if (tool) out.push({ key: lessonOf(a.type, tool), tool, a });
+    }
+    const { tray } = this.room;
+    return out.sort((a, b) => tray.indexOf(a.tool) - tray.indexOf(b.tool));
+  }
+
+  /** The job to do now: always the first one that can be done. What the player still has to learn only decides how it is
+   * shown, never which one comes first. With foam all over, the heavy dirt that holds the bath up goes before all else. */
+  private first(todo: readonly Lesson[]): Lesson | undefined {
+    if (!this.held) return todo[0];
+    return todo.find((l) => l.tool === 'scrubber' && !this.room.save.seen(l.key)) ?? this.nearest(todo);
+  }
+
+  /** The tool the player should pick up now, or null while there is nothing to do. */
+  next(): ToolId | null {
+    return this.room.treating ? 'treat' : this.first(this.doable())?.tool ?? null;
+  }
+
+  /** White with foam all over, and heavy dirt still sticks: it is easy to think the washing is over. */
+  private get held(): boolean {
+    const { bath } = this.room.care;
+    return !this.room.treating && bath?.stage === 'dirty' && bath.full;
+  }
+
+  private wiggle(tool: ToolId | null): void {
+    if (tool === this.wiggling) return;
+    this.wiggling = tool;
+    this.room.hud.wiggle(tool);
+  }
+
+  update(dt: number, touching: boolean): void {
+    const { hand, save, care: c, treating } = this.room, held = this.held;
+    this.lastTouch += dt;
+    this.pathAge += dt;
+    // The one hint that names the tool at once, on every level, whatever the finger does.
+    if (held) this.wiggle(this.room.tool === 'scrubber' ? null : 'scrubber');
+    else if (this.idle <= B.HINT_STRONG_SEC) this.wiggle(null);
+    if (touching) {
+      if (hand.visible) hand.hide();
+      return;
+    }
+    this.idle += dt;
+    if (treating) {
+      if (!save.seen('treat') || this.idle > B.HINT_TUTORIAL_SEC + 3) this.act({ key: 'treat', tool: 'treat', a: c.all[0] });
+      return;
+    }
+    const job = this.first(this.doable());
+    if (!job) {
+      hand.hide();
+      return;
+    }
+    if (!save.seen(job.key) && (this.showing === job.key || this.lastTouch > 0.9)) {
+      this.showing = job.key;
+      this.act(job);
+      return;
+    }
+    if (this.taught || held) {
+      if (this.idle > B.HINT_TUTORIAL_SEC) this.act(job);
+      else hand.hide();
+      return;
+    }
+    if (this.idle > B.HINT_SOFT_SEC) {
+      this.soft -= dt;
+      if (this.soft <= 0) {
+        this.soft = 2.4;
+        this.point(job);
+      }
+      this.wiggle(this.idle > B.HINT_STRONG_SEC ? job.tool : null);
+    }
+  }
+
+  /** The heavy dirt closest to where the finger was. */
+  private nearest(todo: readonly Lesson[]): Lesson | undefined {
+    const { care: c } = this.room, heavy = todo.filter((l) => l.tool === 'scrubber');
+    const far = (l: Lesson): number => l.a.world(c.pet, V).distanceTo(c.pet.holdAt);
+    return heavy.reduce((a, b) => (far(b) < far(a) ? b : a), heavy[0] ?? todo[0]);
+  }
+
+  /** Later levels only say where, never with what. */
+  private point({ a }: Lesson): void {
+    const { care: c } = this.room, at = a.type === 'bath' ? c.bath!.todo(1)[0] : a.world(c.pet, V);
+    if (a.type === 'bath') c.bath!.hint = 1.6;
+    else a.flash = 1.6;
+    if (!at) return;
+    c.pet.glance(at);
+    c.sprites.emit('ring', at, { size: 0.15, grow: 2.2, life: 0.9, color: [1, 0.93, 0.7] });
+    c.sprites.sparkle(at, 4);
+  }
+
+  /** The hand takes the tool from the tray and does the real thing. */
+  private act({ key, tool, a }: Lesson): void {
+    const { hud, hand, care: c } = this.room, k = c.k, from = hud.toolPx(tool);
+    if (!from) return;
+    let kind: HandKind = 'rub', to: [number, number];
+    const px = (at: Vector3): [number, number] => {
+      const p = c.px(at);
+      return [p.x, p.y];
+    };
+    const path = this.path;
+    if (tool === 'treat' || tool === 'syrup') {
+      kind = tool === 'treat' ? 'carry' : 'spoon';
+      to = this.room.mouthPx();
+    } else if (a.type === 'bath') {
+      kind = 'sweep';
+      // The way through what is still bare; it does not change under a hand that is on its way.
+      if (this.pathAge > 5 || !path.length || this.still !== a.progress) {
+        this.pathAge = 0;
+        this.still = a.progress;
+        path.length = 0;
+        for (const p of c.bath!.todo(12)) path.push(...px(p));
+      }
+      if (path.length < 4) path.push(...px(a.world(c.pet, V)), ...px(V.setY(V.y - 0.12)));
+      to = [path[0], path[1]];
+    } else if (a.limb) {
+      kind = tool === 'xray' ? 'line' : 'zigzag';
+      path.length = 0;
+      const down = tool === 'xray';
+      path.push(...px(a.limbAt(c.pet, down ? B.XRAY_FROM : 0.92, W)), ...px(a.limbAt(c.pet, down ? B.XRAY_TO : 0.2, W)));
+      to = [path[0], path[1]];
+    } else if (a.type === 'tummy') {
+      kind = 'circle';
+      to = px(c.pet.toWorld('body', c.pet.belly, V));
+    } else {
+      const slow = a.type === 'cut' && (tool === 'cotton' || tool === 'ointment');
+      kind = tool === 'bandage' || a.type === 'flea' ? 'tap'
+        : tool === 'tweezers' ? 'pull'
+          : tool === 'scrubber' && a.type === 'grime' ? 'scrub'
+            : tool === 'eyedrops' ? 'taps'
+              : tool === 'icepack' || tool === 'thermometer' || tool === 'shower' ? 'hold'
+                : key === 'rash' ? 'spiral'
+                  : slow ? 'slow' : tool === 'magnifier' ? 'search' : 'rub';
+      to = px(a.world(c.pet, V));
+    }
+    // Held by its handle: the hand goes there, and only the ring stays on the spot itself.
+    const spot = to;
+    if (isHeld(tool)) {
+      to = fingerFor(tool, ...to, c.stage);
+      if (kind === 'line') for (let i = 0; i < path.length; i += 2) [path[i], path[i + 1]] = fingerFor(tool, path[i], path[i + 1], c.stage);
+    }
+    // Pull away from the middle of the pet, where there is room.
+    const out = to[0] >= c.stage.width / 2 ? 1 : -1;
+    hand.show({ kind, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, spot, unit: unitPx(c.stage), out, k, path });
+  }
+}

@@ -1,0 +1,271 @@
+// Turns a pet scene (GLB or stand-in) into something cheap to draw: the node tree stays as a skeleton for animation
+// and raycasts, while all fur becomes one geometry and all face parts another, each vertex tagged with its bone.
+import {
+  BufferAttribute, BufferGeometry, Color, Group, InstancedBufferGeometry, Material, Matrix3, Matrix4, Mesh,
+  MeshBasicMaterial, Object3D, Vector3,
+} from 'three';
+import { hasModel, loadModel } from '../core/assets';
+import type { PetId } from '../data/levels';
+import { BORROWS } from '../data/species';
+import { Tint } from './details';
+import { buildStandInPet } from './standin';
+
+/** Fur bones first: the fur shader only uploads these. */
+export const BONES = [
+  'body', 'leg_L', 'leg_R', 'arm_L', 'arm_R', 'tail', 'head', 'ear_L', 'ear_R',
+  'nose', 'eye_L', 'eye_R', 'lid_L', 'lid_R', 'eyeHappy_L', 'eyeHappy_R', 'brow_L', 'brow_R',
+  'mouth_smile', 'mouth_open', 'mouth_sad',
+] as const;
+export type BoneId = (typeof BONES)[number];
+const EMPTIES = ['a_collar', 'a_hat', 'a_mouth'] as const;
+type EmptyId = (typeof EMPTIES)[number];
+
+export interface PetModel {
+  fur: BufferGeometry;
+  detail: BufferGeometry;
+  /** Inverse rest matrix per bone, in BONES order. */
+  invRest: Matrix4[];
+  /** A fresh skeleton: a clone of the node tree whose meshes only serve raycasts. */
+  skeleton(): PetSkeleton;
+  /** Highest point of the rest pose and its half width, for framing. */
+  top: number;
+  half: number;
+  /** Radius of an eyeball, from its bone. */
+  eye: number;
+}
+
+export interface PetSkeleton {
+  root: Group;
+  bones: Record<BoneId, Object3D>;
+  collar: Object3D;
+  hat: Object3D;
+  mouth: Object3D;
+  /** Fur meshes by part, for raycasts. */
+  skin: Partial<Record<BoneId, Mesh[]>>;
+}
+
+const cache = new Map<PetId, Promise<PetModel>>();
+
+export function loadPet(id: PetId): Promise<PetModel> {
+  const borrowed = BORROWS[id];
+  if (borrowed && !hasModel(`pets/${id}`)) return loadPet(borrowed);
+  let hit = cache.get(id);
+  if (!hit) {
+    hit = loadModel(`pets/${id}`).then((scene) => {
+      if (scene) {
+        const missing = [...BONES, ...EMPTIES].filter((n) => !scene.getObjectByName(n));
+        if (!missing.includes('body') && !missing.includes('head')) {
+          if (missing.length) console.warn(`[pet] ${id}.glb misses nodes: ${missing.join(', ')}`);
+          return buildModel(scene);
+        }
+        console.warn(`[pet] ${id}.glb has no body or head, using the stand-in`);
+      }
+      return buildModel(buildStandInPet(id));
+    });
+    cache.set(id, hit);
+  }
+  return hit;
+}
+
+const invisible = new MeshBasicMaterial({ visible: false });
+
+const firstMaterial = (m: Mesh): Material => (Array.isArray(m.material) ? m.material[0] : m.material);
+const isFur = (m: Mesh): boolean => /^fur/i.test(firstMaterial(m).name);
+
+function boneOf(o: Object3D, map: Map<Object3D, number>): number {
+  for (let p: Object3D | null = o; p; p = p.parent) {
+    const i = map.get(p);
+    if (i !== undefined) return i;
+  }
+  return 0;
+}
+
+function buildModel(scene: Group): PetModel {
+  scene.position.set(0, 0, 0);
+  scene.updateMatrixWorld(true);
+  // An empty stand-in for any missing node keeps the animation code free of null checks.
+  for (const name of [...BONES, ...EMPTIES]) {
+    if (scene.getObjectByName(name)) continue;
+    const o = new Object3D();
+    o.name = name;
+    (scene.getObjectByName('head') ?? scene).add(o);
+  }
+  scene.updateMatrixWorld(true);
+
+  const index = new Map<Object3D, number>();
+  BONES.forEach((name, i) => index.set(scene.getObjectByName(name)!, i));
+  const invRest = BONES.map((name) => new Matrix4().copy(scene.getObjectByName(name)!.matrixWorld).invert());
+
+  const furMeshes: Mesh[] = [];
+  const detailMeshes: Mesh[] = [];
+  scene.traverse((o) => {
+    if (o instanceof Mesh) (isFur(o) ? furMeshes : detailMeshes).push(o);
+  });
+
+  const top = { y: 0 };
+  const fur = mergeFur(furMeshes, index, top);
+  const detail = mergeDetails(detailMeshes, index);
+
+  return {
+    fur,
+    detail,
+    invRest,
+    top: top.y,
+    half: reach(fur, (x) => Math.abs(x)),
+    eye: eyeRadius(detail, invRest),
+    skeleton() {
+      const root = scene.clone(true) as Group;
+      const bones = {} as Record<BoneId, Object3D>;
+      for (const name of BONES) bones[name] = root.getObjectByName(name)!;
+      const skin: PetSkeleton['skin'] = {};
+      const back = new Map<Object3D, number>();
+      BONES.forEach((name, i) => back.set(bones[name], i));
+      const drop: Object3D[] = [];
+      root.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        if (isFur(o)) {
+          const name = BONES[boneOf(o, back)];
+          o.material = invisible;
+          (skin[name] ??= []).push(o);
+        } else if (index.size && back.has(o)) {
+          o.material = invisible; // the node itself is a mesh: keep it as a bone, stop drawing it
+          o.geometry = EMPTY;
+        } else drop.push(o);
+      });
+      for (const o of drop) o.removeFromParent();
+      const e = (n: EmptyId) => root.getObjectByName(n)!;
+      return { root, bones, skin, collar: e('a_collar'), hat: e('a_hat'), mouth: e('a_mouth') };
+    },
+  };
+}
+
+function reach(g: BufferGeometry, by: (x: number) => number): number {
+  const p = g.getAttribute('position');
+  let most = 0;
+  for (let i = 0; i < p.count; i++) most = Math.max(most, by(p.getX(i)));
+  return most;
+}
+
+function eyeRadius(g: BufferGeometry, invRest: Matrix4[]): number {
+  const p = g.getAttribute('position'), bone = g.getAttribute('aBone'), b = BONES.indexOf('eye_L');
+  let most = 0;
+  for (let i = 0; i < p.count; i++) if (bone.getX(i) === b) most = Math.max(most, P.fromBufferAttribute(p, i).applyMatrix4(invRest[b]).length());
+  return most || 0.1;
+}
+
+const EMPTY = new BufferGeometry();
+EMPTY.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+
+interface Sink {
+  pos: Float32Array;
+  nor: Float32Array;
+  bone: Float32Array;
+  idx: Uint32Array;
+  v: number;
+  i: number;
+}
+
+function sink(meshes: Mesh[]): Sink {
+  let v = 0, i = 0;
+  for (const m of meshes) {
+    const g = m.geometry as BufferGeometry;
+    v += g.getAttribute('position').count;
+    i += g.index ? g.index.count : g.getAttribute('position').count;
+  }
+  return { pos: new Float32Array(v * 3), nor: new Float32Array(v * 3), bone: new Float32Array(v), idx: new Uint32Array(i), v: 0, i: 0 };
+}
+
+const P = new Vector3();
+const N3 = new Matrix3();
+
+/** Append one mesh in rest-pose pet space; returns the first vertex it wrote. */
+function append(s: Sink, m: Mesh, bone: number, top?: { y: number }): number {
+  const g = m.geometry as BufferGeometry;
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  const pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+  N3.getNormalMatrix(m.matrixWorld);
+  const start = s.v;
+  for (let i = 0; i < pos.count; i++) {
+    P.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+    if (top && P.y > top.y) top.y = P.y;
+    P.toArray(s.pos, (start + i) * 3);
+    P.fromBufferAttribute(nor, i).applyMatrix3(N3).normalize();
+    P.toArray(s.nor, (start + i) * 3);
+    s.bone[start + i] = bone;
+  }
+  const n = g.index ? g.index.count : pos.count;
+  for (let i = 0; i < n; i++) s.idx[s.i + i] = start + (g.index ? g.index.getX(i) : i);
+  s.v += pos.count;
+  s.i += n;
+  return start;
+}
+
+function finish(s: Sink, g: BufferGeometry): void {
+  g.setAttribute('position', new BufferAttribute(s.pos, 3));
+  g.setAttribute('normal', new BufferAttribute(s.nor, 3));
+  g.setAttribute('aBone', new BufferAttribute(s.bone, 1));
+  g.setIndex(new BufferAttribute(s.v < 65536 ? new Uint16Array(s.idx) : s.idx, 1));
+}
+
+function mergeFur(meshes: Mesh[], index: Map<Object3D, number>, top: { y: number }): BufferGeometry {
+  const s = sink(meshes);
+  const mask = new Float32Array((s.pos.length / 3) * 4);
+  for (const m of meshes) {
+    const start = append(s, m, Math.min(boneOf(m, index), 8), top);
+    const col = m.geometry.getAttribute('color');
+    if (!col) console.warn(`[pet] fur mesh ${m.name} has no COLOR_0`);
+    for (let i = 0; i < m.geometry.getAttribute('position').count; i++) {
+      const o = (start + i) * 4;
+      mask[o] = col ? col.getX(i) : 0;
+      mask[o + 1] = col ? col.getY(i) : 0;
+      mask[o + 2] = col ? col.getZ(i) : 1;
+      mask[o + 3] = col && col.itemSize > 3 ? col.getW(i) : 1;
+    }
+  }
+  const g = new BufferGeometry();
+  finish(s, g);
+  g.setAttribute('aMask', new BufferAttribute(mask, 4));
+  return g;
+}
+
+/** The shell version of a fur geometry: shares its buffers, draws `shells + 1` instances. `own` is what every pet has for itself. */
+export function shellGeometry(fur: BufferGeometry, shells: number, own: Record<string, BufferAttribute>): InstancedBufferGeometry {
+  const g = new InstancedBufferGeometry();
+  g.index = fur.index;
+  for (const [name, attr] of Object.entries(fur.attributes)) g.setAttribute(name, attr);
+  for (const [name, attr] of Object.entries(own)) g.setAttribute(name, attr);
+  g.instanceCount = shells + 1;
+  return g;
+}
+
+function mergeDetails(meshes: Mesh[], index: Map<Object3D, number>): BufferGeometry {
+  const s = sink(meshes);
+  const color = new Float32Array(s.pos.length);
+  const kind = new Float32Array((s.pos.length / 3) * 2);
+  for (const m of meshes) {
+    const bone = boneOf(m, index);
+    const start = append(s, m, bone);
+    const mat = firstMaterial(m) as Material & { color?: Color; roughness?: number };
+    const name = mat.name.toLowerCase();
+    const tint = name.includes('iris') ? Tint.iris : name.includes('eye_white') || name.includes('eye_ball') ? Tint.white : name.includes('glint') ? Tint.glint
+      : name.includes('lid_second') ? Tint.lid2 : name.includes('lid') ? Tint.lid : name.includes('brow') ? Tint.brow : Tint.none;
+    const gloss = /eye|glint/.test(name) ? (name.includes('happy') ? 0 : 0.85) : name.includes('nose') ? 0.6
+      : /pad|brow|lid|lash|mouth|whisker/.test(name) ? 0.05 : name.includes('tongue') ? 0.4 : 1 - (mat.roughness ?? 0.7);
+    // COLOR_0 on these parts is real light and dark; the iris keeps only that, its hue comes from the coat.
+    const c = tint === Tint.iris || !mat.color ? new Color(1, 1, 1) : mat.color;
+    const shade = m.geometry.getAttribute('color');
+    const n = m.geometry.getAttribute('position').count;
+    for (let i = start; i < start + n; i++) {
+      color[i * 3] = c.r * (shade ? shade.getX(i - start) : 1);
+      color[i * 3 + 1] = c.g * (shade ? shade.getY(i - start) : 1);
+      color[i * 3 + 2] = c.b * (shade ? shade.getZ(i - start) : 1);
+      kind[i * 2] = gloss;
+      kind[i * 2 + 1] = tint;
+    }
+  }
+  const g = new BufferGeometry();
+  finish(s, g);
+  g.setAttribute('aColor', new BufferAttribute(color, 3));
+  g.setAttribute('aKind', new BufferAttribute(kind, 2));
+  return g;
+}

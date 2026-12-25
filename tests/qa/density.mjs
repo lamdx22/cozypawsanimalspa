@@ -1,0 +1,7 @@
+// Every tool of the tray brought to the middle of the pet (0.5, 0.45) on screens of density 1, 2 and 3: is the tool there, and is the finger beside it for the tools with a handle? Usage: density.mjs <level> <w>x<h>
+import { connect, serve, sleep, Report } from './lib.mjs';
+const [level = '8', size = '390x844'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), c = await connect(), srv = await serve(), r = new Report('density L' + level);
+for (const scale of [1, 2, 3]) { const g = await c.page(srv.url + '?mock=1&level=' + level, w, h, { scale, init: `localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ['sponge', 'shower', 'dryer', 'scrubber', 'tweezers', 'bandage', 'xray', 'wrap', 'magnifier', 'icepack', 'treat'] }))};` }); await g.care(); await sleep(400);
+  for (const t of (await g.st()).tools.filter((x) => x.id !== 'treat')) { await g.tool(t.id); await sleep(250); const p = await g.over(0.5, 0.45); r.note(`x${scale} ${t.id} finger`, p.map((v) => +v.toFixed(3))); await g.down(...p); await g.go([[p[0] + 0.02, p[1] + 0.01], p], 500); await sleep(500); await g.shot(`den_${level}_${w}_${t.id}_x${scale}`); await g.up(); await sleep(400); }
+  r.note('x' + scale, await g.ev('[devicePixelRatio, innerWidth, innerHeight, document.querySelector("canvas").width, document.querySelector("canvas").height, document.querySelector("canvas").clientWidth, visualViewport.scale, visualViewport.width]')); r.ok('no errors', !g.errors.length, g.errors.slice(0, 2)); await g.done(); }
+r.end(); srv.close(); c.close();

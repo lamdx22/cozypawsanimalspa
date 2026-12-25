@@ -1,0 +1,249 @@
+// The 3D tool in the player's hand: where it floats, how it leans, how it squashes. No rules here.
+import { Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import type { Ray, Scene } from 'three';
+import type { ToolId } from '../data/levels';
+import type { SkinHit } from '../pet/pet';
+import { makeProp, makePropMaterial, propAnchor, propPart } from '../core/props';
+import type { Stage } from '../core/stage';
+import { clamp, damp, Spring } from '../core/tween';
+import type { Glass } from '../fx/glass';
+import type { XRay } from '../fx/xray';
+
+/**
+ * How a tool is held: its place relative to the touched point (x right, y up, z to the camera), what it faces, and how
+ * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts.
+ */
+interface Grip { at: [number, number, number]; face: 'skin' | 'touch' | 'camera' | 'lens'; scale: number; turn?: number }
+
+const HOLD: Record<ToolId, Grip> = {
+  tweezers: { at: [0, 0, 0.05], face: 'camera', scale: 0.95 },
+  sponge: { at: [0, 0, 0.035], face: 'skin', scale: 0.7 },
+  scrubber: { at: [0, 0, 0.05], face: 'skin', scale: 0.78 },
+  shower: { at: [0.16, 0.2, 0.46], face: 'touch', scale: 0.72 },
+  dryer: { at: [0.27, 0.04, 0.44], face: 'touch', scale: 0.78 },
+  bandage: { at: [0, 0, 0.05], face: 'skin', scale: 0.72 },
+  brush: { at: [0, 0, 0.055], face: 'skin', scale: 0.85 },
+  treat: { at: [0, 0, 0.1], face: 'camera', scale: 0.8 },
+  cotton: { at: [0, 0, 0.045], face: 'skin', scale: 0.8, turn: Math.PI },
+  ointment: { at: [0, 0, 0.055], face: 'skin', scale: 0.8 },
+  icepack: { at: [0, 0, 0.055], face: 'skin', scale: 0.82 },
+  xray: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: Math.PI },
+  wrap: { at: [0, 0, 0.06], face: 'skin', scale: 0.72 },
+  thermometer: { at: [0, 0, 0.05], face: 'skin', scale: 0.85 },
+  syrup: { at: [0, -0.01, 0.1], face: 'camera', scale: 0.8, turn: -Math.PI * (97 / 180) },
+  stethoscope: { at: [0, 0, 0.045], face: 'skin', scale: 0.82 },
+  eyedrops: { at: [0, 0.1, 0.12], face: 'camera', scale: 0.8 },
+  magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
+};
+const TOOLS = Object.keys(HOLD) as ToolId[];
+/** Radius of the glass inside the X-ray and the magnifier, before scaling. */
+const LENS = 0.15;
+
+export class Toolbox {
+  readonly group = new Group();
+  /** Where water, air or a drop leaves the tool, in the world. */
+  readonly nozzle = new Vector3();
+  /** Middle of the glass, or of the listening end, in the world. */
+  readonly lens = new Vector3();
+  readonly lensRadius = LENS * HOLD.xray.scale;
+  private readonly meshes = {} as Record<ToolId, Mesh>;
+  private readonly nozzles = {} as Partial<Record<ToolId, Vector3>>;
+  private readonly glasses = {} as Partial<Record<ToolId, Vector3>>;
+  private mercury: Mesh | null = null;
+  private liquid: Mesh | null = null;
+  private readonly bud = makePropMaterial();
+  private id: ToolId | null = null;
+  private vis = 0;
+  private readonly pos = new Vector3(0.3, 0.3, 0.9);
+  private readonly quat = new Quaternion();
+  private depth = 4.1;
+  private readonly leanX = new Spring(0, 120, 13);
+  private readonly leanY = new Spring(0, 120, 13);
+  private readonly squash = new Spring(0, 260, 16);
+  private readonly kick = new Spring(0, 170, 13);
+  private readonly last = new Vector3();
+  private t = 0;
+  private off = 1;
+  /** How far the handle is turned to the right from straight down. */
+  swing = 0;
+  /** 0..1 how far the tweezers are closed. */
+  grip = 0;
+  /** 0..1 how high the thermometer stands. */
+  level = 0;
+  /** 0..1 how full the spoon is. */
+  syrup = 1;
+  /** 0..1 how dirty the cotton is. */
+  stain = 0;
+  /** 0..1 the ice pack does not like to be waved about. */
+  shake = 0;
+
+  constructor(scene: Scene) {
+    scene.add(this.group);
+    this.group.visible = false;
+  }
+
+  /** After the props are loaded. */
+  build(stage: Stage, xray: XRay, glass: Glass): void {
+    const part = (id: ToolId, name: string, dress: (m: Mesh, at: Vector3) => void) => {
+      const p = propPart(`tool_${id}`, name);
+      if (!p) return;
+      const m = makeProp(`tool_${id}`);
+      m.geometry = p.geo;
+      m.position.copy(p.at);
+      dress(m, p.at);
+      this.meshes[id].add(m);
+    };
+    for (const id of TOOLS) {
+      const m = makeProp(`tool_${id}`);
+      m.visible = false;
+      m.rotation.z = HOLD[id].turn ?? 0;
+      this.meshes[id] = m;
+      this.group.add(m);
+    }
+    part('xray', 'screen', (m, at) => {
+      m.material = xray.screen;
+      this.glasses.xray = at;
+    });
+    part('magnifier', 'glass', (m, at) => {
+      glass.mount(m, stage);
+      this.glasses.magnifier = at;
+    });
+    part('thermometer', 'level', (m) => {
+      m.material = new MeshStandardMaterial({ color: '#ff4a5e', roughness: 0.3, emissive: new Color('#a01526'), emissiveIntensity: 0.5 });
+      this.mercury = m;
+    });
+    part('syrup', 'syrup', (m) => { this.liquid = m; });
+    part('cotton', 'tip', (m) => { m.material = this.bud; });
+    this.glasses.stethoscope = new Vector3(0, 0, 0.02);
+    this.nozzles.shower = propAnchor('tool_shower', 'a_shower_nozzle', [0, 0.06, 0.08]);
+    this.nozzles.dryer = propAnchor('tool_dryer', 'a_dryer_nozzle', [0, 0.03, 0.09]);
+    this.nozzles.eyedrops = new Vector3(0, -0.01, 0);
+  }
+
+  get visible(): boolean {
+    return this.vis > 0.02;
+  }
+
+  get position(): Vector3 {
+    return this.group.position;
+  }
+
+  /** The tool jumps back a little: a wrong move. */
+  recoil(): void {
+    this.kick.v += 3.2;
+  }
+
+  press(): void {
+    this.squash.v += 5;
+  }
+
+  hide(): void {
+    this.vis = 0;
+    this.group.visible = false;
+    this.id = null;
+  }
+
+  /**
+   * One frame. `ray` is the finger, `hit` the skin under it (null off the pet), `held` false lets the tool sink away.
+   * `rub` 0..1 is how hard it works right now.
+   */
+  update(dt: number, id: ToolId | null, held: boolean, ray: Ray, hit: SkinHit | null, eye: Vector3, rub: number): void {
+    this.t += dt;
+    if (held && id && id !== this.id) {
+      this.id = id;
+      for (const other of TOOLS) this.meshes[other].visible = other === id;
+      this.vis = Math.min(this.vis, 0.25);
+    }
+    const want = held && this.id !== null && this.id === id ? 1 : 0;
+    const fresh = this.vis < 0.02 && want === 1;
+    this.off += ((want ? 0 : 1) - this.off) * damp(8, dt);
+    this.vis = want ? Math.min(1, this.vis + dt * 9) : Math.max(0, this.vis - dt * (this.vis > 0.999 ? 2 : 4.5));
+    this.group.visible = this.vis > 0.02;
+    if (!this.id || !this.group.visible) return;
+
+    const h = HOLD[this.id], flat = h.face === 'lens';
+    if (want) {
+      // The depth eases between skin and air; across the screen the tool stays exactly under the finger.
+      const d = hit ? hit.point.distanceTo(ray.origin) : Math.min(this.depth, ray.origin.z - 0.42);
+      this.depth = fresh ? d : this.depth + (d - this.depth) * damp(hit ? 24 : 6, dt);
+      if (flat || h.face === 'camera') {
+        // Lifted towards the eye, not towards +z: the middle stays on the finger.
+        TOUCH.copy(ray.origin).addScaledVector(ray.direction, this.depth - h.at[2]);
+        P.set(TOUCH.x + h.at[0], TOUCH.y + h.at[1], TOUCH.z);
+      } else {
+        TOUCH.copy(ray.origin).addScaledVector(ray.direction, this.depth);
+        N.set(0, 0, 1);
+        if (hit) N.lerp(hit.normal, 0.62).normalize();
+        if (h.face === 'touch') {
+          // Near the right edge the tool comes closer to the middle so it never leaves the screen.
+          const side = clamp(1 - Math.max(0, TOUCH.x) * 1.6, 0.1, 1) + Math.max(0, -TOUCH.x) * 0.3;
+          // On the head it comes from the side instead of from above, where the HUD is.
+          const high = this.id === 'shower' ? clamp((TOUCH.y - 0.7) / 0.45) : 0;
+          P.set(TOUCH.x + (h.at[0] + high * 0.2) * side, TOUCH.y + h.at[1] - high * 0.13, TOUCH.z + h.at[2]);
+        } else P.copy(TOUCH).addScaledVector(N, h.at[2]);
+      }
+      if (fresh) {
+        this.pos.copy(P);
+        this.last.copy(P);
+      } else this.pos.lerp(P, damp(h.face === 'touch' ? 15 : 60, dt));
+
+      if (h.face === 'touch') M.lookAt(this.pos, TOUCH, UP);
+      else if (flat) M.lookAt(eye, this.pos, UP);
+      else M.lookAt(ZERO, D.copy(N).negate(), UP);
+      Q.setFromRotationMatrix(M);
+      if (h.face === 'camera') Q.identity();
+      this.quat.slerp(Q, fresh ? 1 : damp(14, dt));
+    } else this.pos.y -= dt * 0.7 * this.off;
+
+    // Lean into the motion.
+    D.copy(this.pos).sub(this.last).divideScalar(Math.max(dt, 1e-3));
+    this.last.copy(this.pos);
+    const lx = this.leanX.to(clamp(D.x * 0.32, -0.55, 0.55), dt), ly = this.leanY.to(clamp(D.y * 0.26, -0.45, 0.45), dt);
+    const sq = this.squash.to(rub * 0.22 + (this.id === 'sponge' ? Math.sin(this.t * 21) * 0.09 * rub : 0), dt);
+    const kick = this.kick.to(0, dt);
+
+    const g = this.group;
+    g.position.copy(this.pos);
+    E.copy(eye).sub(this.pos).normalize();
+    g.position.addScaledVector(E, Math.max(0, kick) * 0.6);
+    g.quaternion.copy(this.quat);
+    if (!flat) g.quaternion.multiply(Q.setFromAxisAngle(FWD, -lx * (this.id === 'tweezers' ? 0.5 : 0.8))).multiply(Q.setFromAxisAngle(RIGHT, ly * 0.6));
+    const pop = this.vis * (2 - this.vis), s = h.scale * pop;
+    const m = this.meshes[this.id];
+    if (this.id === 'tweezers') m.scale.set(1 - this.grip * 0.55, 1, 1);
+    else if (this.id === 'sponge' || this.id === 'scrubber' || this.id === 'icepack') m.scale.set(1 + sq * 0.4, 1 + sq * 0.4, 1 - clamp(sq, -0.3, 0.6));
+    else m.scale.setScalar(1 - clamp(sq - rub * 0.22, -0.2, 0.2) * 0.5);
+    if (this.id === 'shower' || this.id === 'dryer') m.rotation.z = Math.sin(this.t * 34) * 0.012 * rub;
+    if (this.id === 'icepack') m.rotation.z = Math.sin(this.t * 31) * 0.14 * this.shake;
+    this.shake = 0;
+    if (h.turn !== undefined) m.rotation.z = h.turn + this.swing;
+    this.parts();
+    g.scale.setScalar(s);
+    g.updateMatrixWorld(true);
+    const nz = this.nozzles[this.id];
+    if (nz) this.nozzle.copy(nz).applyMatrix4(m.matrixWorld);
+    else this.nozzle.copy(this.pos);
+    const glass = this.glasses[this.id];
+    if (glass) this.lens.copy(glass).applyMatrix4(m.matrixWorld);
+  }
+
+  private parts(): void {
+    if (this.id === 'thermometer' && this.mercury) this.mercury.scale.y = Math.max(0.02, 0.06 + this.level * 0.94);
+    else if (this.id === 'syrup' && this.liquid) {
+      this.liquid.visible = this.syrup > 0.03;
+      this.liquid.scale.setScalar(0.4 + 0.6 * this.syrup);
+    } else if (this.id === 'cotton') this.bud.color.setRGB(1 - this.stain * 0.3, 1 - this.stain * 0.42, 1 - this.stain * 0.52);
+  }
+}
+
+const TOUCH = new Vector3();
+const P = new Vector3();
+const N = new Vector3();
+const D = new Vector3();
+const E = new Vector3();
+const Q = new Quaternion();
+const M = new Matrix4();
+const UP = new Vector3(0, 1, 0);
+const FWD = new Vector3(0, 0, 1);
+const RIGHT = new Vector3(1, 0, 0);
+const ZERO = new Vector3();
