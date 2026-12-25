@@ -233,14 +233,14 @@ export class Game {
     await this.up();
   }
   /** Works on one ailment until it leaves its stage. */
-  async job(id, { tries = 6 } = {}) {
+  async job(id, { tries = 6, onBit } = {}) {
     let a = await this.a(id);
     if (!a || a.done) return true;
-    if (a.job) return this.chore(id);
-    if (a.type === 'fleece') return this.shear(id);
-    if (a.type === 'vines') return this.untangle(id);
-    if (a.stage === 'germy') return this.hunt(id);
-    if (a.type === 'shell') return this.mend(id);
+    if (a.job) return this.chore(id, { onBit });
+    if (a.type === 'fleece') return this.shear(id, { onBit });
+    if (a.type === 'vines') return this.untangle(id, { onBit });
+    if (a.stage === 'germy') return this.hunt(id, { onBit });
+    if (a.type === 'shell') return this.mend(id, { onBit });
     const was = a.stage, W = this.w, k = this.k, px = (n) => (n * k) / W, py = (n) => (n * k) / this.h;
     for (let i = 0; i < tries; i++) {
       a = await this.a(id);

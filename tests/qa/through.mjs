@@ -13,12 +13,16 @@ const NEED = {
   'mud:mud': 'scrubber', 'grime:caked': 'scrubber', 'goo:sticky': 'shower', 'goo:soft': 'tweezers', 'leaf:stuck': 'tweezers', 'thorn:stuck': 'tweezers', 'burr:stuck': 'tweezers', 'sting:stinger': 'tweezers', 'splinter:found': 'tweezers', 'flea:loose': 'tweezers',
   'scratch:sore': 'bandage', 'cut:creamed': 'bandage', 'tangle:tangled': 'brush', 'cut:grimy': 'cotton', 'cut:clean': 'ointment', 'sting:swollen': 'icepack', 'bump:swollen': 'icepack', 'rash:itchy': 'ointment', 'fracture:hurt': 'xray', 'fracture:cracked': 'wrap',
   'fever:hot': 'thermometer', 'fever:checked': 'syrup', 'tummy:heard': 'syrup', 'tummy:achy': 'stethoscope', 'red_eye:teary': 'eyedrops', 'splinter:hidden': 'magnifier',
+  'rinse:stained': 'shower', 'rinse:wet': 'dryer', 'stuck:jammed': 'glove', 'stuck:wobbly': 'glove', 'sand_ear:sandy': 'glove', 'quill:stuck': 'tweezers', 'shed:shedding': 'brush', 'ice:frozen': 'dryer', 'cough:wheezy': 'mist', 'dull_shell:dull': 'polish',
+  'film:dried': 'tweezers', 'gash:gaping': 'ribbon', 'gash:laced': 'ribbon', 'vines:tied': 'tweezers', 'fleece:shaggy': 'clipper', 'shell:broken': 'glove', 'fever:germy': 'magnifier', 'tummy:germy': 'magnifier',
 };
+/** Seconds one looks at a puzzle before the first try. */
+const THINK = { 'vines:tied': 4, 'shell:broken': 4, 'fever:germy': 3, 'tummy:germy': 3 };
 /** Off before the soap: whatever sticks out, then the mud. */
 const EARLY = ['leaf', 'thorn', 'burr', 'mud'];
 const CLOCK = `window.__clock = { care: 0, last: performance.now() }; setInterval(() => { const n = performance.now(), g = window.__COZY__?.state(), c = window.__clock; if (g && g.phase === 'care' && !g.paused) c.care += n - c.last; c.last = n; }, 50);`;
 
-const c = await connect(), srv = await serve(), r = new Report(`through ${size}`), rows = [], known = new Set();
+const c = await connect(), srv = await serve(), r = new Report(`through ${size}`), rows = [], known = new Set(LEVELS.slice(0, first - 1).flatMap((L) => L.visits.flatMap((v) => v.tray))); // a player who comes to a later level has seen the tools of the others
 const g = await c.page(srv.url + '?mock=1&level=' + first, w, h, { init: CLOCK + WATCH_FINGERS });
 const pick = async (tool) => { if ((await g.st()).tool === tool) return; await sleep(SWAP + (known.has(tool) ? 0 : NEW)); known.add(tool); await g.tool(tool); };
 /** The pet on the screen from the top of the head to the feet. Ears come after, one by one. */
@@ -50,7 +54,7 @@ for (let n = first; n <= last; n++) {
       // The tool in hand is used up first, then the tray goes from left to right.
       const tray = s.tools.map((t) => t.id), rank = (a) => { const t = NEED[`${a.type}:${a.stage}`]; return t === s.tool ? -1 : tray.indexOf(t); };
       const next = jobs.sort((a, b) => rank(a) - rank(b) || a.id - b.id)[0]; let what;
-      if (next) { what = `${next.type}:${next.stage}`; await sleep(LOOK); await pick(NEED[what]); if (next.stage === 'hidden') await g.wipe([[0.3, 0.45], [0.7, 0.5], [0.35, 0.58]], 1800); if (!(await g.job(next.id)) && ++stuck > 2) throw new Error('stuck at ' + what); }
+      if (next) { what = `${next.type}:${next.stage}`; await sleep(LOOK + (THINK[what] ?? 0) * 1000); await pick(NEED[what]); let half = 0; const onBit = async (x) => { if (!half++) await sleep(300); if (half === 2) await g.shot(`${tag}_${String(i + 1).padStart(2, '0')}_${what.replace(/\W+/g, '-')}_half`); }; if (next.stage === 'hidden') await g.wipe([[0.3, 0.45], [0.7, 0.5], [0.35, 0.58]], 1800); if (!(await g.job(next.id, { onBit })) && ++stuck > 2) throw new Error('stuck at ' + what); }
       else if (bath) { what = `bath:${bath.stage}`; await sleep(LOOK); await wash({ dirty: 'sponge', soapy: 'shower', wet: 'dryer' }[bath.stage], bath.stage, bath.stage === 'dirty' ? 0.05 : 0.07); await sleep(120); }
       else { await sleep(60); continue; }
       steps.push([what, +(((await g.ev('__clock.care')) - c0) / 1000).toFixed(1)]); await g.shot(`${tag}_${String(++i).padStart(2, '0')}_${what.replace(/\W+/g, '-')}`);

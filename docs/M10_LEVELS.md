@@ -1001,7 +1001,7 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'film', part: 'head', dir: [0, 0.8, 0.6], tint: '#2F7BD9' }, // 0, cần đo
           { type: 'film', part: 'body', dir: [0, 0, 1], tint: '#8A4FD0' }, // 1, cần đo
           { type: 'film', part: 'arm_L', dir: [0.25, -0.41, 0.88], tint: '#17A398' }, // 2, cần đo
-          { type: 'film', part: 'leg_R', dir: [-0.35, 0.4, 0.85], tint: '#E0408F' }, // 3, cần đo
+          { type: 'film', part: 'arm_R', dir: [-0.4, -0.3, 0.87], tint: '#E0408F' }, // 3, cần đo
           { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1] }, // 4
           { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1] }, // 5
         ],
@@ -1027,10 +1027,10 @@ export const FINAL: readonly LevelDef[] = [
       {
         station: 'clinic', tray: ['tweezers', 'icepack', 'magnifier'],
         ailments: [
-          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'apple' }, // 0, cần đo
+          { type: 'quill', part: 'head', dir: [-0.75, 0.6, 0.3], look: 'leaf' }, // 0, cần đo
           { type: 'quill', part: 'head', dir: [0, 0.95, 0.3], look: 'paper' }, // 1, cần đo
           { type: 'quill', part: 'head', dir: [0.75, 0.6, 0.3], look: 'leaf' }, // 2, cần đo
-          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'leaf' }, // 3, cần đo
+          { type: 'quill', part: 'body', dir: [-0.95, 0.1, 0.3], look: 'apple' }, // 3, cần đo
           { type: 'quill', part: 'body', dir: [0.95, 0.1, 0.3], look: 'apple' }, // 4, cần đo
           { type: 'splinter', part: 'body', dir: [0, 0.15, 1], appears: 4 }, // 5
           { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 6

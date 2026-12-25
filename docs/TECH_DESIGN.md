@@ -178,6 +178,14 @@ Ngân sách: dưới 120 draw call, cả game (một file `dist/index.html`) dư
 
 `screen` dùng cùng hệ với `x`, `y` của playtest, để QA đọc vị trí rồi kéo thật bằng tay ảo.
 
+Thêm từ M10, chỉ có khi hợp với vết đó (mọi vị trí 0..1 theo màn hình):
+
+- `ailments[].finger`: chỗ đặt ngón khi dụng cụ cầm ở cán (mục 20). `todo`: những chỗ còn lại của việc tắm. `limb`: đường phải đi, từ đầu tới cuối: chi gãy, hoặc luống len kế tiếp của `fleece`.
+- `ailments[].job` = `{ missing, do, path }` của các việc nhỏ trong `src/play/jobs/`: còn thiếu gì, làm động tác nào (`wiggle`, `tug`, `line`, `sweep`, `tip`, `hold`, `breathe`, `circle`), và đi qua đâu.
+- `state().puzzle` = `{ kind, hard, started, solved, wrongs, options, next }`: mỗi lựa chọn có `id`, `ok`, `screen`, và `to` nếu phải kéo nó tới một chỗ. `null` khi lượt này không có câu đố.
+
+`tests/qa/lib.mjs` chơi được mọi loại vết bằng các trường này (`job`, `chore`, `shear`, `untangle`, `hunt`, `mend`); `tests/qa/through.mjs` chơi cả 30 level theo nhịp người.
+
 ## 11. Phòng khám
 
 Người dùng yêu cầu: nhiều loại vết thương, xử lý trên bàn khám, không phải màn nào cũng tắm. Mỗi vết ở đây phải là **một thao tác tay khác**, không phải
