@@ -12,8 +12,9 @@ const STEPS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['sponge', 'scrubber', 'shower'], goo: ['shower', 'tweezers'], tangle: ['brush'],
   leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
-  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'],
+  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'],
 };
+const stepsOf = (a) => (a.puzzle?.kind === 'germ' ? STEPS[a.type].flatMap((t) => (t === 'syrup' || t === 'ointment' ? ['magnifier', t] : [t])) : STEPS[a.type]);
 /** Pulled out first of all, unless it only turns up later. `goo` is not one of them: it has to be softened under the shower. */
 export const PULL = ['leaf', 'thorn', 'burr', 'flea', 'sting', 'splinter'];
 const NEAR = { wrap: 'bandage', bandage: 'ointment', cotton: 'ointment', shower: 'brush', scrubber: 'sponge' };
@@ -26,7 +27,9 @@ export function trayOrder(level, visit) {
   const late = (ids) => ids.every((id) => own(id).appears !== undefined);
   const seen = [...quests.filter((q) => !late(q)), ...quests.filter(late)].flat();
   const is = (id, ...types) => types.includes(own(id).type) && own(id).appears === undefined;
-  const pull = seen.filter((id) => is(id, ...PULL)), mud = seen.filter((id) => is(id, 'mud'));
+  // Vines hold everything else: they come off first.
+  const tied = seen.filter((id) => is(id, 'vines'));
+  const pull = [...tied, ...seen.filter((id) => is(id, ...PULL))], mud = seen.filter((id) => is(id, 'mud'));
   const rest = seen.filter((id) => !pull.includes(id) && !mud.includes(id)), bath = rest.findIndex((id) => own(id).type === 'bath');
   const ids = [...pull, ...rest.slice(0, Math.max(0, bath)), ...mud, ...rest.slice(Math.max(0, bath))];
   // A tool that is already out for an earlier job stays where it is.
@@ -34,7 +37,7 @@ export function trayOrder(level, visit) {
     const { type } = own(id);
     if (type === 'grime' && mud.length) return ['scrubber', 'shower'];
     if (type === 'splinter' && pull.length && own(id).appears !== undefined) return ['magnifier'];
-    return type === 'goo' && pull.length ? ['shower'] : STEPS[type];
+    return type === 'goo' && pull.length ? ['shower'] : stepsOf(own(id));
   };
   const out = [];
   for (const id of ids) for (const tool of steps(id)) if (v.tray.includes(tool) && !out.includes(tool)) out.push(tool);
@@ -66,6 +69,7 @@ export function questOrder(level) {
   const rank = (q) => {
     const own = q.ids.map((id) => all[id]);
     if (own.every((a) => a.appears !== undefined)) return 3;
+    if (own.every((a) => a.type === 'vines')) return -1;
     if (own.every((a) => PULL.includes(a.type))) return 0;
     return own.every((a) => a.type === 'mud') && all.some((a) => a.type === 'bath' && a.visit === own[0].visit) ? 1 : 2;
   };

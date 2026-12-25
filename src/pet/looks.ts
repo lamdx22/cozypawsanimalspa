@@ -757,6 +757,24 @@ class LegLook implements Look {
   }
 }
 
+/** Vines draw themselves; they are only shown and moved here. */
+class VinesLook implements Look {
+  private readonly a: Ailment;
+
+  constructor(a: Ailment) {
+    this.a = a;
+  }
+
+  redraw(): void {
+    this.a.knot!.group.visible = !this.a.unseen;
+  }
+
+  update(dt: number): void {
+    this.redraw();
+    this.a.knot!.update(dt);
+  }
+}
+
 const NOTHING: Look = { redraw() {}, update() {} };
 
 export function makeLook(a: Ailment, pet: Pet): Look {
@@ -777,6 +795,7 @@ export function makeLook(a: Ailment, pet: Pet): Look {
     case 'red_eye': return new EyeLook(a, pet);
     case 'splinter': return new SplinterLook(a, pet, 'splinter');
     case 'fracture': return new LegLook(a, pet);
+    case 'vines': return new VinesLook(a);
     default: return new PropLook(a, pet, a.type);
   }
 }

@@ -108,6 +108,8 @@ export class Pet {
   private eyeT = 0;
   /** How far the beat has closed the lids, 0..1. */
   private shut = 0;
+  /** Wound round with vines: arms and feet cannot do much. */
+  tied = false;
   /** A sore leg it keeps off the ground. */
   sparing: BoneId | null = null;
   readonly id: PetId;
@@ -364,6 +366,11 @@ export class Pet {
   normalToWorld(bone: BoneId, rest: Vector3, out = new Vector3()): Vector3 {
     const i = BONES.indexOf(bone);
     return out.copy(rest).transformDirection(this.model.invRest[i]).transformDirection(this.skel.bones[bone].matrixWorld);
+  }
+
+  /** Height of the eyes in the rest pose. */
+  get eyes(): number {
+    return this.rest[BONES.indexOf('eye_L')].elements[13];
   }
 
   /** World point on a bone back to the rest pose, the space spots live in. */
@@ -957,6 +964,13 @@ export class Pet {
     }
     this.twitchT += dt / 0.32;
     const twitch = this.twitchT < 1 ? Math.sin(this.twitchT * Math.PI * 3) * (1 - this.twitchT) * 0.22 : 0;
+
+    if (this.tied) {
+      armL *= 0.12;
+      armR *= 0.12;
+      kickL *= 0.15;
+      kickR *= 0.15;
+    }
 
     // Springs carry everything, so poses always blend.
     if (swing === null) sp.yaw.to(yaw * lerp(0.35, 1, calm), dt);

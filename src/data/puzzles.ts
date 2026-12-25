@@ -1,0 +1,63 @@
+// The light puzzles (docs/M10_DESIGN.md section 2). Fixed data, nothing random: the same level always asks the same question.
+export type PuzzleKind = 'vines' | 'germ';
+export type Hard = 1 | 2 | 3;
+
+export interface PuzzleDef { kind: PuzzleKind; hard: Hard }
+
+/** One stop on the way of a vine over the pet: degrees round the body (0 in front, + to the right on the screen, beyond 90 out of
+ * sight), height (0 the floor, 1 the neck), and how far it hangs off the coat (below 0: dives in, to be out of sight), world units. */
+export type Stop = readonly [round: number, high: number, off?: number];
+
+export interface VineDef {
+  /** The thing at the end one pulls. */
+  end: 'leaf' | 'star';
+  color: string;
+  /** Never told apart by colour alone. */
+  look: 'plain' | 'twist' | 'rings';
+  /** From the tail, out of sight behind the pet, to the end one pulls. */
+  way: readonly Stop[];
+}
+
+export interface KnotDef {
+  /** From the lowest to the one on top: where two cross, the later one lies over the earlier. */
+  vines: readonly VineDef[];
+  /** Which lies over which, [over, under]: what the ways must come to. The game counts the crossings itself. */
+  over: readonly (readonly [number, number])[];
+}
+
+const GREEN = '#6CCB3F', TEAL = '#1FB5A8', PLUM = '#9B5DE0', CORAL = '#FF7A59', SUN = '#FFC53D';
+
+export const KNOTS: Record<Hard, KnotDef> = {
+  // Three of three colours, laid straight one over the other
+  1: {
+    vines: [
+      { end: 'leaf', color: GREEN, look: 'plain', way: [[130, 0.52], [70, 0.46], [0, 0.36], [-52, 0.44], [-66, 0.46, 0.03], [-62, 0.38, 0.08]] },
+      { end: 'star', color: PLUM, look: 'twist', way: [[-34, 1.06, -0.24], [-27, 0.92], [-8, 0.6], [8, 0.38], [21, 0.27, 0.04], [31, 0.25, 0.1]] },
+      { end: 'leaf', color: CORAL, look: 'rings', way: [[-140, 0.86], [-70, 0.8], [0, 0.64], [52, 0.74], [66, 0.75, 0.03], [62, 0.66, 0.08]] },
+    ],
+    over: [[2, 1], [1, 0]],
+  },
+  // A over B and C, B and C over D, D over E. B and C look the same
+  2: {
+    vines: [
+      { end: 'star', color: PLUM, look: 'twist', way: [[-150, 0.14], [-96, 0.16], [-66, 0.28], [-55, 0.46], [-57, 0.6, 0.04], [-65, 0.67, 0.08]] }, // E
+      { end: 'leaf', color: CORAL, look: 'rings', way: [[-140, 0.52], [-70, 0.47], [0, 0.42], [52, 0.48], [64, 0.51, 0.03], [68, 0.53, 0.06]] }, // D
+      { end: 'leaf', color: GREEN, look: 'plain', way: [[-30, 1.06, -0.24], [-27, 0.92], [-20, 0.66], [-18, 0.42], [-26, 0.29, 0.03], [-42, 0.29, 0.07]] }, // C
+      { end: 'leaf', color: GREEN, look: 'plain', way: [[30, 1.06, -0.24], [27, 0.92], [21, 0.66], [20, 0.42], [28, 0.28, 0.03], [43, 0.26, 0.07]] }, // B
+      { end: 'star', color: TEAL, look: 'twist', way: [[-140, 0.92], [-70, 0.84], [0, 0.66], [52, 0.76], [63, 0.8, 0.04], [67, 0.81, 0.08]] }, // A
+    ],
+    over: [[4, 3], [4, 2], [3, 1], [2, 1], [1, 0]],
+  },
+  // Six, the most a phone has room for. The teal one goes round twice, so it lies over (and under) others in two places
+  3: {
+    vines: [
+      { end: 'star', color: PLUM, look: 'twist', way: [[150, 0.97], [90, 0.95], [68, 0.89], [56, 0.77], [56, 0.68, 0.03], [64, 0.65, 0.07]] }, // 0
+      { end: 'leaf', color: GREEN, look: 'plain', way: [[27, 1.06, -0.24], [27, 0.92], [27, 0.72], [25, 0.52], [23, 0.38], [16, 0.27, 0.03], [3, 0.26, 0.07]] }, // 1
+      { end: 'star', color: CORAL, look: 'rings', way: [[140, 0.58], [70, 0.55], [0, 0.52], [-50, 0.48], [-61, 0.47, 0.03], [-65, 0.46, 0.05]] }, // 2
+      { end: 'leaf', color: TEAL, look: 'twist', way: [[-130, 0.86], [-70, 0.82], [0, 0.69], [70, 0.8], [180, 0.6], [290, 0.42], [360, 0.36], [412, 0.34], [423, 0.34, 0.03], [424, 0.33, 0.07]] }, // 3
+      { end: 'leaf', color: GREEN, look: 'plain', way: [[-30, 1.06, -0.24], [-28, 0.92], [-24, 0.7], [-20, 0.5], [-21, 0.38], [-28, 0.27, 0.03], [-42, 0.25, 0.07]] }, // 4
+      { end: 'star', color: SUN, look: 'rings', way: [[58, 1.06, -0.2], [46, 0.94], [28, 0.8], [6, 0.66], [-22, 0.61], [-48, 0.68], [-60, 0.72, 0.03], [-64, 0.75, 0.07]] }, // 5
+    ],
+    over: [[5, 4], [5, 3], [5, 1], [4, 3], [4, 2], [3, 1], [3, 0], [2, 1]],
+  },
+};

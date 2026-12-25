@@ -1,7 +1,6 @@
 // Teaching by showing (GDD section 11): which lesson is due, what the ghost hand acts out, and the quiet nudges later on.
 import { Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
-import { STEPS } from '../data/care';
 import type { AilmentType, ToolId } from '../data/levels';
 import type { Save } from '../core/save';
 import type { Ailment } from '../pet/ailments';
@@ -15,7 +14,7 @@ const W = new Vector3();
 
 /** What a job teaches: mostly its tool; four ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
 export function lessonOf(type: AilmentType, tool: ToolId): string {
-  if (type === 'grime' || type === 'goo' || type === 'flea') return type;
+  if (type === 'grime' || type === 'goo' || type === 'flea' || type === 'vines') return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
 }
 
@@ -48,7 +47,7 @@ export class Hints {
 
   constructor(room: Classroom) {
     this.room = room;
-    this.taught = room.care.all.some((a) => STEPS[a.type].some(([, tool]) => !room.save.seen(lessonOf(a.type, tool))));
+    this.taught = room.care.all.some((a) => a.steps.some(([, tool]) => !room.save.seen(lessonOf(a.type, tool))));
   }
 
   /** A finger came down. */
@@ -61,6 +60,7 @@ export class Hints {
   /** Something went right. */
   worked(): void {
     this.idle = this.soft = 0;
+    this.room.care.puzzle?.busy();
     if (!this.held) this.wiggle(null);
   }
 
@@ -110,6 +110,7 @@ export class Hints {
     // The one hint that names the tool at once, on every level, whatever the finger does.
     if (held) this.wiggle(this.room.tool === 'scrubber' ? null : 'scrubber');
     else if (this.idle <= B.HINT_STRONG_SEC) this.wiggle(null);
+    if (!treating && c.puzzle && this.puzzle(dt, touching)) return;
     if (touching) {
       if (hand.visible) hand.hide();
       return;
@@ -142,6 +143,24 @@ export class Hints {
       }
       this.wiggle(this.idle > B.HINT_STRONG_SEC ? job.tool : null);
     }
+  }
+
+  /** A puzzle has a pace of its own: time to think, a nudge, then the hand. True while it is the job to do. */
+  private puzzle(dt: number, touching: boolean): boolean {
+    const { hand, save, care: c } = this.room, run = c.puzzle!, job = this.first(this.doable());
+    if (run.solved || job?.a !== run.a) return false;
+    this.idle = 0;
+    const help = run.wait(dt, save.seen(job.key)), next = run.board.next();
+    if (help === 'nudge' && next) {
+      run.board.nudge(next);
+      next.at(V);
+      c.pet.glance(V, 1.4, 0.7);
+      c.sprites.emit('ring', V, { size: 0.13, grow: 2, life: 0.8, color: [1, 0.93, 0.7] });
+    }
+    this.wiggle(run.stuck && this.room.tool !== job.tool ? job.tool : null);
+    if (help !== 'hand' || touching || this.lastTouch < 0.9) hand.hide();
+    else this.act(job);
+    return true;
   }
 
   /** The heavy dirt closest to where the finger was. */
@@ -186,6 +205,14 @@ export class Hints {
       }
       if (path.length < 4) path.push(...px(a.world(c.pet, V)), ...px(V.setY(V.y - 0.12)));
       to = [path[0], path[1]];
+    } else if (a.knot) {
+      // By its end and away from the pet, as far as the screen goes; the rest of the way is down.
+      const [x, y] = px(a.world(c.pet, V)), { width, height } = c.stage, side = x < width / 2 ? -1 : 1;
+      const across = Math.min(B.VINE_PULL_PX * k * 0.85, Math.max(0, (side > 0 ? width - x : x) - 16 * k)), down = Math.sqrt(Math.max(0, (B.VINE_PULL_PX * k * 1.15) ** 2 - across ** 2));
+      kind = 'line';
+      path.length = 0;
+      path.push(x, y, x + side * across, y + (y > height * 0.68 ? -down : down));
+      to = [x, y];
     } else if (a.limb) {
       kind = tool === 'xray' ? 'line' : 'zigzag';
       path.length = 0;

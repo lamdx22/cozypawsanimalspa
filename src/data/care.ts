@@ -1,11 +1,11 @@
 // How each ailment is cured: its stages in order, each with the tool that ends it. Copied from docs/GDD.md section 5.
-import type { AilmentType, ToolId } from './levels';
+import type { AilmentDef, AilmentType, ToolId } from './levels';
 
 export type StageId =
   | 'dirty' | 'soapy' | 'wet' | 'mud' | 'caked' | 'sticky' | 'soft'
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
-  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found';
+  | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found' | 'tied' | 'germy';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -30,13 +30,22 @@ export const STEPS: Record<AilmentType, readonly Step[]> = {
   tummy: [['achy', 'stethoscope'], ['heard', 'syrup']],
   red_eye: [['teary', 'eyedrops']],
   splinter: [['hidden', 'magnifier'], ['found', 'tweezers']],
+  vines: [['tied', 'tweezers']],
 };
+
+/** The steps of one ailment of a level. The puzzle of the germ comes before the medicine it finds. */
+export function stepsOf(def: AilmentDef): readonly Step[] {
+  const steps = STEPS[def.type];
+  if (def.puzzle?.kind !== 'germ') return steps;
+  const at = steps.findIndex(([, tool]) => tool === 'syrup' || tool === 'ointment');
+  return at < 0 ? steps : [...steps.slice(0, at), ['germy', 'magnifier'], ...steps.slice(at)];
+}
 
 /** Looking and listening never hurts: harmless on every stage they do not end. */
 export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier'];
 
 /** These hurt until they are healed: no smile before that. */
-export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter'];
+export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'vines'];
 
 /** What has a body to be seen: when it waits for the bath, foam and water bring it to light bit by bit as they go. The rest shows
  * nothing on the coat, or hops out of it. */
@@ -53,6 +62,7 @@ export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> =
   sticky: ['sponge', 'scrubber', 'dryer'],
   soft: ['sponge', 'scrubber', 'shower', 'dryer'],
   loose: 'all',
+  tied: 'all',
   clean: ['cotton'],
   creamed: ['ointment'],
   swollen: ['tweezers'],

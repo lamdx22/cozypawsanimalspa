@@ -319,6 +319,14 @@ export class GameAudio {
     if (kind === 'goo') this.tone(f * 0.8, 0.2, 0.4, { to: f * 0.45, at: 0.05 });
   }
 
+  /** A vine whips out from under everything: the more are gone, the higher. */
+  slip(n: number): void {
+    if (!this.ready) return;
+    this.hiss(700 + n * 60, 0.9, 0.34, 0.4, { to: 3400 });
+    this.tone(300 + n * 40, 0.24, 0.3, { type: 'triangle', to: 900 + n * 90 });
+    this.bell(PENTA[Math.min(n, PENTA.length - 1)] + 12, 0.5, 0.12, 0.2);
+  }
+
   /** The skin gives a little while something is pulled: rises with the pull. */
   stretch(k: number): void {
     if (this.ready) this.tone(190 + k * 170, 0.07, 0.07, { type: 'triangle' });

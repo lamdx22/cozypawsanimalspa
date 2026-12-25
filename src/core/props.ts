@@ -78,21 +78,24 @@ const geos = new Map<string, BufferGeometry>();
 const anchors = new Map<string, Vector3>();
 
 /** Parts that move or change on their own: lifted out before the rest is merged. */
-const NODE_PARTS = new Set(['screen', 'level', 'glass']);
+const NODE_PARTS = new Set(['screen', 'level', 'glass', 'bubble', 'ice_1', 'ice_2', 'ice_3', 'liquid', 'lid']);
 const MATERIAL_PARTS: Record<string, { part: string; match: RegExp }> = {
   tool_syrup: { part: 'syrup', match: /^clinic_syrup/ },
   tool_cotton: { part: 'tip', match: /^clinic_cotton/ },
   cut_grimy: { part: 'dirt', match: /dirt/ },
 };
 const parts = new Map<string, { geo: BufferGeometry; at: Vector3 }>();
+/** Broken pieces: where a prop has to lie to close the gap in what it belongs to. */
+const places = new Map<string, Vector3>();
 
 /** Load the tools and props once; anything missing gets a stand-in on first use. */
 export async function loadProps(): Promise<void> {
-  const files = await Promise.all(['tools', 'props', 'tools_clinic', 'props_clinic'].map(loadModel));
+  const files = await Promise.all(['tools', 'props', 'tools_clinic', 'props_clinic', 'props_m10', 'tools_m10'].map(loadModel));
   for (const scene of files) {
     if (!scene) continue;
     scene.updateMatrixWorld(true);
     for (const node of [...scene.children]) {
+      if (node.name.includes('_shard_')) places.set(node.name, node.position.clone());
       node.position.set(0, 0, 0); // the origin of a prop is its contact point, wherever it was laid out
       node.updateMatrixWorld(true);
       for (const child of [...node.children]) {
@@ -123,6 +126,11 @@ function keepUv(from: BufferGeometry, to: BufferGeometry): BufferGeometry {
 /** A lifted-out part and its place inside the prop, or null when the model has none. */
 export function propPart(prop: string, part: string): { geo: BufferGeometry; at: Vector3 } | null {
   return parts.get(`${prop}/${part}`) ?? null;
+}
+
+/** Where a broken piece belongs (`bone_shard_*`, `heart_shard_*`); the middle of the whole for any other prop. */
+export function propPlace(prop: string): Vector3 {
+  return places.get(prop)?.clone() ?? new Vector3();
 }
 
 export function propGeometry(name: string): BufferGeometry {

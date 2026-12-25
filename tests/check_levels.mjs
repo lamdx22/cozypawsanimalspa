@@ -28,8 +28,10 @@ const only = Number(opt('--level', 0));
 export const NEEDS = {
   bath: ['sponge', 'shower', 'dryer'], mud: ['scrubber'], grime: ['scrubber'], goo: ['shower', 'tweezers'], tangle: ['brush'], leaf: ['tweezers'], thorn: ['tweezers'], burr: ['tweezers'], flea: ['tweezers'], scratch: ['bandage'],
   cut: ['cotton', 'ointment', 'bandage'], sting: ['tweezers', 'icepack'], bump: ['icepack'], rash: ['ointment'], fracture: ['xray', 'wrap'],
-  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'],
+  fever: ['thermometer', 'syrup'], tummy: ['stethoscope', 'syrup'], red_eye: ['eyedrops'], splinter: ['magnifier', 'tweezers'], vines: ['tweezers'],
 };
+/** The tools of one ailment, with those of its puzzle. */
+const needsOf = (a) => (a.puzzle?.kind === 'germ' ? [...NEEDS[a.type], 'magnifier'] : NEEDS[a.type]);
 const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle'];
 /** Heavier dirt: only in a visit with a bath, one or two of them. */
 const HEAVY = ['mud', 'grime', 'goo'];
@@ -42,11 +44,15 @@ const STANDS_OUT = 30;
 /** Seconds of work for one ailment, all its steps (LEVELS.md section 5). The bath was timed in the game at 400 px/s. */
 const WORK = {
   bath: 19.3, mud: 0.9, grime: 1.6, goo: 2.4, tangle: 2.4, leaf: 0.5, thorn: 0.7, burr: 1, flea: 4, scratch: 0.5, cut: 3, sting: 3.2, bump: 2.6, rash: 2, fracture: 4.4, fever: 3.4, tummy: 3.7,
-  red_eye: 3, splinter: 3.1,
+  red_eye: 3, splinter: 3.1, vines: 0,
 };
+/** Seconds to look and think, by grade of the puzzle (M10_DESIGN.md section 2). */
+const THINK = { vines: [12, 17, 22], germ: [10, 15, 20] };
+/** What each puzzle may be part of: `vines` is the whole job, `germ` one more step before the medicine. */
+const PUZZLES = { vines: ['vines'], germ: ['fever', 'tummy', 'rash'] };
 const LIMIT = { call: 90, hello: 45, say: 45, ending: 70, quest: 24 };
 /** Things that lie on the coat as a prop or a patch; the others only colour or animate the pet. */
-const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye'].includes(t);
+const ON_SKIN = (t) => !['bath', 'fever', 'tummy', 'red_eye', 'vines'].includes(t);
 /** A tool name in a quest gives the answer away. */
 const TOOL_WORDS = /\b(tweezers?|sponge|shower|dryer|bandage|plaster|brush|comb|cotton|cream|ointment|ice|x-?ray|cast|thermometer|syrup|medicine|stethoscope|drops?|scrub\w*|magnif\w*)\b/i;
 
@@ -109,7 +115,7 @@ LEVELS.forEach((L, i) => {
   if (questOrder(L).some((q, n) => q !== L.quests[n])) bad(i, `quest order, should be ${questOrder(L).map((q) => q.icon).join(', ')}`);
   const sets = [];
   L.visits.forEach((v, n) => {
-    const need = new Set(v.ailments.flatMap((a) => NEEDS[a.type]));
+    const need = new Set(v.ailments.flatMap(needsOf));
     for (const t of need) if (!v.tray.includes(t)) bad(i, `visit ${n}: ${t} missing from the tray`);
     if (v.tray.length > 6) bad(i, `visit ${n}: ${v.tray.length} tools`);
     if (v.tray.join() !== trayOrder(L, n).join()) bad(i, `visit ${n}: tray order, should be ${trayOrder(L, n).join(', ')}`);
@@ -143,6 +149,7 @@ LEVELS.forEach((L, i) => {
       if (L.visits[a.visit].ailments[0].type === 'bath' && foam < STANDS_OUT) bad(i, `id ${id}: ${a.type} ${a.tint ?? MAIN[a.type]} is lost in the foam (${foam.toFixed(0)}, wanted ${STANDS_OUT})`);
     }
     if (a.type === 'fracture' && !/^arm_/.test(a.part)) bad(i, `id ${id}: fracture on ${a.part}`);
+    if (a.puzzle ? !PUZZLES[a.puzzle.kind]?.includes(a.type) || ![1, 2, 3].includes(a.puzzle.hard) : a.type === 'vines') bad(i, `id ${id}: puzzle ${JSON.stringify(a.puzzle)} on ${a.type}`);
     if (a.type === 'fever' && a.part !== 'head') bad(i, `id ${id}: fever on ${a.part}`);
     if (a.type === 'tummy' && a.part !== 'body') bad(i, `id ${id}: tummy on ${a.part}`);
     if ((a.type === 'red_eye') !== /^eye_/.test(a.part)) bad(i, `id ${id}: ${a.type} on ${a.part}`);
@@ -167,14 +174,14 @@ LEVELS.forEach((L, i) => {
   all.forEach((a, id) => { if (lines.get(id) !== 1) bad(i, `id ${id} is in ${lines.get(id) ?? 0} quests`); });
 
   // Time and drain (LEVELS.md section 5).
-  const jobs = all.reduce((n, a) => n + NEEDS[a.type].length, 0);
-  let work = 0, learn = 0;
-  for (const a of all) work += WORK[a.type] + 1.2 * NEEDS[a.type].length;
+  const jobs = all.reduce((n, a) => n + needsOf(a).length, 0);
+  let work = 0, learn = 0, think = 0;
+  for (const a of all) { work += WORK[a.type] + 1.2 * needsOf(a).length; if (a.puzzle) think += THINK[a.puzzle.kind][a.puzzle.hard - 1]; }
   for (const v of sets) {
     work += 2.2 * v.need.size;
     for (const t of v.need) if (!seenTools.has(t)) { seenTools.add(t); learn += 3; }
   }
-  const care = 1.25 * work + learn, total = care + 4 + (L.visits.length - 1) * 2.2;
+  const care = 1.25 * work + learn + think, total = care + 4 + (L.visits.length - 1) * 2.2;
   if (total < 40 || total > 100) bad(i, `takes ${total.toFixed(0)} s, wanted 40 to 100`);
   table.push({ L, i, all, jobs, care, total, extra: sets.flatMap((v) => v.extra), needs: sets.map((v) => [...v.need]) });
 });
@@ -352,11 +359,11 @@ async function checkPlacement() {
     if (!fs.existsSync(path.join(petsDir, `${L.pet}.glb`))) { waiting.set(L.pet, [...(waiting.get(L.pet) ?? []), i + 1]); continue; }
     const p = (pets[L.pet] ??= await loadPet(L.pet));
     const cams = VIEWS.map((v) => camera(p, v, Math.max(...L.visits.map((x) => x.tray.length))));
-    const rest = all.map((a) => (a.type === 'bath' ? null : place(p, a.part, a.dir)));
+    const rest = all.map((a) => (['bath', 'vines'].includes(a.type) ? null : place(p, a.part, a.dir)));
     pose(p, true);
     const got = all.map((a, id) => (rest[id] ? solo(p, L, a, rest[id], cams) : null));
     const wrong = (id) => {
-      if (all[id].type === 'bath') return [];
+      if (['bath', 'vines'].includes(all[id].type)) return [];
       if (!got[id]) return ['the ray misses the skin'];
       const out = [...got[id].out];
       for (let j = 0; j < id; j++) if (got[j] && apart(all[id], id, all[j], j)) { const t = tooClose(got[id].px, got[j].px, cams); if (t) out.push(`too close to id ${j}: ${t}`); }

@@ -1,4 +1,6 @@
 // Copied from docs/LEVELS.md (blocks 1 and 2). Change the numbers there first.
+import type { PuzzleDef } from './puzzles';
+
 export type PetId = 'puppy' | 'pug' | 'kitten' | 'bunny' | 'panda' | 'fox';
 export type PartId = 'head' | 'body' | 'arm_L' | 'arm_R' | 'leg_L' | 'leg_R' | 'ear_L' | 'ear_R' | 'eye_L' | 'eye_R';
 /** Tên icon trong src/assets/icons; node 3D là 'tool_' + id. */
@@ -7,7 +9,8 @@ export type ToolId =
   | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier';
 export type AilmentType =
   | 'bath' | 'mud' | 'grime' | 'goo' | 'leaf' | 'thorn' | 'burr' | 'scratch' | 'tangle' | 'flea'
-  | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter';
+  | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter'
+  | 'vines';
 export type StationId = 'spa' | 'clinic';
 /** Tên node trong props.glb. acc_collar gắn vào a_collar, còn lại gắn vào a_hat. */
 export type AccessoryId = 'acc_bow' | 'acc_flower' | 'acc_crown' | 'acc_partyhat' | 'acc_leafhat' | 'acc_collar';
@@ -22,6 +25,8 @@ export interface AilmentDef {
   appears?: number;
   /** Màu chính của leaf, mud, grime, goo khi chuyện nói tới một chất cụ thể (cát, sơn, caramel), dạng '#rrggbb'. Bỏ trống là màu gốc. */
   tint?: string;
+  /** Câu đố: `vines` luôn có; `germ` là một bước thêm vào fever, tummy hoặc rash. */
+  puzzle?: PuzzleDef;
 }
 
 export interface VisitDef {

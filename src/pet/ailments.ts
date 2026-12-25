@@ -3,7 +3,7 @@
 import { Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { BALANCE as B } from '../data/balance';
-import { EXAM, HARMLESS, SEEN, STEPS, type RubberTool, type StageId, type Step, type Verdict } from '../data/care';
+import { EXAM, HARMLESS, SEEN, stepsOf, type RubberTool, type StageId, type Step, type Verdict } from '../data/care';
 import type { AilmentDef, AilmentType, VisitDef } from '../data/levels';
 import type { Stage } from '../core/stage';
 import { PLAIN } from './dye';
@@ -13,11 +13,13 @@ import { makeLook, spinAcross, type Look } from './looks';
 import type { BoneId } from './model';
 import type { Limb, Pet, SkinSpot } from './pet';
 import { settle } from './seat';
+import { Knot } from './vines';
 
 /** How far the middle of the thing sits above the skin. */
 const LIFT: Record<AilmentType, number> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
+  vines: 0,
 };
 
 /** Wounds that lie flat on the skin need room, as half widths: they move to where the player sees them whole. */
@@ -34,6 +36,7 @@ export class Ailment {
   readonly visit: number;
   readonly def: AilmentDef;
   readonly type: AilmentType;
+  readonly steps: readonly Step[];
   stage: StageId;
   /** 0..1 inside the current stage. */
   progress = 0;
@@ -76,6 +79,8 @@ export class Ailment {
   /** How far the wound had to shrink to fit on a thin leg; its plaster shrinks with it. */
   fit = 1;
   readonly route: FleaRoute | null;
+  /** The vines round the pet. */
+  readonly knot: Knot | null;
   private readonly look: Look;
   /** Lets the hair under the plaster stand up again, 1 flat .. 0 free. */
   private press: ((amount: number) => void) | null = null;
@@ -89,7 +94,8 @@ export class Ailment {
     this.color = def.tint ?? PLAIN[def.type] ?? '#ffffff';
     this.hidden = def.appears !== undefined;
     this.shown = this.hidden ? 0 : 1;
-    this.stage = locked ? 'covered' : STEPS[def.type][0][0];
+    this.steps = stepsOf(def);
+    this.stage = locked ? 'covered' : this.steps[0][0];
     this.spin = ((id * 2.4) % 6.28) - 3.14;
     const spot = pet.place(def.part, def.dir), room = ROOM[def.type];
     if (spot.missed && def.type !== 'bath') console.warn(`[level ${level + 1}] ailment ${id} (${def.type} on ${def.part}) misses the skin, using the nearest point`);
@@ -100,6 +106,7 @@ export class Ailment {
     this.workAt.copy(this.point);
     this.radius = def.type === 'mud' ? B.MUD_RADIUS : def.type === 'grime' ? B.GRIME_RADIUS : B.TANGLE_RADIUS;
     this.route = def.type === 'flea' ? new FleaRoute(pet, fleaNo) : null;
+    this.knot = def.type === 'vines' ? new Knot(pet, def.puzzle?.hard ?? 1) : null;
     if (def.type === 'fracture') {
       this.limb = pet.limb(def.part);
       this.crackAt = Math.max(0.3, Math.min(0.7, N.copy(this.point).sub(this.limb.from).dot(this.limb.axis) / this.limb.length));
@@ -125,7 +132,7 @@ export class Ailment {
   /** Steps still to do, the current one first. A covered ailment has all of them ahead. */
   get left(): readonly Step[] {
     if (this.stage === 'done') return [];
-    const steps = STEPS[this.type];
+    const { steps } = this;
     return steps.slice(Math.max(0, steps.findIndex((s) => s[0] === this.stage)));
   }
 
@@ -144,6 +151,7 @@ export class Ailment {
     this.hidden = false;
     this.progress = 0;
     this.pull = 0;
+    this.knot?.clear();
     this.look.redraw();
   }
 
@@ -163,6 +171,8 @@ export class Ailment {
   world(pet: Pet, out = new Vector3()): Vector3 {
     if (this.route && this.route.hop >= 0) return out.copy(this.route.at);
     if (this.limb) return this.limbAt(pet, this.crackAt, out);
+    const vine = this.knot?.next();
+    if (vine) return vine.at(out);
     return this.seat(pet, out);
   }
 

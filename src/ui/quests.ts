@@ -1,7 +1,6 @@
 // The quest lines on the HUD: what is wrong, never which tool to use. Portrait keeps one row of round icons, and only
 // the line being told opens its words; landscape has room for all of them.
 import { BALANCE as B } from '../data/balance';
-import { STEPS } from '../data/care';
 import type { AilmentType, QuestDef } from '../data/levels';
 import type { Ailment } from '../pet/ailments';
 import { iconFilter, questIcon } from '../story/art';
@@ -27,7 +26,7 @@ export interface QuestRow {
 export function questShare(q: QuestDef, all: readonly Ailment[]): number {
   let done = 0, steps = 0;
   for (const id of q.ids) {
-    const a = all[id], n = STEPS[a.type].length;
+    const a = all[id], n = a.steps.length;
     steps += n;
     done += a.done ? n : n - a.left.length + a.progress;
   }

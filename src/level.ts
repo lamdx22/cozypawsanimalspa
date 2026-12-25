@@ -2,7 +2,7 @@
 // Reach, bath, hints and the end scenes are in play/; every tool is in tools/.
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { BALANCE as B } from './data/balance';
-import { HURTS, STEPS, WASH, type RubberTool } from './data/care';
+import { HURTS, WASH, type RubberTool } from './data/care';
 import { COATS, type Coat } from './data/coats';
 import { levelBus, type LevelPhase } from './data/events';
 import { LEVELS, type LevelDef, type StationId, type ToolId, type VisitDef } from './data/levels';
@@ -25,6 +25,7 @@ import { Pet, type Hold, type SkinHit } from './pet/pet';
 import { BathRun } from './play/bath';
 import { Ending } from './play/ending';
 import { Hints, lessonOf } from './play/hints';
+import { PuzzleRun } from './play/puzzle';
 import { reach } from './play/reach';
 import { aimOf, fingerFor, isHeld } from './tools/aim';
 import { Bandage } from './tools/bandage';
@@ -138,7 +139,7 @@ export class Level {
     const pet = (this.pet = new Pet(this.def.pet, model, coatOf(this.def), SPECIES[this.def.pet], QUALITY[world.stage.quality].shells));
     world.stage.scene.add(pet.group);
     this.ailments = buildAilments(this.def.visits, index, pet);
-    this.jobs = this.ailments.reduce((n, a) => n + STEPS[a.type].length, 0);
+    this.jobs = this.ailments.reduce((n, a) => n + a.steps.length, 0);
     this.actions = {
       tweezers: this.pick, sponge: new Sponge(), scrubber: new Scrubber(), shower: new Shower(), dryer: new Dryer(), bandage: new Bandage(), brush: new Brush(),
       cotton: new Cotton(), ointment: new Ointment(), icepack: new IcePack(), xray: new XRayScan(), wrap: new Wrap(), thermometer: this.thermo, syrup: this.syrup,
@@ -146,7 +147,7 @@ export class Level {
     };
     const { stage } = world;
     this.care = {
-      ...world, pet, all: this.ailments, bath: null, k: this.k,
+      ...world, pet, all: this.ailments, bath: null, puzzle: null, k: this.k,
       finish: (a) => this.finish(a),
       remind: (tool) => this.think(tool),
       px: (at) => screenPx(stage, at, PX),
@@ -202,6 +203,7 @@ export class Level {
     hud.thought(null);
     this.ending.dispose();
     this.care.bath?.stop();
+    for (const a of this.ailments) a.knot?.dispose();
     this.pet.dispose();
   }
 
@@ -215,6 +217,16 @@ export class Level {
 
   get station(): StationId {
     return this.table.station;
+  }
+
+  /** Something small has to be looked at: the camera goes nearer, and leaves out what is above this height. Null: the whole pet. */
+  get near(): number | null {
+    const run = this.care.puzzle, { pet } = this;
+    if (this.phase === 'won' || this.phase === 'lost' || !run || run.solved || !run.a.open) return null;
+    let top = pet.eyes + 0.24;
+    // What can be cared for in the meantime has to be seen as well; the tweezers have the vines to do first.
+    for (const a of this.ailments) if (a !== run.a && a.open && a.cure !== 'tweezers') top = Math.max(top, a.point.y + 0.16);
+    return Math.min(pet.model.top, top);
   }
 
   private get table(): VisitDef {
@@ -243,6 +255,8 @@ export class Level {
     water.reset();
     const bath = this.ailments.find((a) => a.type === 'bath' && a.visit === visit);
     c.bath = bath ? new BathRun(c, bath) : null;
+    const asks = this.ailments.find((a) => a.knot && a.visit === visit);
+    c.puzzle = asks ? new PuzzleRun(asks, asks.knot!, (cost) => this.slipUp(cost)) : null;
     if (bath) {
       this.keepClear();
       water.fill(1, true);
@@ -563,7 +577,7 @@ export class Level {
   /** Every job a tool has in this visit is done. Tools without a job never finish. */
   private toolFinished(id: RubberTool): boolean {
     const mine = this.mine();
-    if (!mine.some((a) => STEPS[a.type].some((s) => s[1] === id))) return false;
+    if (!mine.some((a) => a.steps.some((s) => s[1] === id))) return false;
     // Soaped all over: the step only waits for the scrubbing brush, the sponge has done its share.
     return !mine.some((a) => a.left.some((s) => s[1] === id && !(s[0] === 'dirty' && this.soaped)));
   }
@@ -591,6 +605,15 @@ export class Level {
     if (cure) this.think(cure);
     levelBus.emit('wrong', { id: near.id, tool: this.tool! });
     this.checkLost();
+  }
+
+  /** A wrong guess in a puzzle: a small thing, and never the one that ends the round. */
+  private slipUp(cost: number): void {
+    const { hud, audio } = this.w;
+    this.comfort = Math.max(Math.min(this.comfort, cost), this.comfort - cost);
+    this.pet.setComfort(this.comfort);
+    hud.lose(this.comfort);
+    audio.voice(this.def.pet, 'sad');
   }
 
   private checkLost(): void {
@@ -734,7 +757,7 @@ export class Level {
 
     if (this.phase === 'intro' && this.time >= B.INTRO_SEC) this.begin();
     if (this.phase === 'move') this.moving(before);
-    if (this.phase === 'care' && this.def.drain > 0) {
+    if (this.phase === 'care' && this.def.drain > 0 && !c.puzzle?.thinking) {
       this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
       pet.setComfort(this.comfort);
       hud.setComfort(this.comfort);
@@ -863,6 +886,15 @@ export class Level {
   /** How clearly every wound can be seen that the bath brings to light, 0..1, also while the player cannot work on it yet. */
   peek(): { id: number; type: string; shown: number }[] {
     return this.ailments.filter((a) => a.buried).map((a) => ({ id: a.id, type: a.type, shown: Math.floor(a.shown * 1000) / 1000 }));
+  }
+
+  /** The puzzle of this visit for the test port: what can be touched, and which is right. `at` in CSS pixels. */
+  puzzle(): { kind: string; hard: number; started: boolean; solved: boolean; wrongs: number; options: { id: string; ok: boolean; at: [number, number] }[]; next: string | null } | null {
+    const run = this.care.puzzle;
+    if (!run || !run.a.open) return null;
+    const { board: b } = run;
+    const options = b.choices().map((o) => (screenPx(this.w.stage, o.at(V), W), { id: o.id, ok: o.ok, at: [W.x, W.y] as [number, number] }));
+    return { kind: b.kind, hard: b.hard, started: run.started, solved: run.solved, wrongs: run.wrongs, options, next: b.next()?.id ?? null };
   }
 
   /** The tool the player should use now, `treat` when the snack is due, null while nothing can be done. */
