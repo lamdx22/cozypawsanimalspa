@@ -29,6 +29,39 @@ export function spinesOf(shape: BufferGeometry, fur: BufferGeometry): SpineModel
   return { shape, beside };
 }
 
+/** The spine whose point comes closest to a place, on one bone: both ends in the rest pose. */
+export function spineNear({ shape }: SpineModel, bone: number, at: Vector3): { root: Vector3; tip: Vector3 } | null {
+  const pos = shape.getAttribute('position'), mask = shape.getAttribute('aMask'), tag = shape.getAttribute('aBone'), index = shape.index!, p = new Vector3();
+  let tip = -1, best = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    if (tag.getX(i) !== bone || mask.getW(i) < 0.95) continue;
+    const d = p.fromBufferAttribute(pos, i).distanceToSquared(at);
+    if (d < best) {
+      best = d;
+      tip = i;
+    }
+  }
+  if (tip < 0) return null;
+  // All corners that hang together with that point are its cone; those at the bottom are its root.
+  const mine = new Set([tip]);
+  for (let grown = true; grown;) {
+    grown = false;
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2), n = (mine.has(a) ? 1 : 0) + (mine.has(b) ? 1 : 0) + (mine.has(c) ? 1 : 0);
+      if (n === 0 || n === 3) continue;
+      mine.add(a).add(b).add(c);
+      grown = true;
+    }
+  }
+  const root = new Vector3();
+  let n = 0;
+  for (const i of mine) if (mask.getW(i) < 0.05) {
+    root.add(p.fromBufferAttribute(pos, i));
+    n++;
+  }
+  return n ? { root: root.divideScalar(n), tip: new Vector3().fromBufferAttribute(pos, tip) } : null;
+}
+
 const vertex = /* glsl */ `
 #define SPOTS ${MAX_SPOTS}
 attribute float aBone;
@@ -38,6 +71,7 @@ uniform mat4 uBones[${FUR_BONES}];
 uniform vec4 uSpot[SPOTS], uSpotAmt[SPOTS], uSpotCol[SPOTS];
 uniform int uSpotCount;
 uniform vec3 uSecond;
+uniform float uBristle, uTime;
 uniform vec4 uHat;             // rest place of a closed hat, its radius, 0 without one
 uniform vec3 uHatIs;           // how high it is inside: in the middle, at the rim; how far it has come down
 varying vec3 vRest, vN, vToEye, vCoat, vMudCol;
@@ -60,6 +94,8 @@ void main() {
   float foam = smoothstep(0.2, 0.75, aBath.y);
   // Foam sticks to them in a thick sleeve and leaves the points free.
   p += normal * (foam * 0.011 * smoothstep(1.0, 0.55, aMask.a) + smoothstep(-0.1, 0.2, mud) * 0.007);
+  // On end: every point stands out further from the middle of the animal, and trembles.
+  p += normalize(p - vec3(0.0, 0.52, 0.0)) * (uBristle * aMask.a * (0.055 + 0.012 * sin(uTime * 55.0 + p.x * 40.0 + p.y * 31.0)));
   // Under a hat they are pressed flat, or they would come out through it.
   if (uHatIs.z > 0.0) {
     float r = length(p.xz - uHat.xz) / uHat.w;
@@ -122,6 +158,8 @@ export class Spines {
   private readonly beside: Uint32Array;
   private readonly hat = { uHat: { value: new Vector4() }, uHatIs: { value: new Vector3() } };
   private seen = 0;
+  /** 0..1 how far they stand on end. */
+  readonly bristle = { value: 0 };
 
   constructor(model: SpineModel, uniforms: FurUniforms, bath: BufferAttribute) {
     this.bath = bath;
@@ -130,7 +168,7 @@ export class Spines {
     const g = model.shape.clone();
     g.userData.own = true;
     g.setAttribute('aBath', this.own);
-    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...(uniforms as unknown as ShaderMaterial['uniforms']), ...this.hat }, vertexShader: vertex, fragmentShader: fragment }));
+    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...(uniforms as unknown as ShaderMaterial['uniforms']), ...this.hat, uBristle: this.bristle }, vertexShader: vertex, fragmentShader: fragment }));
     this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false;
   }
 

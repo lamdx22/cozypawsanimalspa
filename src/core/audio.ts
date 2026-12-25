@@ -2,19 +2,19 @@
 import type { PetId, ToolId } from '../data/levels';
 import { rand } from './tween';
 
-export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray';
+export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray' | 'sand';
 export type MusicId = 'spa' | 'clinic' | 'garden' | 'off';
 export type Mood = 'sad' | 'happy' | 'yawn' | 'purr' | 'giggle' | 'ouch' | 'gasp';
 export type PopId = 'leaf' | 'thorn' | 'burr' | 'goo' | 'stinger' | 'splinter';
 
 /** How loud each loop gets. */
-const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1 };
+const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1, sand: 0.3 };
 
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const TOOL_NOTE: Record<ToolId, number> = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
-  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82,
+  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, glove: 75, polish: 87, mist: 90,
 };
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
@@ -46,6 +46,8 @@ interface Loop { gain: GainNode; want: number; last: number }
 export class GameAudio {
   sound = true;
   music = true;
+  /** The pet speaks from under something. */
+  muffled = false;
   private ctx: AudioContext | null = null;
   private sfx!: GainNode;
   private tune!: GainNode;
@@ -216,6 +218,16 @@ export class GameAudio {
       const s = this.source(), band = this.filter('bandpass', 5200, 0.7), g = ctx.createGain();
       g.gain.value = 0.5;
       lfo(6, 0.35, g.gain);
+      s.connect(band).connect(g).connect(out);
+      s.start();
+    }
+    {
+      // Grains: high and dry, never quite even.
+      const out = make('sand');
+      const s = this.source(), band = this.filter('bandpass', 6200, 0.9), g = ctx.createGain();
+      g.gain.value = 0.6;
+      lfo(17, 0.3, g.gain);
+      lfo(5.3, 1400, band.frequency);
       s.connect(band).connect(g).connect(out);
       s.start();
     }
@@ -516,6 +528,90 @@ export class GameAudio {
     if (this.ready) [76, 72, 67].forEach((n, i) => this.bell(n - 12, 1.5, 0.24, i * 0.42));
   }
 
+  // ---- small jobs (src/play/jobs) ------------------------------------------------------------------------------
+
+  /** Tin on a head: `n` the swing it is on, 0 when it is grabbed, -1 when it falls back, -2 when it walks into something. */
+  bucket(n: number): void {
+    if (!this.ready) return;
+    if (n < 0) {
+      this.tone(n === -1 ? 150 : 215, 0.2, n === -1 ? 0.5 : 0.2, { to: n === -1 ? 95 : 180 });
+      this.tone(n === -1 ? 610 : 790, 0.1, n === -1 ? 0.13 : 0.06, { type: 'triangle' });
+      return;
+    }
+    const f = 190 + n * 24;
+    this.tone(f, 0.13, n ? 0.42 : 0.2, { to: f * 0.82 });
+    this.tone(f * 3.3, 0.12, n ? 0.12 : 0.05, { type: 'triangle' });
+    if (n) this.hiss(1500 + n * 160, 1.6, 0.09, 0.22, { to: 900 });
+  }
+
+  /** It comes off with a pop. */
+  cork(): void {
+    if (!this.ready) return;
+    this.tone(210, 0.12, 0.6, { to: 640 });
+    this.hiss(1200, 0.9, 0.06, 0.34);
+  }
+
+  /** A pinch of sand trickles. */
+  grains(n: number): void {
+    if (!this.ready) return;
+    for (let i = 0; i < Math.min(n, 4); i++) this.hiss(rand(5200, 7600), 2.4, 0.07, 0.14, { at: i * rand(0.05, 0.08) });
+  }
+
+  /** Meltwater: higher the less ice there is. */
+  drip(k: number): void {
+    if (!this.ready) return;
+    const f = 900 + k * 700 + rand(-90, 90);
+    this.tone(f, 0.06, 0.16, { to: f * 1.5 });
+  }
+
+  /** The n-th lump of ice is gone. */
+  thaw(n: number): void {
+    if (!this.ready) return;
+    this.hiss(3000, 2.5, 0.06, 0.25);
+    [84, 88, 91].slice(0, n).forEach((m, i) => this.bell(m + n * 2, 0.8, 0.15, 0.03 + i * 0.07));
+  }
+
+  /** Teeth in the cold. */
+  chatter(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 6; i++) this.tone(1500 + (i % 2) * 260, 0.022, 0.07, { type: 'square', at: i * 0.062 });
+  }
+
+  /** Spines on end: a dry rattle and a small huff. */
+  bristle(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 5; i++) this.hiss(2600 + i * 420, 3, 0.03, 0.2, { at: i * 0.03 });
+    this.hiss(900, 0.8, 0.14, 0.2, { at: 0.12, to: 1500 });
+  }
+
+  /** A tuft lets go: soft, a little higher each time. */
+  fluff(n: number): void {
+    if (!this.ready) return;
+    this.hiss(1500 + n * 260, 1.4, 0.06, 0.16);
+    this.tone(420 + n * 60, 0.05, 0.1, { to: 560 + n * 80 });
+  }
+
+  /** Something soft lands and springs. */
+  bounce(n: number): void {
+    if (!this.ready) return;
+    const f = 230 + n * 34;
+    this.tone(f, 0.16, 0.34, { to: f * 1.7 });
+  }
+
+  /** Ah... choo. */
+  sneeze(): void {
+    if (!this.ready) return;
+    this.hiss(3200, 0.8, 0.16, 0.42, { to: 900 });
+    this.tone(720, 0.12, 0.2, { to: 300 });
+  }
+
+  /** A heavy ear drops back. */
+  flop(): void {
+    if (!this.ready) return;
+    this.tone(180, 0.11, 0.34, { to: 95 });
+    this.hiss(3800, 1.2, 0.12, 0.14, { at: 0.02 });
+  }
+
   // ---- story ---------------------------------------------------------------------------------------------------
 
   /** Quack starts to talk: one or two short quacks, a little different for every line. */
@@ -593,9 +689,9 @@ export class GameAudio {
   /** The pet's own voice. */
   voice(pet: PetId, mood: Mood): void {
     if (!this.ready) return;
-    const ctx = this.ctx!, v = VOICE[pet], t = ctx.currentTime;
+    const ctx = this.ctx!, v = VOICE[pet], t = ctx.currentTime, shut = this.muffled ? 0.42 : 1;
     const cry = (at: number, dur: number, f0: number, f1: number, f2: number, vol: number) => {
-      const o = ctx.createOscillator(), band = this.filter('bandpass', v.q, 2.2), low = this.filter('lowpass', v.q * 2.2), g = ctx.createGain();
+      const o = ctx.createOscillator(), band = this.filter('bandpass', v.q, 2.2), low = this.filter('lowpass', v.q * 2.2 * shut), g = ctx.createGain();
       o.type = v.type;
       const s = t + at, j = rand(0.96, 1.05);
       o.frequency.setValueAtTime(f0 * j, s);

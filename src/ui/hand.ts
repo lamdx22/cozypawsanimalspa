@@ -4,7 +4,7 @@ import { iconSrc } from './icons';
 
 export type HandKind =
   | 'rub' | 'slow' | 'scrub' | 'pull' | 'tap' | 'taps' | 'carry' | 'spoon' | 'hold' | 'spiral' | 'search' | 'circle'
-  | 'sweep' | 'line' | 'zigzag';
+  | 'sweep' | 'line' | 'zigzag' | 'wiggle' | 'tug' | 'tip';
 
 export interface HandPlan {
   kind: HandKind;
@@ -19,16 +19,17 @@ export interface HandPlan {
   /** Which way to pull, -1 or 1. */
   out: number;
   k: number;
-  /** Pixels x, y, x, y... the hand goes along: `sweep`, `line` and `zigzag`. */
+  /** Pixels x, y, x, y... the hand goes along: `sweep`, `line` and everything in play/jobs. */
   path?: readonly number[];
 }
 
 /** Seconds one gesture takes. */
 const ACT: Record<HandKind, number> = {
   rub: 2, slow: 3, scrub: 1.8, pull: 1.3, tap: 0.9, taps: 2.6, carry: 0.6, spoon: 1.3, hold: 2.4, spiral: 2.8, search: 3, circle: 3, sweep: 4.2, line: 2.6, zigzag: 2.8,
+  wiggle: 2.2, tug: 1.1, tip: 3,
 };
 /** These stay on one spot: a ring lies on it and fills. The number is where in the gesture it starts. */
-const RING: Partial<Record<HandKind, number>> = { hold: 0, search: 0.6, circle: 0.6, spoon: 0.1 };
+const RING: Partial<Record<HandKind, number>> = { hold: 0, search: 0.6, circle: 0.6, spoon: 0.1, tip: 0.4 };
 
 /** The icons of the tools in tools/aim.ts: the working end in parts of the picture, the width of the picture in world units, and
  * where the handle points, clockwise from up, for those that turn it towards the finger. */
@@ -188,6 +189,21 @@ export class Hand {
         y += Math.sin(go * Math.PI * 2) * r;
         break;
       }
+      case 'wiggle': // from side to side, wide
+        this.along(p.path!, 0.5 + 0.5 * Math.sin(a * Math.PI * 6));
+        x = this.x;
+        y = this.y;
+        break;
+      case 'tug': // takes hold, then moves away with it
+        this.along(p.path!, ease.inOut(Math.max(0, (a - 0.2) / 0.8)));
+        x = this.x;
+        y = this.y;
+        break;
+      case 'tip': // brings it there and stays
+        this.along(p.path!, ease.inOut(Math.min(1, a / 0.4)));
+        x = this.x;
+        y = this.y;
+        break;
       case 'sweep':
       case 'line':
       case 'zigzag':

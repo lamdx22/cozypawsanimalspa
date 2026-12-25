@@ -4,10 +4,12 @@ export type PartId = 'head' | 'body' | 'arm_L' | 'arm_R' | 'leg_L' | 'leg_R' | '
 /** Tên icon trong src/assets/icons; node 3D là 'tool_' + id. */
 export type ToolId =
   | 'tweezers' | 'sponge' | 'scrubber' | 'shower' | 'dryer' | 'bandage' | 'brush' | 'treat'
-  | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier';
+  | 'cotton' | 'ointment' | 'icepack' | 'xray' | 'wrap' | 'thermometer' | 'syrup' | 'stethoscope' | 'eyedrops' | 'magnifier'
+  | 'glove' | 'polish' | 'mist';
 export type AilmentType =
   | 'bath' | 'mud' | 'grime' | 'goo' | 'leaf' | 'thorn' | 'burr' | 'scratch' | 'tangle' | 'flea'
-  | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter';
+  | 'cut' | 'sting' | 'bump' | 'rash' | 'fracture' | 'fever' | 'tummy' | 'red_eye' | 'splinter'
+  | 'rinse' | 'stuck' | 'sand_ear' | 'quill' | 'shed' | 'ice' | 'cough' | 'dull_shell';
 export type StationId = 'spa' | 'clinic';
 /** Tên node trong props.glb. acc_collar gắn vào a_collar, còn lại gắn vào a_hat. */
 export type AccessoryId = 'acc_bow' | 'acc_flower' | 'acc_crown' | 'acc_partyhat' | 'acc_leafhat' | 'acc_collar';
@@ -20,8 +22,10 @@ export interface AilmentDef {
   dir: Dir;
   /** Id vết phải xong trước. Tới lúc đó vết này không tồn tại với người chơi: không vẽ, không có trong state(). */
   appears?: number;
-  /** Màu chính của leaf, mud, grime, goo khi chuyện nói tới một chất cụ thể (cát, sơn, caramel), dạng '#rrggbb'. Bỏ trống là màu gốc. */
+  /** Màu chính của leaf, mud, grime, goo, rinse khi chuyện nói tới một chất cụ thể (cát, sơn, caramel), dạng '#rrggbb'. Bỏ trống là màu gốc. */
   tint?: string;
+  /** quill: vật cắm trên gai. */
+  look?: 'apple' | 'leaf' | 'paper';
 }
 
 export interface VisitDef {

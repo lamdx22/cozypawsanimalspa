@@ -128,6 +128,21 @@ export const BALANCE = {
   LENS_RADIUS: 0.1,
   LENS_SEC: 0.7,
 
+  // Việc chăm sóc nhỏ (M10_DESIGN mục 1), mã ở src/play/jobs. Mọi *_PX nhân k
+  WIGGLE_COUNT: 6, // stuck: đổi bên chừng này lần thì xô lỏng
+  WIGGLE_PX: 36, // mỗi lần sang bên ít nhất chừng này
+  BUCKET_SLIP_PX: 50, // xô còn chặt mà nhấc quá chừng này thì tuột tay, rơi lại
+  BUCKET_LIFT_PX: 80,
+  EAR_TILT_DEG: 70, // sand_ear: nghiêng tai khỏi đầu chừng này thì cát chảy hết cỡ
+  EAR_SOFT_DEG: 45, // từ đây cát đã rỉ, chảy chậm
+  EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
+  QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
+  QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
+  SHED_STROKES: 5, // shed: số nhát chải
+  SHED_PX: 150, // mỗi nhát từ trên xuống ít nhất chừng này, không quá chiều cao thân bé trên màn hình
+  SHED_BACK_PX: 60, // không nhấc tay: đưa lược ngược lên chừng này thì được nhát kế
+  MELT_SEC: 1.2, // ice: gió ấm trên mỗi mặt băng, cộng dồn
+
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
   HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ

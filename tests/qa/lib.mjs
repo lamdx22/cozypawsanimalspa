@@ -219,6 +219,7 @@ export class Game {
   async job(id, { tries = 6 } = {}) {
     let a = await this.a(id);
     if (!a || a.done) return true;
+    if (a.job) return this.chore(id);
     const was = a.stage, W = this.w, k = this.k, px = (n) => (n * k) / W, py = (n) => (n * k) / this.h;
     for (let i = 0; i < tries; i++) {
       a = await this.a(id);
@@ -270,6 +271,41 @@ export class Game {
       if (!n || n.stage !== was) { this.log.push(`${id} ${a.type}:${was} x${i + 1}`); return true; }
     }
     this.log.push(`${id} ${a.type}:${was} FAILED after ${tries}`);
+    return false;
+  }
+  /** One of the small jobs of src/play/jobs, done the way state().ailments[].job says: the gesture and its way, read again for every bit
+   * of it. `pace` 1 is an easy hand, `think` the milliseconds it waits before each; `onBit` is told before each one. Returns the seconds it took, or false. */
+  async chore(id, { pace = 1, limit = 40, onBit, think = 0 } = {}) {
+    const t0 = Date.now(), first = await this.a(id), TOOLS = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish' };
+    await this.tool(TOOLS[first.type]);
+    let bit = 0;
+    while (Date.now() - t0 < limit * 1000) {
+      const a = await this.a(id);
+      if (!a || a.done || !a.job) { if (this.touches.size) await this.up(); return (Date.now() - t0) / 1000; }
+      const { do: how, path } = a.job, end = path.at(-1);
+      if (think) await sleep(think);
+      await onBit?.(a, bit++);
+      switch (how) {
+        case 'wiggle': {
+          await this.down((path[0][0] + end[0]) / 2, path[0][1]);
+          for (let i = 0; i < 14; i++) { await this.go([i % 2 ? path[0] : end], 230 / pace); const n = await this.a(id); if (!n || n.stage !== a.stage) break; await onBit?.(n, bit++); }
+          await this.up();
+          break;
+        }
+        case 'tug': await this.down(...path[0]); await sleep(90); await this.go(path.slice(1), 420 / pace); await sleep(60); await this.up(); break;
+        case 'line': await this.down(...path[0]); await sleep(60); for (let i = 1; i < 5; i++) { const f = i / 4; await this.go([[path[0][0] + (end[0] - path[0][0]) * f, path[0][1] + (end[1] - path[0][1]) * f]], 130 / pace); const n = await this.a(id); if (n) await onBit?.(n, bit++); } await sleep(40); await this.up(); break;
+        case 'tip': await this.down(...path[0]); await this.go(path.slice(1), 450 / pace);
+          for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done) break; await onBit?.(n, bit++); }
+          await this.up(); break;
+        case 'hold': await this.down(...path[0]);
+          for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done || n.job.path[0].some((v, j) => Math.abs(v - path[0][j]) > 0.04)) break; await onBit?.(n, bit++); }
+          await this.up(); break;
+        default: throw new Error('no gesture ' + how);
+      }
+      await sleep(250);
+    }
+    if (this.touches.size) await this.up();
+    this.log.push(`${id} ${first.type} not done after ${limit} s: ${JSON.stringify((await this.a(id))?.job)}`);
     return false;
   }
   /** The wound as soon as it can be seen; the pet moves and may hide it for a while. */

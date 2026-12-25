@@ -5,6 +5,7 @@ import type { PopId } from '../core/audio';
 import { clamp, ease, rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
 import { screenColor } from '../pet/dye';
+import type { Job } from '../play/jobs/job';
 import type { Care, ToolAction, Touch } from './types';
 
 const V = new Vector3();
@@ -15,12 +16,14 @@ const grabbed = (a: Ailment): PopId => (a.type === 'sting' ? 'stinger' : (a.type
 
 export class Tweezers implements ToolAction {
   private held: Ailment | null = null;
+  /** Something with a way of its own to come off, see play/jobs. */
+  private job: Job | null = null;
   private x0 = 0;
   private y0 = 0;
   private tick = 0;
 
   get holding(): boolean {
-    return this.held !== null;
+    return this.held !== null || this.job?.holding === true;
   }
 
   work(c: Care, t: Touch, reach: readonly Ailment[], dt: number): boolean {
@@ -30,6 +33,10 @@ export class Tweezers implements ToolAction {
       if (a.type === 'flea') {
         this.catchFlea(c, a);
         return true;
+      }
+      if (a.job) {
+        this.job = a.job;
+        return a.job.work(c, t, dt);
       }
       this.held = a;
       this.x0 = t.x;
@@ -44,6 +51,7 @@ export class Tweezers implements ToolAction {
 
   /** While something is held every other rule waits. */
   drag(c: Care, t: Touch, dt: number): boolean {
+    if (this.job?.holding) return this.job.work(c, t, dt);
     const a = this.held;
     if (!a) return false;
     const need = B.PULL_PX[grabbed(a)] * c.k;
@@ -135,6 +143,8 @@ export class Tweezers implements ToolAction {
   idle(): void {}
 
   release(c: Care): void {
+    this.job?.release?.(c);
+    this.job = null;
     if (this.held) {
       this.held.pull = 0;
       this.held.nudge();

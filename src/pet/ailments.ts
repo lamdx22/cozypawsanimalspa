@@ -3,9 +3,11 @@
 import { Vector3 } from 'three';
 import type { Mesh } from 'three';
 import { BALANCE as B } from '../data/balance';
-import { EXAM, HARMLESS, SEEN, STEPS, type RubberTool, type StageId, type Step, type Verdict } from '../data/care';
+import { EXAM, HARMLESS, SEEN, stepsOf, type RubberTool, type StageId, type Step, type Verdict } from '../data/care';
 import type { AilmentDef, AilmentType, VisitDef } from '../data/levels';
 import type { Stage } from '../core/stage';
+import { makeJob } from '../play/jobs';
+import type { Job } from '../play/jobs/job';
 import { PLAIN } from './dye';
 import { FleaRoute } from './flea';
 import { halves, Hug } from './hug';
@@ -18,6 +20,7 @@ import { settle } from './seat';
 const LIFT: Record<AilmentType, number> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
+  rinse: 0.03, stuck: 0, sand_ear: 0.03, quill: 0.1, shed: 0, ice: 0, cough: 0, dull_shell: 0,
 };
 
 /** Wounds that lie flat on the skin need room, as half widths: they move to where the player sees them whole. */
@@ -34,6 +37,7 @@ export class Ailment {
   readonly visit: number;
   readonly def: AilmentDef;
   readonly type: AilmentType;
+  readonly steps: readonly Step[];
   stage: StageId;
   /** 0..1 inside the current stage. */
   progress = 0;
@@ -76,6 +80,8 @@ export class Ailment {
   /** How far the wound had to shrink to fit on a thin leg; its plaster shrinks with it. */
   fit = 1;
   readonly route: FleaRoute | null;
+  /** A care job with a gesture of its own, see play/jobs. */
+  readonly job: Job | null;
   private readonly look: Look;
   /** Lets the hair under the plaster stand up again, 1 flat .. 0 free. */
   private press: ((amount: number) => void) | null = null;
@@ -89,7 +95,8 @@ export class Ailment {
     this.color = def.tint ?? PLAIN[def.type] ?? '#ffffff';
     this.hidden = def.appears !== undefined;
     this.shown = this.hidden ? 0 : 1;
-    this.stage = locked ? 'covered' : STEPS[def.type][0][0];
+    this.steps = stepsOf(def, pet.nature.hide === 'skin');
+    this.stage = locked ? 'covered' : this.steps[0][0];
     this.spin = ((id * 2.4) % 6.28) - 3.14;
     const spot = pet.place(def.part, def.dir), room = ROOM[def.type];
     if (spot.missed && def.type !== 'bath') console.warn(`[level ${level + 1}] ailment ${id} (${def.type} on ${def.part}) misses the skin, using the nearest point`);
@@ -104,7 +111,8 @@ export class Ailment {
       this.limb = pet.limb(this.bone);
       this.crackAt = Math.max(0.3, Math.min(0.7, N.copy(this.point).sub(this.limb.from).dot(this.limb.axis) / this.limb.length));
     }
-    this.look = makeLook(this, pet);
+    this.job = makeJob(this, pet);
+    this.look = this.job ?? makeLook(this, pet);
     this.look.redraw();
   }
 
@@ -125,7 +133,7 @@ export class Ailment {
   /** Steps still to do, the current one first. A covered ailment has all of them ahead. */
   get left(): readonly Step[] {
     if (this.stage === 'done') return [];
-    const steps = STEPS[this.type];
+    const { steps } = this;
     return steps.slice(Math.max(0, steps.findIndex((s) => s[0] === this.stage)));
   }
 
@@ -161,6 +169,7 @@ export class Ailment {
 
   /** Middle of the thing in the world. */
   world(pet: Pet, out = new Vector3()): Vector3 {
+    if (this.job) return this.job.at(out);
     if (this.route && this.route.hop >= 0) return out.copy(this.route.at);
     if (this.limb) return this.limbAt(pet, this.crackAt, out);
     return this.seat(pet, out);
@@ -230,7 +239,9 @@ export function buildAilments(visits: readonly VisitDef[], index: number, pet: P
       const made = new Ailment(out.length, visit, a, pet, index, bath && (a.type === 'scratch' || a.type === 'tangle'), a.type === 'flea' ? fleas++ : 0, spots.filter((_, i) => i !== out.length));
       spots[made.id].copy(made.point);
       made.asleep = visit > 0;
-      made.buried = a.appears !== undefined && out[a.appears].type === 'bath' && SEEN.includes(a.type);
+      const over = a.appears === undefined ? null : out[a.appears].type;
+      made.buried = (over === 'bath' && SEEN.includes(a.type)) || over === 'stuck';
+      if (over === 'stuck') made.lit = 1; // under a bucket everything is there from the start
       out.push(made);
     }
   });
