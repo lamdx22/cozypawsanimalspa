@@ -183,7 +183,7 @@ Kết quả, bước 6. Tính cả sáu bước: không sai 0.80-0.84, sai 2 l�
 | chậm gấp 3, không sai | thắng, 1 sao |
 | chậm gấp 5, không sai | thua ở mọi level từ 4 |
 
-Test phải sửa khi lên M10 (chưa sửa `docs/TEST_PLAN.md`): F-04 đang đợi 20 giây không chạm, nay chỉ tụt trong 8 giây đầu, muốn đo đủ 20 giây thì giữ ngón ở chỗ trống; F-06 thua ở lượt 2 bằng cách làm sai, không phải bằng cách chờ. Thêm một ca: không chạm 30 giây ở level 9, Comfort chỉ giảm bằng 8 giây `drain`, chạm lại thì giảm tiếp.
+Ca kiểm thử: F-04 và F-06 đổi, thêm F-12, F-13, F-14. Viết sẵn trong `docs/M10_TESTS.md`.
 
 ### Đo giây
 
@@ -402,6 +402,19 @@ Hiện nay:
 | 5 | 13 | 18/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 31-98 giây |
 | 6 | 13 | 19/24 | 9, 12, 15, 18, 21, 22, 24, 27, 30 | 33-98 giây |
 <!-- / -->
+
+### Ca kiểm thử trong game
+
+Script ở trên chỉ kiểm dữ liệu. Phần chơi thật nằm ở `docs/M10_TESTS.md`, cùng dạng với TEST_PLAN. Khi M10 lên cây chính thì sửa `docs/TEST_PLAN.md` theo bảng này:
+
+| Phải làm | Ca |
+|---|---|
+| Thay hai ca đang có, vì `DRAIN_IDLE_SEC` | F-04, F-06 |
+| Thêm ca không chạm | F-12, F-13, F-14 |
+| Thêm ca cho tám việc nhỏ (bước 2) | J-01 tới J-22: `stuck` J-01 tới J-03; `sand_ear` J-04, J-05; `quill` J-06 tới J-08; `shed` J-09, J-10; `ice` J-11, J-12; `rinse` J-13 tới J-15; `dull_shell` J-15, J-16; `cough` J-17, J-18; chung J-19 tới J-22 |
+| Thêm ca cho hai câu đố (bước 3) | K-01 tới K-17: `vines` K-01 tới K-08; `germ` K-09 tới K-12, K-14, K-17; chung K-13, K-15, K-16 |
+| Thêm ca cho `fleece` (bước 4) | L-01 tới L-09 |
+| Dò lại ca nhắc tới level từ 8 trở lên | danh sách trong M10_TESTS, mục "Ca cũ phải đổi" |
 
 ## 9. Nếu sau này `bunny` và `panda` có dáng mới
 

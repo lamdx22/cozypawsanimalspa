@@ -3,6 +3,9 @@
 Tên node, asset, kiến trúc: `docs/TECH_DESIGN.md`. Dữ liệu 30 level: `docs/LEVELS.md`. Mọi con số cân bằng nằm ở mục 8, là khối code chép
 vào `src/data/balance.ts`; chỗ khác trong tài liệu nhắc tới số thì lấy mục 8 làm chuẩn.
 
+**Bước đút bánh đang tắt từ bản 11** (`TREAT_STEP: false` trong `src/data/balance.ts`; người dùng: "tạm thời bỏ qua bước này, nhưng sau này có thể bổ sung lại"). Việc cuối xong là thắng ngay.
+Mọi chỗ dưới đây nói về `treat`, nút bánh, đút bánh (mục 2, 6, 9, 11, 12) chỉ đúng khi bật lại cờ này.
+
 **Khác gì với bản 20 level đang có trong `src/`**, để dev lần theo; xoá đoạn này khi đã làm xong (Comfort, sao, thua, nhíp, lược, băng dán, bọ: giữ nguyên):
 - **Tắm cả người**: một vết `bath` phủ khắp thú thay cho ba bước tại từng đốm bùn. `mud` còn một bước, thêm `grime` và `goo`. Bỏ trường `under` (mục 5).
 - Level có 1 hoặc 2 lượt ở hai phòng, thêm phase `move` (mục 3), thêm 9 loại vết và 10 dụng cụ (mục 6).
@@ -269,7 +272,7 @@ Không có gợi ý, nhìn màn rộng 360 px một lần, người chơi phải
 |---|---|---|---|
 | **Bị che** | không cần khai báo | `scratch`, `tangle` trong lượt có `bath`: vẽ ngay từ đầu, lông quanh đó còn bẩn. Bôi xà phòng thì bọt phủ lên cả chỗ này | `stage` là `covered` tới khi `bath` của lượt `done`. Mở ra thì nhún một cái kèm vòng sáng |
 | **Ẩn** | `appears: n`, với `n` không phải `bath`. `fever`, `tummy`, `flea` thì luôn theo kiểu này | Không thấy gì, không có trong `state()`, không có dòng nhiệm vụ | Khi `n` `done`: sau 0.3 s vết hiện ra. Xem "Khúc ngoặt" ở mục 12 |
-| **Lộ dần** | `appears: n`, với `n` là `bath`: `cut`, `scratch`, `rash`, `bump`, `sting`, `splinter`, `thorn`, `red_eye` | Hiện mờ khi xối, rõ hẳn khi sấy. Chưa có dòng nhiệm vụ | Trước khi `n` `done` chỉ là hình. Xem "Lộ dần" ngay dưới |
+| **Lộ dần** | `appears: n`, với `n` là `bath`: `cut`, `scratch`, `rash`, `bump`, `sting`, `splinter`, `thorn`, `red_eye` | Hiện mờ khi xối, rõ hẳn khi sấy. Chưa có dòng nhiệm vụ | Trước khi `n` `done` chỉ là hình, trừ nét mặt bé. Xem "Lộ dần" ngay dưới |
 | **Ngủ** | vết của lượt sau | Vẽ bình thường nhưng đứng yên, dòng nhiệm vụ mờ 50% | Không nằm trong tầm với của dụng cụ nào, nên không làm được và không bị tính sai. Thức dậy khi vào lượt của nó |
 
 **Lộ dần** (level 4, 7, 11, 16, 24, 26, 30). Vết vẫn ở đó từ đầu, chỉ là bẩn và bọt che mất. Tính theo **chính chỗ có vết**, không theo `progress` của cả bước:
@@ -286,6 +289,7 @@ Không có gợi ý, nhìn màn rộng 360 px một lần, người chơi phải
 - Chỉ đậm lên, không bao giờ mờ đi, và không có bước nhảy nào nhìn ra được. Bước tắm tự xong nốt cũng vậy: chỗ có vết chuyển mềm, và rõ hẳn trong 0.3 s sau khi `bath` `done`, dù lông quanh đó còn đang tự khô.
 - `red_eye`: mắt không bao giờ có bọt, nên lấy theo lông quanh mắt.
 - Trước khi tắm xong, vết chỉ là hình: không dụng cụ nào chạm được, không bị trừ, không có trong `ailments` của `state()`, không có dòng nhiệm vụ, gợi ý không nhắc tới.
+- **Riêng nét mặt bé thì tính sớm hơn.** Vết đau (danh sách ở mục 9) lộ từ 0.6 (`LIGHT_HURTS`) trở lên là bé đã đau, mặt nền thôi cười, dù chưa ai chữa được vết đó. Người chơi thấy rõ vết lúc nào thì mặt bé đổi lúc đó, không đợi tắm xong.
 - Hook cho QA có trường `peek`: độ lộ 0 tới 1 của từng vết này (xối xong khoảng 0.5, sấy xong là 1). Đừng nhầm với class `peek` của nhiệm vụ đang nở (mục 10).
 
 Vết ẩn hay lộ dần của lượt sau thì ngủ tiếp tới khi chuyển phòng. Dụng cụ của lượt này còn vết ẩn cần tới thì **chưa** hiện dấu tích. Lượt chỉ kết thúc khi mọi vết của lượt, kể cả vết của khúc ngoặt, đã `done`.
@@ -555,6 +559,7 @@ export const BALANCE = {
   BATH_MISSED_STEP: 0.04,
   BATH_LAST_FROM: 0.7, // phủ tới đây thì phần còn lại sáng luôn, khỏi đợi: chỉ còn mép và góc, dễ tưởng là đã xong
   FOAM_CLEAR: 0.1, // bọt mỏng quanh vết khác
+  LIGHT_HURTS: 0.6, // vết lộ dần mà đã lộ chừng này (0 tới 1) thì tính là đang đau: mặt nền thôi cười (mục 9)
 
   // Chỗ bẩn hơn
   MUD_PATH_PX: 260, // nhân k; nhát nào cũng tính, cộng dồn, không cần xà phòng
@@ -659,6 +664,7 @@ export const BALANCE = {
   QUEST_DONE_SEC: 1.7, // dòng vừa xong còn hiện chữ
   REVEAL_DELAY_SEC: 0.3,
   WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống
+  WIN_SKIP_SEC: 1.6, // từ lúc thắng tới đây mọi cú chạm bị bỏ qua: tay còn đang vuốt dở việc cuối
   AFTER_PRINT_SEC: 0.7, // ảnh "After" chụp sau khi phụ kiện bắt đầu rơi chừng này
   WIN_CARD_DELAY_SEC: 2.4,
   LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống
@@ -688,7 +694,11 @@ Nét mặt nền theo Comfort. Chuyển mức trong 0.4 s; muốn xuống mức 
 
 Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy mắt mà nhỏ thuốc.
 
-**Còn vết đau chưa chữa thì mặt nền không cười**, dù Comfort cao tới đâu: Bobo không vào phòng khám với cánh tay gãy và nụ cười. Phản ứng ngắn khi một việc vừa xong thì vẫn được vui.
+**Còn vết đau chưa chữa thì mặt nền không cười**, dù Comfort cao tới đâu: Bobo không vào phòng khám với cánh tay gãy và nụ cười. Phản ứng ngắn khi một việc vừa xong, và phản ứng theo vùng khi được tắm, thì vẫn được vui.
+
+- Vết đau: `thorn`, `scratch`, `cut`, `sting`, `bump`, `fracture`, `fever`, `tummy`, `red_eye`, `splinter`. Các loại khác không làm bé hết cười.
+- Bắt đầu tính từ lúc nào, theo ba kiểu ở mục 5: vết thường và vết **bị che** thì từ đầu level, kể cả vết của lượt sau; vết **ẩn** thì từ lúc hiện ra; vết **lộ dần** thì từ lúc lộ tới 0.6 (`LIGHT_HURTS`), tức là giữa lúc sấy chỗ đó, không đợi tắm xong.
+- Vết chỉ lộ thêm chứ không mờ đi, nên mặt đổi đúng một lần, mềm trong 0.4 s như mọi lần chuyển mức.
 
 ### Phản ứng chung
 
@@ -879,7 +889,8 @@ Vào tầm 60·k px: bánh hút vào miệng, ba nhịp nhai trong 1.2 s, vụn 
    - `All better!`, tên bé, `ending`; sao nảy ra từng cái cách nhau 0.25 s;
    - nút lớn `Next`, nút nhỏ `Garden`. Lần đầu cứu bé này thì có thêm dòng `New friend!`.
 
-Chạm bất kỳ trong 2.4 s đầu thì tới ngay bước 3: đặt phụ kiện vào chỗ rồi chụp `After` luôn. Chụp ngay sau khi render, trong cùng khung hình, không thì canvas trống.
+**Chạm lúc đang mừng.** Trong 1.6 s đầu (`WIN_SKIP_SEC`) mọi cú chạm lên màn chơi bị bỏ qua: tay người chơi còn đang vuốt dở việc cuối, chạm nhầm thì mất màn mừng. Từ 1.6 s, một cú chạm **mới** ở bất kỳ đâu gọi thẻ ra ngay (bước 3). Ngón đặt xuống từ trước đó mà chưa nhấc thì không tính. Không ai chạm thì thẻ tự ra ở 2.4 s.
+Ảnh `After` chụp ngay sau khi render, trong cùng khung hình, không thì canvas trống. Tới 1.6 s thì phụ kiện đã nằm yên và ảnh đã chụp xong, nên gọi thẻ sớm không làm hỏng ảnh.
 
 **Cuối chương** (level 6, 12, 18, 24, 30): bấm `Next` trên thẻ thắng thì mở trang đoàn tụ trước, **mỗi chương đúng một lần**. Ảnh chụp 3D các bé đã cứu của chương, đeo phụ kiện, đứng cùng nhau trên cảnh của chương (`ch<n>.webp`), chữ `CHAPTERS[n].reunion`. Sau 1.5 s một phong thư rơi xuống và mở ra: `letter`. Nút `reunion-next` đi tiếp tới bưu thiếp kế.
 Trang vừa hiện là chương đó được ghi vào `letters` và không hiện lại, kể cả khi chơi lại hay tải lại trang. Thắng xong mà bấm `Garden` thì chưa tính: lần sau thắng lại level đó và bấm `Next` vẫn được xem.
