@@ -7,7 +7,7 @@ import { unpack } from './unpack';
 // Only what the game uses is named here: anything else lying in src/assets would still end up in the build,
 // and the whole page must stay under 8 MB.
 const glbUrls = import.meta.glob<string>(
-  ['../assets/{room,clinic,garden,tools,props,tools_clinic,props_clinic,props_m10,tools_m10}.glb', '../assets/pets/{puppy,pug,kitten,bunny,panda,fox,golden,tabby,lamb,hedgehog,turtle,penguin,shihtzu}.glb'],
+  ['../assets/{room,clinic,garden,tools,props,tools_clinic,props_clinic,props_m10,tools_m10,shell_shards}.glb', '../assets/pets/{puppy,pug,kitten,bunny,panda,fox,golden,tabby,lamb,hedgehog,turtle,penguin,shihtzu}.glb'],
   { eager: true, query: '?url', import: 'default' },
 );
 const iconUrls = import.meta.glob<string>(

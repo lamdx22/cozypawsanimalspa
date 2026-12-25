@@ -45,9 +45,13 @@ export class JobTool implements ToolAction {
 
   work(c: Care, t: Touch, reach: readonly Ailment[], dt: number): boolean {
     const { job } = reach[0];
+    if (!job) { // broken in pieces: the glove itself has nothing to do there
+      c.puzzle?.board.ask?.();
+      return false;
+    }
     if (this.job !== job) this.job?.release?.(c);
     this.job = job;
-    return job!.work(c, t, dt);
+    return job.work(c, t, dt);
   }
 
   drag(c: Care, t: Touch, dt: number): boolean {

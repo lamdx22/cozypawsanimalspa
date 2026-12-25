@@ -12,6 +12,8 @@ export interface Choice {
   ok: boolean;
   /** Where to touch it, in the world. */
   at(out: Vector3): Vector3;
+  /** Where to take it from there, if it has to be moved. */
+  to?(out: Vector3): Vector3;
 }
 
 /** The question itself: a knot of vines, a row of bottles. */
@@ -28,6 +30,10 @@ export interface Board {
   drop(c: Choice): void;
   /** The magnifying glass rests on the sore place. */
   look?(dt: number): void;
+  /** The teaching hand is showing this step. */
+  act?(c: Choice): void;
+  /** The right tool, but empty: what to do with it? */
+  ask?(): void;
 }
 
 export class PuzzleRun {

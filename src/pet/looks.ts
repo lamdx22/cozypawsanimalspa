@@ -796,6 +796,7 @@ export function makeLook(a: Ailment, pet: Pet): Look {
     case 'splinter': return new SplinterLook(a, pet, 'splinter');
     case 'fracture': return new LegLook(a, pet);
     case 'vines': return new VinesLook(a);
+    case 'shell': return { redraw() {}, update() {} }; // its pieces are play/jigsaw.ts
     case 'fleece': return { redraw() {}, update: (dt) => a.fleece!.update(dt) };
     default: return new PropLook(a, pet, a.type);
   }

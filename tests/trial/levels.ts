@@ -20,6 +20,16 @@ const free = (name: string): QuestDef[] => [{ text: `Set ${name} free`, icon: 'v
 
 // The two kinds take turns. With other jobs in the same visit, as docs/M10_LEVELS.md has them: 7 (its level 9), 10 (12), 14 (18), 12 (24)
 export const TRIAL: readonly LevelDef[] = [
+  // Level 15 of docs/M10_LEVELS.md
+  level(0, 'turtle', 'sea', 'Brownie', 'Brownie ran after the crab. Slowly. Then came a slippery rock!', 'Bonk! Three bits of shell popped off.', 'clinic', ['glove', 'icepack', 'cotton', 'ointment', 'bandage'], [
+    { type: 'shell', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'shell', hard: 1 } },
+    { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] },
+    { type: 'cut', part: 'arm_L', dir: [0, 0.1, 1] },
+  ], [
+    { text: 'Put the shell together', icon: 'shell', ids: [0] },
+    { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
+    { text: 'Care for the scrape', icon: 'cut', ids: [2] },
+  ]),
   // Levels 10 and 25 of docs/M10_LEVELS.md; in the second a cut stands in for the ribbon, which is not made yet.
   level(3, 'lamb', 'blackface', 'Daisy', 'Daisy squeezed under an old wooden fence. It was a very tight fit.', 'So much wool! And something in it pokes.', 'spa', ['clipper', 'tweezers', 'bandage'], [
     { type: 'fleece', part: 'body', dir: [0, 0, 1] },

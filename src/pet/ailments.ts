@@ -23,7 +23,7 @@ const LIFT: Partial<Record<AilmentType, number>> = {
   bath: 0, mud: 0.03, grime: 0.02, goo: 0.05, tangle: 0.03, scratch: 0.04, leaf: 0.045, thorn: 0.07, burr: 0.055, flea: 0.05,
   cut: 0.04, sting: 0.07, bump: 0.05, rash: 0.03, fracture: 0, fever: 0.03, tummy: 0.03, red_eye: 0.01, splinter: 0.05,
   rinse: 0.03, stuck: 0, sand_ear: 0.03, quill: 0.1, shed: 0, ice: 0, cough: 0, dull_shell: 0, film: 0.01, gash: 0.02,
-  vines: 0, fleece: 0,
+  vines: 0, fleece: 0, shell: 0.03,
 };
 
 /** Wounds that lie flat on the skin need room, as half widths: they move to where the player sees them whole. */
@@ -105,7 +105,7 @@ export class Ailment {
     this.steps = stepsOf(def, pet.nature.hide === 'skin');
     this.stage = locked ? 'covered' : this.steps[0][0];
     this.spin = ((id * 2.4) % 6.28) - 3.14;
-    const spot = pet.place(def.part, def.dir), room = ROOM[def.type];
+    const spot = def.type === 'shell' ? pet.spotAt('a_shell') : pet.place(def.part, def.dir), room = ROOM[def.type];
     if (spot.missed && def.type !== 'bath') console.warn(`[level ${level + 1}] ailment ${id} (${def.type} on ${def.part}) misses the skin, using the nearest point`);
     this.bone = pet.part(def.part);
     const seat = room ? settle(pet, this.bone, spot.point, spot.normal, room, taken, def.type === 'rash' ? 3 : 1, tub) : spot; // every dot of a rash has to be found

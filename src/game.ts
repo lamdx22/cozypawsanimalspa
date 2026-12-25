@@ -22,6 +22,7 @@ import { XRay } from './fx/xray';
 import { Garden } from './garden/garden';
 import { Level, type World } from './level';
 import { loadPet } from './pet/model';
+import { loadShards } from './pet/shards';
 import { prepareQuack } from './story/photo';
 import { Story } from './story/story';
 import { Toolbox } from './tools/toolbox';
@@ -82,7 +83,7 @@ const fixtures = new Set<Object3D>(); // what stays in the scene from one place 
 const TOOL_IDS = [...new Set<ToolId>(LEVELS.flatMap((l) => l.visits.flatMap((v) => v.tray)))];
 
 const ready: Promise<Record<StationId, Group>> = (async () => {
-  const [spa, clinic] = await Promise.all([buildRoom('spa'), buildRoom('clinic'), loadProps(), document.fonts?.load('700 20px Fredoka').catch(() => undefined)]);
+  const [spa, clinic] = await Promise.all([buildRoom('spa'), buildRoom('clinic'), loadProps(), loadShards(), document.fonts?.load('700 20px Fredoka').catch(() => undefined)]);
   const rooms: Record<StationId, Group> = { spa, clinic };
   const chips = new Chips();
   spa.add(water.mesh);
@@ -446,7 +447,7 @@ declare global {
 
 const puzzle = () => {
   const p = level?.puzzle();
-  return p ? { ...p, options: p.options.map(({ at, ...o }) => ({ ...o, screen: share(at) })) } : null;
+  return p ? { ...p, options: p.options.map(({ at, to, ...o }) => ({ ...o, screen: share(at), ...(to && { to: share(to) }) })) } : null;
 };
 
 window.__COZY__ = {

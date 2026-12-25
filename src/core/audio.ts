@@ -385,6 +385,20 @@ export class GameAudio {
     this.tone(170, 0.12, 0.16 * size, { to: 95 });
   }
 
+  /** A piece is picked up. */
+  lift(): void {
+    if (this.ready) this.tone(300, 0.09, 0.3, { to: 520 });
+  }
+
+  /** The n-th piece clicks into its gap. */
+  click(n: number): void {
+    if (!this.ready) return;
+    this.hiss(3200, 2, 0.025, 0.42);
+    this.tone(620, 0.05, 0.4, { type: 'triangle', to: 380 });
+    this.tone(930, 0.045, 0.3, { type: 'triangle', to: 700, at: 0.045 });
+    this.bell(PENTA[Math.min(n * 2 - 1, PENTA.length - 1)], 0.6, 0.24, 0.06);
+  }
+
   /** The phone itself hums for a moment, where it can and as long as sound is wanted. */
   hum(ms: number): void {
     if (this.sound && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);

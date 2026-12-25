@@ -6,7 +6,7 @@ export type StageId =
   | 'stuck' | 'covered' | 'sore' | 'tangled' | 'loose' | 'done'
   | 'grimy' | 'clean' | 'creamed' | 'stinger' | 'swollen' | 'itchy' | 'hurt' | 'cracked'
   | 'hot' | 'checked' | 'achy' | 'heard' | 'teary' | 'hidden' | 'found'
-  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced' | 'tied' | 'germy' | 'shaggy';
+  | 'stained' | 'jammed' | 'wobbly' | 'sandy' | 'shedding' | 'frozen' | 'wheezy' | 'dull' | 'dried' | 'gaping' | 'laced' | 'tied' | 'germy' | 'shaggy' | 'broken';
 export type RubberTool = Exclude<ToolId, 'treat'>;
 export type Verdict = 'V' | '-' | 'X';
 export type Step = readonly [stage: Exclude<StageId, 'done' | 'covered'>, tool: RubberTool];
@@ -45,6 +45,7 @@ export const STEPS = {
   gash: [['gaping', 'ribbon'], ['laced', 'ribbon']],
   vines: [['tied', 'tweezers']],
   fleece: [['shaggy', 'clipper']],
+  shell: [['broken', 'glove']],
 } as Partial<Record<AilmentType, readonly Step[]>> as Record<AilmentType, readonly Step[]>;
 
 /** The steps of one ailment of a level. The puzzle of the germ comes before the medicine it finds; a splinter the wool has given away
@@ -61,7 +62,7 @@ export function stepsOf(def: AilmentDef, bare = false): readonly Step[] {
 export const EXAM: readonly RubberTool[] = ['xray', 'thermometer', 'stethoscope', 'magnifier', 'clipper'];
 
 /** These hurt until they are healed: no smile before that. */
-export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'gash', 'vines'];
+export const HURTS: readonly AilmentType[] = ['thorn', 'scratch', 'cut', 'sting', 'bump', 'fracture', 'fever', 'tummy', 'red_eye', 'splinter', 'gash', 'vines', 'shell'];
 
 /** What has a body to be seen: when it waits for the bath or lies under the wool, it comes to light bit by bit as they go. The rest shows
  * nothing on the coat, or hops out of it. */
@@ -83,6 +84,7 @@ export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> =
   tied: 'all',
   germy: 'all',
   shaggy: 'all',
+  broken: 'all',
   clean: ['cotton'],
   creamed: ['ointment'],
   swollen: ['tweezers'],

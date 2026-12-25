@@ -462,6 +462,19 @@ export class Pet {
     return this.model.spines && spineNear(this.model.spines, BONES.indexOf(bone), at);
   }
 
+  /** A place the model has marked on its body, in the rest pose: +z is out of the skin. */
+  mark(name: string): Matrix4 {
+    const o = this.skel.root.getObjectByName(name);
+    if (!o) throw new Error(`${this.id}.glb has no ${name}`);
+    o.updateMatrix();
+    return this.rest[BONES.indexOf('body')].clone().multiply(o.matrix);
+  }
+
+  spotAt(mark: string): SkinSpot & { missed: boolean } {
+    const m = this.mark(mark);
+    return { bone: 'body', point: new Vector3().setFromMatrixPosition(m), normal: new Vector3().setFromMatrixColumn(m, 2).normalize(), missed: false };
+  }
+
   /** Rest-pose point to where it is now, in the world. */
   toWorld(bone: BoneId, rest: Vector3, out = new Vector3()): Vector3 {
     const i = BONES.indexOf(bone);

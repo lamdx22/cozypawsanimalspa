@@ -13,7 +13,7 @@ const V = new Vector3();
 const W = new Vector3();
 
 /** What a job teaches: mostly its tool; some ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
-const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash', 'vines'];
+const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash', 'vines', 'shell'];
 export function lessonOf(type: AilmentType, tool: ToolId): string {
   if (tool === 'magnifier' && type !== 'splinter') return 'germ';
   if (OWN.includes(type)) return type;
@@ -159,7 +159,7 @@ export class Hints {
       c.pet.glance(V, 1.4, 0.7);
       c.sprites.emit('ring', V, { size: 0.13, grow: 2, life: 0.8, color: [1, 0.93, 0.7] });
     } else if (help === 'nudge') this.point(job);
-    this.wiggle(next && run.board.kind === 'germ' ? null : run.stuck && this.room.tool !== job.tool ? job.tool : null);
+    this.wiggle(next && run.board.kind !== 'vines' ? null : run.stuck && this.room.tool !== job.tool ? job.tool : null);
     if (help !== 'hand' || touching || this.lastTouch < 0.9) hand.hide();
     else this.act(job);
     return true;
@@ -227,6 +227,15 @@ export class Hints {
       // The bottle itself, with an empty hand.
       to = px(c.puzzle.board.next()!.at(V));
       hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
+      return;
+    } else if (c.puzzle?.a === a && c.puzzle.board.next()?.to) {
+      // The piece itself, with an empty hand, to its gap.
+      const step = c.puzzle.board.next()!;
+      kind = 'line';
+      path.length = 0;
+      path.push(...px(step.at(V)), ...px(step.to!(V)));
+      c.puzzle.board.act?.(step);
+      hand.show({ kind, tool: '', from: null, to: [path[0], path[1]], out: 1, k, path });
       return;
     } else if (a.fleece) {
       // Along the lane that is next, or along what was left out of it.
