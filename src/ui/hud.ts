@@ -16,6 +16,9 @@ const div = (cls: string, html = ''): HTMLDivElement => {
   return d;
 };
 
+/** Small children press long, and so does the guiding hand. Android takes that for the wish for a menu and sends no click. */
+const LONG_MS = 350;
+
 export const button = (cls: string, ui: string, html: string, press: () => void): HTMLButtonElement => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -25,6 +28,18 @@ export const button = (cls: string, ui: string, html: string, press: () => void)
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     press();
+  });
+  let since = 0;
+  b.addEventListener('pointerdown', () => { since = performance.now(); });
+  b.addEventListener('pointerleave', () => { since = 0; });
+  b.addEventListener('pointerup', (e) => {
+    const { left, right, top, bottom } = b.getBoundingClientRect();
+    if (!since || performance.now() - since < LONG_MS || e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) return;
+    // Where the click comes all the same it is not a second press, neither here nor on what lies here by then.
+    const hush = (c: Event): void => c.stopPropagation();
+    window.addEventListener('click', hush, { capture: true, once: true });
+    press();
+    setTimeout(() => window.removeEventListener('click', hush, true), 200);
   });
   return b;
 };

@@ -22,7 +22,7 @@ for (const [ms, px, turns] of [[80, 0, 1], [300, 0, 1], [600, 0, 1], [1200, 0, 1
 }
 // 2. Straight into its own gap, held there or let go a little beside it.
 for (const [name, dx, hold] of [['own', 0, 400], ['own_beside', 38, 0]]) for (const id of ids) {
-  g = await board(); const o = await opt(g, id), c0 = (await g.st()).comfort, to = under(gaps[id]); to[0] += (dx * g.k) / w; await g.down(...o.screen); await g.go([to], 500); const f = film(name + '_' + id, 1100); await sleep(hold); await g.up(); const t = await f; await sleep(300);
+  g = await board(); const o = await opt(g, id), c0 = (await g.st()).comfort, to = under(gaps[id]); to[0] += (dx * g.k * (gaps[id][0] < 0.5 ? -1 : 1)) / w; /* away from the gap beside it */ await g.down(...o.screen); await g.go([to], 500); const f = film(name + '_' + id, 1100); await sleep(hold); await g.up(); const t = await f; await sleep(300);
   const s = await g.st(); r.ok(`${name} ${id}: it is in, costs nothing`, !s.puzzle.options.some((x) => x.id === id) && s.puzzle.options.length === 5 && s.puzzle.wrongs === 0 && s.comfort > c0 - 0.002, { left: s.puzzle.options.length, comfort: +(c0 - s.comfort).toFixed(4), frames: t.length }); await g.done();
 }
 // 3. Into another gap: one wrong, home again and askew as before. 4. Beside everything: nothing, home again.
