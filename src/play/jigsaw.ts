@@ -1,6 +1,6 @@
 // Fitting pieces: something came apart, its pieces lie on the board, and each goes into the one gap that has its shape. What came
 // apart, how it looks and how it mends is the business of `Broken`.
-import { type Box2, Matrix4, Quaternion, Vector2, Vector3 } from 'three';
+import { Box2, Matrix4, Quaternion, Vector2, Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import type { Hard, PuzzleKind } from '../data/puzzles';
 import { clamp, ease, lerp } from '../core/tween';
@@ -106,6 +106,7 @@ const P = new Vector2();
 const MID = new Vector2();
 const HALF = new Vector2();
 const MAT = new Matrix4();
+const AREA = new Box2();
 
 export class Jigsaw implements Board {
   readonly kind: PuzzleKind;
@@ -155,7 +156,7 @@ export class Jigsaw implements Board {
         body, state: 'home', turns, angle: turns * QUARTER, room: turns ? Math.max(x, y) : x, pos: new Vector3(), turn: LEAN.clone(), size: 0,
         from: new Vector3(), fromTurn: LEAN.clone(), fromSize: 0, go: 1, pace: 1, age: -0.15 - i * 0.12, hop: 0, shake: 0, flash: 0, wag: 0,
         choice: {
-          id: body.id, ok: !body.spare, at: (out) => this.middle(piece, out),
+          id: body.id, ok: !body.spare, at: (out) => this.middle(piece, out), area: (out) => this.area(piece, out),
           get to() { return body.spare || piece.turns ? undefined : to; }, // askew it has to be tapped first
         },
       };
@@ -200,6 +201,11 @@ export class Jigsaw implements Board {
   /** What has to be seen then, in the world: from the front of the board to the top of what is mended. */
   get low(): number {
     return this.lay.low;
+  }
+
+  /** The lowest board. */
+  get foot(): number {
+    return this.lay.top;
   }
 
   get top(): number {
@@ -268,10 +274,8 @@ export class Jigsaw implements Board {
     let best: Piece | null = null, near = Infinity;
     for (const p of this.pieces) {
       if (p.state !== 'home' || p.age < 0.1) continue;
-      this.lies(p);
-      const u = c.stage.pxPerUnit(p.pos) * p.size, at = c.px(p.pos), room = 10 * c.k;
-      const dx = x - at.x - MID.x * u, dy = at.y - y - MID.y * u, far = Math.hypot(dx, dy);
-      if (Math.abs(dx) > HALF.x * u + room || Math.abs(dy) > HALF.y * u + room || far >= near) continue;
+      const far = this.area(p, AREA).getCenter(MID).distanceTo(P.set(x, y));
+      if (!AREA.containsPoint(P) || far >= near) continue;
       near = far;
       best = p;
     }
@@ -399,6 +403,15 @@ export class Jigsaw implements Board {
     const { min, max } = p.body.box, c = Math.cos(p.angle), s = Math.sin(p.angle), x = (min.x + max.x) / 2, y = (min.y + max.y) / 2, w = (max.x - min.x) / 2, h = (max.y - min.y) / 2;
     MID.set(x * c - y * s, x * s + y * c);
     HALF.set(Math.abs(w * c) + Math.abs(h * s), Math.abs(w * s) + Math.abs(h * c));
+  }
+
+  /** Where a finger takes hold of it, CSS pixels. */
+  private area(p: Piece, out: Box2): Box2 {
+    this.lies(p);
+    const { c } = this, u = c.stage.pxPerUnit(p.pos) * p.size, at = c.px(p.pos);
+    out.min.set(at.x + MID.x * u, at.y - MID.y * u);
+    out.max.copy(out.min);
+    return out.expandByVector(HALF.multiplyScalar(u).addScalar(B.FIT_ROOM_PX * c.k));
   }
 
   private middle(p: Piece, out: Vector3): Vector3 {

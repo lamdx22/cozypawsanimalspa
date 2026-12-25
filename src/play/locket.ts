@@ -43,7 +43,7 @@ function ribbon(pet: Pet, low: number): Mesh<BufferGeometry, MeshStandardMateria
 }
 
 export class Locket extends Grown {
-  readonly lay: readonly [Lay, Lay] = [{ size: 1.5, top: -0.5, low: -0.74, rows: 2 }, { size: 1.4, top: -0.2, low: -0.44 }];
+  readonly lay: readonly [Lay, Lay] = [{ size: 1.5, top: -0.5, low: -0.74, rows: 2 }, { size: 1.55, top: -0.2, low: -0.44 }];
   readonly heals = { sec: 3.4, joy: ONE, free: 0.86 };
   protected readonly back = 0.83;
   private readonly c: Care;
