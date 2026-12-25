@@ -1,5 +1,5 @@
 // Copied from docs/LEVELS.md (blocks 1 and 2). Change the numbers there first.
-export type PetId = 'puppy' | 'pug' | 'kitten' | 'bunny' | 'panda' | 'fox';
+export type PetId = 'puppy' | 'pug' | 'kitten' | 'bunny' | 'panda' | 'fox' | 'golden' | 'tabby' | 'lamb' | 'hedgehog' | 'turtle' | 'penguin' | 'shihtzu';
 export type PartId = 'head' | 'body' | 'arm_L' | 'arm_R' | 'leg_L' | 'leg_R' | 'ear_L' | 'ear_R' | 'eye_L' | 'eye_R';
 /** Tên icon trong src/assets/icons; node 3D là 'tool_' + id. */
 export type ToolId =

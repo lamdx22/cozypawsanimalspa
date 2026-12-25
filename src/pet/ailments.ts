@@ -89,7 +89,7 @@ export class Ailment {
     this.spin = ((id * 2.4) % 6.28) - 3.14;
     const spot = pet.place(def.part, def.dir), room = ROOM[def.type];
     if (spot.missed && def.type !== 'bath') console.warn(`[level ${level + 1}] ailment ${id} (${def.type} on ${def.part}) misses the skin, using the nearest point`);
-    this.bone = def.part;
+    this.bone = pet.part(def.part);
     const seat = room ? settle(pet, this.bone, spot.point, spot.normal, room, taken, def.type === 'rash' ? 3 : 1) : spot; // every dot of a rash has to be found
     this.point.copy(seat.point);
     this.normal.copy(seat.normal);
@@ -97,7 +97,7 @@ export class Ailment {
     this.radius = def.type === 'mud' ? B.MUD_RADIUS : def.type === 'grime' ? B.GRIME_RADIUS : B.TANGLE_RADIUS;
     this.route = def.type === 'flea' ? new FleaRoute(pet, fleaNo) : null;
     if (def.type === 'fracture') {
-      this.limb = pet.limb(def.part);
+      this.limb = pet.limb(this.bone);
       this.crackAt = Math.max(0.3, Math.min(0.7, N.copy(this.point).sub(this.limb.from).dot(this.limb.axis) / this.limb.length));
     }
     this.look = makeLook(this, pet);

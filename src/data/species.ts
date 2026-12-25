@@ -1,4 +1,5 @@
 // What differs from one kind of pet to the next in acting. Sizes are never here: they are measured from the model.
+import type { Hide } from '../pet/hide';
 import type { PetId } from './levels';
 
 /** How it celebrates. Angles in radians; whatever is 0 stays still. */
@@ -29,7 +30,23 @@ export interface Cheer {
   slowBlink: boolean;
 }
 
+/** Angles of a sad face in degrees, for the left side; the right one mirrors them. */
+export interface SadFace {
+  /** How far the upper lid comes down, and how far it hangs outwards. */
+  lid: readonly [x: number, z: number];
+  brow: number;
+  ear: readonly [x: number, y: number, z: number];
+}
+
 export interface Species {
+  /** The kind of coat. Until its model says which way the hair lies a pet is plush whatever stands here: see pet/hide.ts. */
+  hide: Hide;
+  /** Pets with a real face. The others have the round eyes and the drawn brows of a soft toy, and the angles in pet/pet.ts. */
+  sad?: SadFace;
+  /** The tail swings no further than this, radians: it lies around the feet or against the rump. */
+  tail?: number;
+  /** A front leg goes up no further than this, radians: it stands on them. */
+  paw?: number;
   /** How much further the brows slant to look sad rather than cross. */
   brow: number;
   /** Saddest moods that bring tears: 0 only the lowest, 1 the two lowest. */
@@ -41,17 +58,37 @@ const STILL: Cheer = { beat: 1.1, paws: 'none', lift: 0, swing: 0, sway: 0, tilt
 
 export const SPECIES: Record<PetId, Species> = {
   // Shakes hands, wagging so hard that the whole rump goes along
-  puppy: { brow: 1, tears: 0, cheer: { ...STILL, beat: 2.2, paws: 'one', lift: 0.95, swing: 0.2, rump: 0.07, wag: 0.75, wagHz: 4.4, tailUp: 0.25 } },
+  puppy: { hide: 'plush', brow: 1, tears: 0, cheer: { ...STILL, beat: 2.2, paws: 'one', lift: 0.95, swing: 0.2, rump: 0.07, wag: 0.75, wagHz: 4.4, tailUp: 0.25 } },
   // All rump and curly tail, head to one side and to the other
-  pug: { brow: 1, tears: 0, cheer: { ...STILL, beat: 0.8, tilt: 0.24, rump: 0.16, wag: 0.5, wagHz: 3.2 } },
+  pug: { hide: 'velvet', brow: 1, tears: 0, cheer: { ...STILL, beat: 0.8, tilt: 0.24, rump: 0.16, wag: 0.5, wagHz: 3.2 } },
   // One paw waves, the tail stands straight up
-  kitten: { brow: 1, tears: 0, cheer: { ...STILL, beat: 1.7, paws: 'one', lift: 1.3, swing: 0.32, wag: 0.14, wagHz: 1.2, tailUp: 0.8, slowBlink: true } },
+  kitten: { hide: 'plush', brow: 1, tears: 0, cheer: { ...STILL, beat: 1.7, paws: 'one', lift: 1.3, swing: 0.32, wag: 0.14, wagHz: 1.2, tailUp: 0.8, slowBlink: true } },
   // Jumps on the spot
-  bunny: { brow: 1, tears: 0, cheer: { ...STILL, beat: 1.55, hop: 0.17, twist: 0.3 } },
+  bunny: { hide: 'plush', brow: 1, tears: 0, cheer: { ...STILL, beat: 1.55, hop: 0.17, twist: 0.3 } },
   // The only one with both arms up
-  panda: { brow: 1.4, tears: 1, cheer: { ...STILL, beat: 1.15, paws: 'both', lift: 1.25, swing: 0.35, sway: 0.08 } },
+  panda: { hide: 'plush', brow: 1.4, tears: 1, cheer: { ...STILL, beat: 1.15, paws: 'both', lift: 1.25, swing: 0.35, sway: 0.08 } },
   // Down on its chest with the tail going, then up
-  fox: { brow: 1, tears: 0, cheer: { ...STILL, bow: 0.6, rump: 0.05, wag: 0.85, wagHz: 2.6, tailUp: 0.5 } },
+  fox: { hide: 'groomed', brow: 1, tears: 0, cheer: { ...STILL, bow: 0.6, rump: 0.05, wag: 0.85, wagHz: 2.6, tailUp: 0.5 } },
+  // Sits on straight front legs: a paw to shake, and the tail sweeps the floor
+  golden: {
+    hide: 'groomed', brow: 1, tears: 0, sad: { lid: [20, -6], brow: -20, ear: [0, 0, 0] }, tail: 0.42, paw: 0.62,
+    cheer: { ...STILL, beat: 2, paws: 'one', lift: 0.42, swing: 0.1, tilt: 0.12, rump: 0.05, wag: 0.42, wagHz: 4.2 },
+  },
+  // Too dignified to wave: shuts its eyes slowly and leans into it
+  tabby: {
+    hide: 'groomed', brow: 1, tears: 0, sad: { lid: [17, -15], brow: -32, ear: [8, 22, -34] }, tail: 0.21, paw: 0.4,
+    cheer: { ...STILL, beat: 0.9, tilt: 0.2, sway: 0.03, wag: 0.21, wagHz: 0.9, slowBlink: true },
+  },
+  // All four feet off the ground
+  lamb: { hide: 'curly', brow: 1, tears: 0, sad: { lid: [19, -11], brow: -30, ear: [6, 0, -26] }, paw: 0.3, cheer: { ...STILL, beat: 1.8, hop: 0.13, twist: 0.12, wag: 0.5, wagHz: 6 } },
+  // Rocks from side to side like a ball
+  hedgehog: { hide: 'spines', brow: 1, tears: 0, sad: { lid: [20, -10], brow: -26, ear: [8, 0, -14] }, cheer: { ...STILL, beat: 1.5, paws: 'both', lift: 0.7, swing: 0.25, sway: 0.13 } },
+  // Slowly, from one side to the other
+  turtle: { hide: 'skin', brow: 1, tears: 1, sad: { lid: [21, -8], brow: -22, ear: [0, 0, 0] }, paw: 0.35, cheer: { ...STILL, beat: 0.6, tilt: 0.2, sway: 0.07, wag: 0.3, wagHz: 1.4 } },
+  // Flaps and hops
+  penguin: { hide: 'down', brow: 1, tears: 0, cheer: { ...STILL, beat: 2.6, paws: 'both', lift: 0.8, swing: 0.45, hop: 0.07, sway: 0.05 } },
+  // The whole curtain of hair swings
+  shihtzu: { hide: 'long', brow: 1, tears: 0, cheer: { ...STILL, beat: 1.2, tilt: 0.16, sway: 0.09, rump: 0.08, wag: 0.6, wagHz: 3.4 } },
 };
 
 /** Whose model a pet borrows while its own GLB is not in src/assets/pets yet. */

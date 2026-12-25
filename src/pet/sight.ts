@@ -2,7 +2,8 @@
 // it" for every vertex at once: a raycast per vertex takes a phone most of a second.
 import type { BufferGeometry, Matrix4 } from 'three';
 import { Vector3 } from 'three';
-import { BONES } from './model';
+import { makeOf } from './hide';
+import { BONES, LIDS } from './model';
 
 /** Eye of both rooms' camera. */
 export const EYE = new Vector3(0, 1.22, 4.6);
@@ -51,20 +52,21 @@ export function seenNow(fur: BufferGeometry, bones: readonly Matrix4[], least: n
   const pos = fur.getAttribute('position'), nor = fur.getAttribute('normal'), tag = fur.getAttribute('aBone').array, mask = fur.getAttribute('aMask'), index = fur.index!.array;
   const n = pos.count, sx = new Float32Array(n), sy = new Float32Array(n), sd = new Float32Array(n), own = new Float32Array(n), out = new Uint8Array(n);
   const near = new Float32Array(W * H).fill(Infinity), next = new Float32Array(W * H).fill(Infinity), who = new Int8Array(W * H).fill(-1);
-  const p = new Vector3(), m = new Vector3();
+  const p = new Vector3(), m = new Vector3(), hair = HAIR * makeOf(fur).depth;
   for (let i = 0; i < n; i++) {
     const bone = bones[tag[i]];
     p.fromBufferAttribute(pos, i).applyMatrix4(bone);
     m.fromBufferAttribute(nor, i).transformDirection(bone);
     out[i] = facing(p, m) >= least ? 1 : 0;
     own[i] = EYE.z - p.z;
-    p.addScaledVector(m, HAIR * mask.getW(i));
+    p.addScaledVector(m, hair * mask.getW(i));
     const d = (sd[i] = EYE.z - p.z);
     sx[i] = ((p.x - EYE.x) / d - X0) / CELL;
     sy[i] = ((p.y - EYE.y) / d - Y0) / CELL;
   }
   for (let t = 0; t < index.length; t += 3) {
     const a = index[t], b = index[t + 1], c = index[t + 2], part = tag[a];
+    if (part >= LIDS) continue; // lids come and go
     const area = (sx[b] - sx[a]) * (sy[c] - sy[a]) - (sx[c] - sx[a]) * (sy[b] - sy[a]);
     if (area <= 0) continue;
     const loX = Math.max(0, Math.floor(Math.min(sx[a], sx[b], sx[c]))), hiX = Math.min(W - 1, Math.ceil(Math.max(sx[a], sx[b], sx[c])));
@@ -98,16 +100,16 @@ function look(fur: BufferGeometry, behind = -1): Sight {
   const pos = fur.getAttribute('position'), nor = fur.getAttribute('normal'), tag = fur.getAttribute('aBone'), mask = fur.getAttribute('aMask'), index = fur.index!;
   const depth = new Float32Array(W * H).fill(Infinity);
   const n = pos.count, sx = new Float32Array(n), sy = new Float32Array(n), sd = new Float32Array(n);
-  const head = BONES.indexOf('head'), hangs = behind >= 0 && behind < head;
+  const head = BONES.indexOf('head'), hangs = behind >= 0 && behind < head, coat = HAIR * makeOf(fur).depth;
   for (let i = 0; i < n; i++) {
-    const hair = behind >= 0 && tag.getX(i) !== behind ? HAIR * mask.getW(i) : 0, sag = hangs && tag.getX(i) === head ? SAG : 0;
+    const hair = behind >= 0 && tag.getX(i) !== behind ? coat * mask.getW(i) : 0, sag = hangs && tag.getX(i) === head ? SAG : 0;
     const d = (sd[i] = EYE.z - pos.getZ(i) - nor.getZ(i) * hair);
     sx[i] = ((pos.getX(i) + nor.getX(i) * hair - EYE.x) / d - X0) / CELL;
     sy[i] = ((pos.getY(i) - sag + nor.getY(i) * hair - EYE.y) / d - Y0) / CELL;
   }
   for (let t = 0; t < index.count; t += 3) {
     const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
-    if (tag.getX(a) === behind) continue;
+    if (tag.getX(a) === behind || tag.getX(a) >= LIDS) continue;
     const area = (sx[b] - sx[a]) * (sy[c] - sy[a]) - (sx[c] - sx[a]) * (sy[b] - sy[a]);
     if (area <= 0) continue;
     const loX = Math.max(0, Math.floor(Math.min(sx[a], sx[b], sx[c]))), hiX = Math.min(W - 1, Math.ceil(Math.max(sx[a], sx[b], sx[c])));

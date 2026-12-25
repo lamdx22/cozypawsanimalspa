@@ -2,11 +2,12 @@
 // vertex follows the matrix of its bone. Shells go from skin to tip, so alpha blending is already in the right order
 // and the tips stay soft without any sorting.
 import { Color, Matrix4, NormalBlending, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
-import type { DataArrayTexture } from 'three';
+import type { BufferGeometry, Data3DTexture, DataArrayTexture } from 'three';
+import { curls, definesOf, HIDE_FRAGMENT, HIDE_VERTEX } from './hide';
 import { furNoise } from './noise';
 import { MAX_WOUNDS, type WoundUniforms } from './wound';
 
-export const FUR_BONES = 9;
+export const FUR_BONES = 13;
 /** Index of `head` in BONES. */
 const HEAD = 6;
 export const MAX_SPOTS = 16;
@@ -31,17 +32,41 @@ vec3 petLight(vec3 n, float ao, float wrap) {
 }
 `;
 
+/** Numbers of a plush coat. The other kinds bring their own: see pet/hide.ts. */
+const PLUSH = /* glsl */ `
+#ifndef HIDE
+#define TUFTS 2.1
+#define HAIRS uDensity
+#define TUFTY 0.35
+#define FOAM_TO 0.52
+#define FOAM_UP 2.0
+#endif
+#ifndef EDGE
+#define EDGE 0.22
+#endif
+#ifndef LOCKED
+#define LOCKED 0.85
+#endif
+#ifndef SOAKS
+#define SOAKS 1.0
+#endif
+#ifndef STRANDS
+#define STRANDS uNoise
+#endif
+`;
+
 /** What a coat can have on it besides hair. A pet's shader is built from the parts it needs (pet.use): all of them at once
  * cost every pixel of every shell, also where there is nothing to see of them.
  * WOUND  scrapes, claw marks, rashes      DIRT  dust, mud, baked-on dirt, soap, water      KNOT  matted hair
- * CAST   a plaster bandage */
-export type Part = 'WOUND' | 'DIRT' | 'KNOT' | 'CAST';
+ * CAST   a plaster bandage                 TRIM  hair that has been cut */
+export type Part = 'WOUND' | 'DIRT' | 'KNOT' | 'CAST' | 'TRIM';
 
 const vertex = /* glsl */ `
 #define BONES ${FUR_BONES}
 #define HEAD ${HEAD}
 #define SPOTS ${MAX_SPOTS}
 #define WOUNDS ${MAX_WOUNDS}
+${PLUSH}
 attribute float aBone;
 attribute vec4 aMask;
 attribute vec4 aBath;          // dust, soap, wet, fluff: see pet/bath.ts
@@ -86,7 +111,7 @@ flat varying vec3 vMudCol, vCrustCol; // looked up here: an array read for every
 #ifdef WOUND
 flat varying int vWound;
 #endif
-
+${HIDE_VERTEX}
 void main() {
   float t = uShells > 0.0 ? float(gl_InstanceID) / uShells : 0.0;
   int id = int(aBone + 0.5);
@@ -142,6 +167,17 @@ void main() {
   float lens = uLens.w > 0.0 ? smoothstep(uLens.w, uLens.w * 0.72, distance(p, uLens.xyz)) : 0.0;
 
   float len = aMask.a;
+  vec3 root = p; // where the hair stands; everything painted on the coat keeps to the rest pose
+#ifdef TRIM
+  len = mix(len, min(len, 0.25), aTrim);
+  vTrim = aTrim;
+#ifdef SHORN
+  // Wool is most of the body: cut, the skin goes in to where the animal really is.
+  root += aShorn * aTrim;
+  float sunk = length(aShorn);
+  n = normalize(mix(n, -aShorn / max(sunk, 1e-4), smoothstep(0.0, 0.01, sunk) * smoothstep(0.2, 0.9, aTrim)));
+#endif
+#endif
   float grow = len * (1.0 - muddy) * (1.0 - 0.56 * wet) * (1.0 - 0.45 * tangle) * (1.0 + 0.6 * aBath.w) * (1.0 - 0.1 * aBath.x);
   grow *= (1.0 - foam) * (1.0 - caked * 0.68) * (1.0 - plaster) * (1.0 - 0.86 * lens) * (1.0 - 0.95 * aNap.x);
   vLen = grow;
@@ -150,6 +186,12 @@ void main() {
   vec3 swirl = sin(p.yzx * 9.0 + sin(p.zxy * 6.0 + 1.7) * 2.0);
   vec3 knot = sin(p.zxy * 47.0 + sin(p.yzx * 31.0) * 2.4);
   vec3 bend = swirl * 0.34 + vec3(0.0, -0.42, 0.0) * (1.0 + wet * 1.6);
+#ifdef HIDE
+  vec3 lean, flow;
+  float rise;
+  grow_(p, n, swirl, wet, bend, lean, rise, flow);
+  lean *= 1.0 - tangle;
+#endif
   bend = mix(bend, knot * 0.85, tangle);
 #ifdef WOUND
   if (vWound >= 0 && uWoundIs[vWound].z > 0.0) {
@@ -161,9 +203,20 @@ void main() {
     float above = smoothstep(-0.2, 0.7, away.y) * smoothstep(0.1, 0.4, r);
     bend = mix(bend, away * 0.62, part * mix(0.5, 1.0, above));
     grow *= 1.0 - part * (0.12 + 0.3 * above);
-  }
+#ifdef HIDE
+    lean *= 1.0 - part;
 #endif
-  vec3 q = p + (n * t + (bend - n * dot(bend, n) * mix(0.6, 1.0, tangle)) * t * t) * grow * uMaxLen;
+  }
+#ifdef LONG
+  // Long hair would hang right across dots and marks.
+  else if (vWound >= 0) grow *= 1.0 - 0.62 * uWoundN[vWound].w * smoothstep(1.35, 0.85, distance(p, uWoundAt[vWound].xyz) * uWoundX[vWound].w);
+#endif
+#endif
+#ifdef HIDE
+  vec3 q = root + (n * mix(rise, 1.0, tangle) * t + lean * t + (bend - n * dot(bend, n) * mix(0.6, 1.0, tangle)) * t * t) * grow * uMaxLen * LONGER;
+#else
+  vec3 q = root + (n * t + (bend - n * dot(bend, n) * mix(0.6, 1.0, tangle)) * t * t) * grow * uMaxLen;
+#endif
 
   // Whipped soap rises off the skin in soft heaps; crust, plaster and a sore tummy push out a little too.
   float heap = 0.5 + 0.5 * sin(p.x * 31.0 + sin(p.y * 23.0) * 1.7) * sin(p.y * 27.0 + sin(p.z * 25.0 + p.x * 9.0) * 1.9);
@@ -174,7 +227,7 @@ void main() {
   q += (n * (0.5 + 0.5 * heap) + vec3(0.0, -0.25, 0.0)) * muddy * 0.036;
   // Shells with no hair left sink below the skin, where the depth test drops them. (Throwing single corners off the
   // screen instead would tear their neighbours into spikes.) Under soap the lower half of them carries the bubbles.
-  if (t > 0.0 && grow < 0.03) q = foam > 0.4 && t < 0.52 ? q + n * t * 2.0 * 0.03 * (0.08 + 0.92 * high) : p - n * 0.02;
+  if (t > 0.0 && grow < 0.03) q = foam > 0.4 && t < FOAM_TO ? q + n * t * FOAM_UP * 0.03 * (0.08 + 0.92 * high) : root - n * 0.02;
   if (uBelly.w != 0.0) {
     vec3 d = p - uBelly.xyz;
     q += n * uBelly.w * exp(-dot(d, d) * 26.0);
@@ -192,6 +245,16 @@ void main() {
   vRest = p;
   vNormalW = wn;
   vMask = aMask;
+#ifdef TRIM
+  vMask.b = mix(vMask.b, 1.0, 0.6 * aTrim); // no locks left to throw shade
+#endif
+#ifdef HIDE
+#ifdef SKIN
+  vFlow = vec4(0.0, 0.0, 0.0, aNap.z);
+#else
+  vFlow = vec4(mat3(bone) * flow, smoothstep(0.0, 0.1, aMask.a));
+#endif
+#endif
   vState = vec4(mud, wet, tangle, t);
 #ifdef DIRT
   vBath = vec4(aBath.x, soap, crust, crustAmt);
@@ -212,6 +275,7 @@ void main() {
 const fragment = /* glsl */ `
 #define SPOTS ${MAX_SPOTS}
 #define WOUNDS ${MAX_WOUNDS}
+${PLUSH}
 precision highp sampler3D;
 precision highp sampler2DArray;
 uniform sampler3D uNoise;
@@ -243,7 +307,7 @@ uniform vec4 uWoundIs[WOUNDS];     // a rash, cleaned, a graze, how far across t
 ${LIGHT_GLSL}
 
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-
+${HIDE_FRAGMENT}
 #ifdef DIRT
 // Whipped soap: big soft bubbles with small ones between them, pearly in the shade.
 vec3 suds(vec3 n, vec3 v, vec3 hv, float ao, float cloud, vec3 dx, vec3 dy) {
@@ -268,7 +332,12 @@ vec3 suds(vec3 n, vec3 v, vec3 hv, float ao, float cloud, vec3 dx, vec3 dy) {
 // their own and stay as they are.
 vec3 lightUp(vec3 lit, float miss, float wet, float rim) {
   miss *= max(max(uMiss.x * (1.0 - smoothstep(0.4, 0.52, vBath.y)), uMiss.y * smoothstep(0.2, 0.3, vBath.y)), uMiss.z * smoothstep(0.25, 0.5, wet)) * uMiss.w;
-  miss *= min(1.0, vMore.z) * max(smoothstep(0.2, 0.5, vMask.a), clamp(vMore.z - 2.0, 0.0, 1.0));
+#ifdef HIDE
+  float hairy = vFlow.w;
+#else
+  float hairy = smoothstep(0.2, 0.5, vMask.a);
+#endif
+  miss *= min(1.0, vMore.z) * max(hairy, clamp(vMore.z - 2.0, 0.0, 1.0));
   // A band of light runs up over it once a second: a still tint would only look like another coat. Wet hair stays dark in
   // between, or it would pass for dry.
   float band = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832), call = clamp(vMore.z - 1.0, 0.0, 1.0);
@@ -290,7 +359,7 @@ void main() {
     // Where the hair is under soap the lower shells carry the bubbles: each one is cut off at its own height, so the
     // foam is really round and has a soft, bumpy outline instead of the corners of the model.
     if (vBath.y < 0.5 || mudAt > 0.1) discard; // no bubbles over the mud
-    float top = textureGrad(uNoise, vRest * 2.5, dx * 2.5, dy * 2.5).r * 0.75 + textureGrad(uNoise, vRest * 6.3 + 0.4, dx * 6.3, dy * 6.3).r * 0.35, level = t * 2.0;
+    float top = textureGrad(uNoise, vRest * 2.5, dx * 2.5, dy * 2.5).r * 0.75 + textureGrad(uNoise, vRest * 6.3 + 0.4, dx * 6.3, dy * 6.3).r * 0.35, level = t * FOAM_UP;
     vec3 n = normalize(vNormalW), v = normalize(vToEye);
     float a = smoothstep(level - 0.09, level + 0.09, top) * smoothstep(0.5, 0.7, vBath.y) * smoothstep(0.0, 0.2, dot(n, v) + (1.0 - level) * 0.1);
     if (a < 0.05) discard;
@@ -303,12 +372,18 @@ void main() {
   if (t > 0.0 && vLen < 0.04) discard;
 #endif
 
-  vec4 tuft = textureGrad(uNoise, vRest * 2.1, dx * 2.1, dy * 2.1);
-  vec4 hair = textureGrad(uNoise, vRest * uDensity, dx * uDensity, dy * uDensity);
+  vec4 tuft = textureGrad(uNoise, vRest * TUFTS, dx * TUFTS, dy * TUFTS);
+  vec4 hair = textureGrad(STRANDS, vRest * HAIRS, dx * HAIRS, dy * HAIRS);
+#ifdef HIDE
+  weave(hair, tuft, dx, dy);
+#endif
 
   // Most of a shell is the gap between its hairs. What is sure to be one goes now, before anything else is looked up: dry,
   // combed hair away from the mud, by the sum that decides about it below.
-  float own = clamp(hair.r + (tuft.a - 0.5) * 0.35, 0.0, 1.0), ownSoft = clamp(fwidth(own) * 0.8, 0.05, 0.3), dither = (grain(gl_FragCoord.xy) - 0.5) * 0.3 / uShells;
+  float own = clamp(hair.r + (tuft.a - 0.5) * TUFTY, 0.0, 1.0), ownSoft = clamp(fwidth(own) * 0.8, 0.05, 0.3), dither = (grain(gl_FragCoord.xy) - 0.5) * 0.3 / uShells;
+#ifdef SOFT
+  ownSoft = max(ownSoft, SOFT);
+#endif
   bool plain = max(vState.y, vState.z) < 0.01;
 #ifdef DIRT
   plain = plain && mudAt < -0.52;
@@ -376,9 +451,12 @@ void main() {
   if (lock > 0.01) {
     // Water draws the locks out into long runs; mud and tangles leave them in clumps.
     vec3 s = uDensity * mix(vec3(0.42), vec3(0.62, 0.17, 0.62), wet * (1.0 - max(mud, tangle)));
-    h = mix(h, textureGrad(uNoise, vRest * s + 0.37, dx * s, dy * s).r, lock * 0.85);
+    h = mix(h, textureGrad(uNoise, vRest * s + 0.37, dx * s, dy * s).r, lock * LOCKED);
   }
-  h = clamp(h + (tuft.a - 0.5) * 0.35, 0.0, 1.0);
+  h = clamp(h + (tuft.a - 0.5) * TUFTY, 0.0, 1.0);
+#ifdef SKIN
+  h = 0.42 + 0.22 * tuft.a;
+#endif
 #ifdef DIRT
   // Baked-on dirt comes off plate by plate; what is left has a crumbly edge.
   float gone = 1.0 - vBath.w, caked = 0.0;
@@ -401,7 +479,7 @@ void main() {
     alpha = smoothstep(cut - w, cut + w, h);
     // Seen edge-on a shell is a hard line: thin it out so the outline stays soft.
     float edge = dot(n, v);
-    alpha *= smoothstep(-0.02, 0.22, edge + (1.0 - t) * 0.12);
+    alpha *= smoothstep(-0.02, EDGE, edge + (1.0 - t) * 0.12);
 #ifdef DIRT
     // On the plates themselves no hair, only stiff crumbs along the outline.
     alpha *= 1.0 - caked * smoothstep(0.45, 0.65, edge);
@@ -423,6 +501,10 @@ void main() {
   vec3 deep = coat * mix(vec3(0.62), coat, 0.55);
   vec3 col = mix(coat, mix(deep, coat * 1.09, shell), soft);
   col *= 1.0 + ((hair.g - 0.5) * 0.12 + (tuft.a - 0.5) * 0.14) * soft;
+#ifdef HIDE
+  float shaded = mix(1.0, vMask.b, 0.9);
+  paint(col, nt, shaded, h, coat, n, hair, tuft, shell, soft);
+#endif
   float grey = dot(coat, vec3(0.3, 0.5, 0.2));
 #ifdef KNOT
   // Matted: darker and greyer than the coat, on black coats a dusty grey. The curls on it have the same sum in pet/knot.ts.
@@ -434,7 +516,12 @@ void main() {
 
 #ifdef DIRT
   // Dust all over: a dull film with darker clouds in it, brown on light coats and grey-brown on dark ones.
-  float dust = vBath.x * smoothstep(0.0, 0.25, vMask.a) * clamp(0.34 + (tuft.b - 0.42) * 1.9 + (tuft.a - 0.5) * 0.5 + (0.5 - h) * 0.2, 0.12, 0.85);
+#ifdef HIDE
+  float dusty = vFlow.w;
+#else
+  float dusty = smoothstep(0.0, 0.25, vMask.a);
+#endif
+  float dust = vBath.x * dusty * clamp(0.34 + (tuft.b - 0.42) * 1.9 + (tuft.a - 0.5) * 0.5 + (0.5 - h) * 0.2, 0.12, 0.85);
   col = mix(col, vec3(0.215, 0.135, 0.075) * (0.7 + 0.6 * h), dust);
 
   vec3 mudCol = vMudCol * mix(0.56, 1.42, clamp(h * 0.7 + tuft.a * 0.5, 0.0, 1.0));
@@ -442,7 +529,7 @@ void main() {
   if (t > 0.0) col = mix(col, vCrustCol * mix(0.6, 1.3, h), caked);
   // Water makes hair dark and deep in colour, not just dim.
   vec3 soaked = col * mix(col, vec3(1.0), 0.36) * vec3(0.66, 0.72, 0.82) * (0.52 + 0.68 * h);
-  col = mix(col, soaked, wet * (1.0 - mud));
+  col = mix(col, soaked, wet * SOAKS * (1.0 - mud));
 #endif
   col = mix(col, col * vec3(1.0, 0.42, 0.42) + vec3(0.16, 0.012, 0.018) * (0.4 + 0.6 * min(1.0, dot(col, vec3(1.2)))), vMore.x * 0.8);
 
@@ -486,6 +573,9 @@ void main() {
 #endif
 
   float ao = mix(1.0, vMask.b, 0.9);
+#ifdef HIDE
+  ao = mix(shaded, ao, bare);
+#endif
 #ifdef WOUND
   if (bare > 0.0 && t == 0.0) {
     // Dots are a little swollen, strokes a little sunk.
@@ -503,6 +593,15 @@ void main() {
   glow *= (1.0 - mud * 0.7) * (1.0 - vBath.x * 0.6);
 #endif
   lit += glow;
+#ifdef HIDE
+  {
+    float dull = bare;
+#ifdef DIRT
+    dull = max(max(bare, vBath.x * 0.85), max(mud, caked));
+#endif
+    lit += gleam(coat, n, nt, v, normalize(uKeyDir + v), hair, tuft, h, t, ndv, ao, wet, dull);
+  }
+#endif
 
 #ifdef DIRT
   vec3 hv = normalize(uKeyDir + v);
@@ -595,9 +694,10 @@ export interface FurUniforms extends WoundUniforms {
   uBase: { value: Color };
   uSecond: { value: Color };
   uAccent: { value: Color };
+  uCurls?: { value: Data3DTexture };
 }
 
-export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture): ShaderMaterial & { uniforms: FurUniforms } {
+export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture, coat: BufferGeometry): ShaderMaterial & { uniforms: FurUniforms } {
   const vecs = () => Array.from({ length: MAX_SPOTS }, () => new Vector4(0, -99, 0, 0.01));
   const wounds = () => Array.from({ length: MAX_WOUNDS }, () => new Vector4());
   const uniforms = {
@@ -633,8 +733,11 @@ export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture): 
     uSecond: { value: new Color('#888888') },
     uAccent: { value: new Color('#ffb0b0') },
   };
+  const defines = definesOf(coat);
+  if (defines.STRANDS === 'uCurls') Object.assign(uniforms, { uCurls: { value: curls() } });
   return new ShaderMaterial({
     uniforms,
+    defines,
     vertexShader: vertex,
     fragmentShader: fragment,
     transparent: true,

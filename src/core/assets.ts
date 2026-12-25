@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Only what the game uses is named here: anything else lying in src/assets would still end up in the build,
 // and the whole page must stay under 11 MB.
 const glbUrls = import.meta.glob<string>(
-  ['../assets/{room,clinic,garden,tools,props,tools_clinic,props_clinic}.glb', '../assets/pets/{puppy,pug,kitten,bunny,panda,fox}.glb'],
+  ['../assets/{room,clinic,garden,tools,props,tools_clinic,props_clinic}.glb', '../assets/pets/{puppy,pug,kitten,bunny,panda,fox,golden,tabby,lamb,hedgehog,turtle,penguin,shihtzu}.glb'],
   { eager: true, query: '?url', import: 'default' },
 );
 const iconUrls = import.meta.glob<string>(
