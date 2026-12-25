@@ -8,7 +8,9 @@ const srv = await serve(), b = await connect(), R = new Report('jobs, rough hand
 for (const n of levels) {
   const g = await b.page(srv.url + '?level=' + n, w, h), name = `rough_${n}`;
   await g.care();
-  let s = await g.st(), a = s.ailments.find((x) => x.job && !x.done);
+  let s = await g.st();
+  for (const m of s.ailments) if (!m.job) await g.job(m.id); // what lies on top of it goes first
+  let a = (s = await g.st()).ailments.find((x) => x.job && !x.done);
   const id = a.id, hand = () => g.ev('(() => { const e = document.querySelector("[data-ui=hand]"); return e && !e.hidden ? e.dataset.tool : null; })()');
   // The first time: the hand shows it at once.
   await sleep(2600);
@@ -21,7 +23,7 @@ for (const n of levels) {
   // A tap and a careless wipe across it cost nothing.
   const other = (await g.st()).tools.map((t) => t.id);
   const c0 = (await g.st()).comfort;
-  const use = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish', film: 'tweezers', gash: 'ribbon' }[a.type];
+  const use = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', rinse: 'shower', cough: 'mist', dull_shell: 'polish', film: 'tweezers', gash: 'ribbon' }[a.type];
   await g.tool(use);
   a = await g.a(id);
   if (!a.job) throw new Error('job gone');
@@ -43,7 +45,16 @@ for (const n of levels) {
   if (!a.done) {
     parted = true;
     const swap = other.find((t) => t !== use);
-    if (swap) { await g.tool(swap); await sleep(300); const p = (await g.a(id)).job.path[0]; await g.tap(p[0], p[1]); await sleep(300); }
+    if (swap) {
+      await g.tool(swap);
+      await sleep(300);
+      const p = (await g.a(id)).job.path[0], c1 = (await g.st()).comfort;
+      await g.tap(p[0], p[1]);
+      await sleep(400);
+      a = await g.a(id);
+      R.ok(`${n} ${a.type} ${swap} in between`, (await g.st()).comfort > c1 - 0.03 && a.progress >= Number(before.split(' ')[1] ?? 0) - 0.02, `${before} => ${a.stage} ${a.progress.toFixed(2)} ${a.job?.missing.length}`);
+      await g.shot(`${name}_${swap}`);
+    }
     await g.size(h, w);
     await sleep(900);
     await g.shot(`${name}_turned`);

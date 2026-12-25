@@ -6,6 +6,7 @@ import { Gash } from './gash';
 import { Ice } from './ice';
 import type { Job } from './job';
 import { Quill } from './quill';
+import { Rinse } from './rinse';
 import { SandEar } from './sand';
 import { Shed } from './shed';
 
@@ -19,6 +20,7 @@ export function makeJob(a: Ailment, pet: Pet): Job | null {
     case 'shed': return new Shed(a, pet);
     case 'film': return new Film(a, pet);
     case 'gash': return new Gash(a, pet);
+    case 'rinse': return new Rinse(a, pet);
     default: return null;
   }
 }

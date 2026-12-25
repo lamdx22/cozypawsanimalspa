@@ -30,7 +30,7 @@ const Q2 = new Quaternion();
 const M = new Matrix4();
 const UP = new Vector3(0, 1, 0);
 
-interface Tuft { bone: BoneId; at: Vector3; way: Vector3; lane: number; row: number; size: number; spin: number; away: number; caught: boolean; fly: number; from: Vector3 }
+interface Tuft { bone: BoneId; at: Vector3; way: Vector3; lane: number; row: number; size: number; spin: number; away: number; caught: boolean; hang: Vector3 | null; fly: number; from: Vector3 }
 
 export class Shed implements Job {
   private readonly a: Ailment;
@@ -42,6 +42,10 @@ export class Shed implements Job {
   private readonly ball: Mesh;
   private readonly fat = new Spring(0, 190, 10);
   private readonly comb = new Vector3();
+  /** Where the comb was last on the coat. */
+  private readonly coat = new Vector3();
+  /** Of every lane: how much of its stroke is done, 0..1. A short stroke counts, the next one goes on from there. */
+  private readonly done: number[] = Array(B.SHED_STROKES).fill(0);
   /** Lanes that still have their tufts, in the order they are shown. */
   private readonly left = ORDER.slice(0, B.SHED_STROKES);
   /** The stroke going on: its lane, or -1 before it has one or after it has done its work. */
@@ -50,6 +54,9 @@ export class Shed implements Job {
   private armed = true;
   private top = 0;
   private low = 0;
+  /** Pixels this stroke has gone down, and how many of them are in `done` already. */
+  private counted = 0;
+  private went = 0;
   private stale = 9;
   private asked = 0;
   private t = 0;
@@ -98,7 +105,7 @@ export class Shed implements Job {
       }
       // Hair lies down; loose hair has come up out of it.
       const way = new Vector3().fromBufferAttribute(nor, best).add(V.set(rand(-0.3, 0.3), -0.5, 0.15)).normalize();
-      this.tufts.push({ bone: BONES[tag.getX(best)], at: new Vector3().fromBufferAttribute(pos, best), way, lane, row, size: TUFT * rand(0.8, 1.2), spin: rand(-0.9, 0.9), away: 0, caught: false, fly: 0, from: new Vector3() });
+      this.tufts.push({ bone: BONES[tag.getX(best)], at: new Vector3().fromBufferAttribute(pos, best), way, lane, row, size: TUFT * rand(0.8, 1.2), spin: rand(-0.9, 0.9), away: 0, caught: false, hang: null, fly: 0, from: new Vector3() });
     }
   }
 
@@ -134,34 +141,66 @@ export class Shed implements Job {
     const { k } = c;
     this.stale = 0;
     c.pet.hold = 'scrub';
-    this.comb.copy(t.hit?.point ?? c.box.position);
     if (t !== this.touch) this.start(t, true);
+    this.comb.copy(t.hit?.point ?? c.box.position);
+    if (t.hit) this.coat.copy(t.hit.point);
     // Without lifting: back up again, and the next one can begin.
     this.low = Math.max(this.low, t.y);
-    if (!this.armed && this.low - t.y > B.SHED_BACK_PX * k) this.start(t, true);
+    if (this.low - t.y > B.SHED_BACK_PX * k) this.start(t, true);
     if (!this.armed || !this.left.length) return true;
-    if (t.y < this.top) this.top = t.y;
+    if (this.lane < 0) this.top = Math.min(this.top, t.y);
     const down = t.y - this.top;
     if (this.lane < 0) {
-      if (down < 14 * k) return true;
+      if (down < (this.done[this.left[0]] > 0 ? 5 : 14) * k) return true;
       this.lane = this.nearest(c, t);
+      if (!t.hit) this.first(this.lane, ROW - 1, this.coat);
       c.audio.brush();
     }
-    const p = clamp(down / this.need(c));
+    this.went = Math.max(this.went, down);
+    const { done, lane } = this, before = done[lane], p = clamp(before + (this.went - this.counted) / this.need(c));
+    done[lane] = p;
+    this.counted = this.went;
     let caught = 0;
     for (let row = 0; row < ROW; row++) {
-      const f = this.tufts[this.lane * ROW + row], was = f.caught;
+      const f = this.tufts[lane * ROW + row], was = f.caught || f.hang !== null;
       f.caught = p > (row + 0.4) / ROW;
       if (f.caught) caught++;
       if (f.caught && !was) c.audio.fluff(row);
     }
-    this.a.progress = (this.a.count + p * 0.999) / B.SHED_STROKES;
+    this.a.progress = this.part();
     if (caught && Math.random() < 0.35) this.hairs(c, this.comb, 1);
-    if (p >= 1) this.out(c);
+    if (p >= 1 || (before > 0 && p > 0.9)) this.out(c); // nobody has to come back for the last hairs
     return true;
   }
 
+  /** How far all of it is, half-combed lanes included. */
+  private part(): number {
+    let sum = this.a.count;
+    for (const lane of this.left) sum += this.done[lane] * 0.999;
+    return sum / B.SHED_STROKES;
+  }
+
+  /** The comb leaves a lane half way: what it has gathered stays hanging in the coat where it was, and that lane is shown next. */
+  private rest(): void {
+    const { lane, left, pet } = this;
+    for (let row = 0; row < ROW; row++) {
+      const f = this.tufts[lane * ROW + row];
+      if (!f.caught) continue;
+      f.caught = false;
+      pet.toRest(f.bone, this.bunch(row, this.coat, W), (f.hang ??= new Vector3()));
+    }
+    left.splice(left.indexOf(lane), 1);
+    left.unshift(lane);
+  }
+
+  /** Where a tuft hangs on a comb. */
+  private bunch(row: number, comb: Vector3, out: Vector3): Vector3 {
+    return out.copy(comb).add(V.set(Math.cos(row * 2.1) * 0.055, 0.03 - row * 0.012, 0.075));
+  }
+
   private start(t: Touch, armed: boolean): void {
+    if (this.lane >= 0) this.rest();
+    this.went = this.counted = 0;
     this.touch = t;
     this.armed = armed;
     this.lane = -1;
@@ -263,12 +302,10 @@ export class Shed implements Job {
   tick(_c: Care, dt: number, inHand: boolean): void {
     this.asked = this.a.open && inHand ? (this.lane >= 0 ? 0.35 : 1) : 0;
     if (!this.a.open) return;
-    // The comb is gone in the middle of a stroke: the tufts spring back.
+    // The comb is gone in the middle of a stroke.
     if ((this.stale += dt) > 0.1 && this.lane >= 0) {
       this.start(this.touch!, false);
       this.touch = null;
-      for (const f of this.tufts) f.caught = false;
-      this.a.progress = this.a.count / B.SHED_STROKES;
     }
   }
 
@@ -284,14 +321,13 @@ export class Shed implements Job {
         return;
       }
       const next = f.lane === this.left[0], wave = Math.sin(this.t * (next ? 4.2 : 2.6) + i * 1.9) * (next && this.asked ? 0.2 : 0.1);
-      pet.group.worldToLocal(pet.toWorld(f.bone, f.at, P));
+      pet.group.worldToLocal(pet.toWorld(f.bone, f.hang ?? f.at, P));
       N.copy(f.way);
       N.x += wave;
       pet.normalToWorld(f.bone, N.normalize(), N);
       f.away += ((f.caught ? 1 : 0) - f.away) * damp(f.caught ? 24 : 9, dt);
       if (f.away > 0.002) { // hangs on the comb, in a bunch
-        W.copy(this.comb).add(V.set(Math.cos(f.row * 2.1) * 0.055, 0.03 - f.row * 0.012, 0.075));
-        P.lerp(pet.group.worldToLocal(W), f.away);
+        P.lerp(pet.group.worldToLocal(this.bunch(f.row, this.comb, W)), f.away);
       }
       let size = f.size * (1 + Math.sin(a.bump * Math.PI * 3) * a.bump * 0.2 + f.away * 0.25);
       if (f.fly !== 0) {
@@ -312,13 +348,14 @@ export class Shed implements Job {
   }
 
   show(c: Care, path: number[]): HandKind {
-    const lane = this.left[0] ?? 2, p = c.px(this.first(lane, 0, V)), x = p.x, y = p.y - 14 * c.k, q = c.px(this.first(lane, ROW - 1, V));
-    path.push(x, y, q.x, Math.max(q.y, y + this.need(c) * 1.12));
+    // What is half done goes on from where the bunch hangs.
+    const lane = this.left[0] ?? 2, p = c.px(this.first(lane, 0, V)), x0 = p.x, y0 = p.y - 14 * c.k, q = c.px(this.first(lane, ROW - 1, V)), k = this.done[lane], x = lerp(x0, q.x, k), y = lerp(y0, q.y, k);
+    path.push(x, y, q.x, Math.max(q.y, y + this.need(c) * (1 - k) + 26 * c.k));
     return 'line';
   }
 
   missing(): string[] {
-    return this.left.map((n) => `lane ${n + 1}`);
+    return this.left.map((n) => `lane ${n + 1}${this.done[n] > 0 ? `: ${Math.ceil((1 - this.done[n]) * 100)}%` : ''}`);
   }
 
   dispose(): void {

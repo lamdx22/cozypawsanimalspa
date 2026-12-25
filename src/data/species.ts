@@ -35,6 +35,8 @@ export interface SadFace {
   /** How far the upper lid comes down, and how far it hangs outwards. */
   lid: readonly [x: number, z: number];
   brow: number;
+  /** Brows modelled with the inner end down look cross whatever the mood: this turn lays them level, in every mood. */
+  level?: number;
   ear: readonly [x: number, y: number, z: number];
 }
 
@@ -78,7 +80,7 @@ export const SPECIES: Record<PetId, Species> = {
   },
   // Sits on straight front legs: a paw to shake, and the tail sweeps the floor
   golden: {
-    hide: 'groomed', brow: 1, tears: 0, sad: { lid: [20, -6], brow: -20, ear: [0, 0, 0] }, tail: 0.42, paw: 0.62,
+    hide: 'groomed', brow: 1, tears: 0, sad: { lid: [13, -34], brow: -55, level: -25, ear: [0, 0, 0] }, tail: 0.42, paw: 0.62,
     cheer: { ...STILL, beat: 2, paws: 'one', lift: 0.42, swing: 0.1, tilt: 0.12, rump: 0.05, wag: 0.42, wagHz: 4.2 },
   },
   // Too dignified to wave: shuts its eyes slowly and leans into it

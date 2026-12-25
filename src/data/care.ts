@@ -65,6 +65,8 @@ export const WASH: readonly RubberTool[] = ['sponge', 'scrubber', 'shower', 'dry
 /** 'all': nothing is wrong there. */
 export const HARMLESS: Partial<Record<StageId, readonly RubberTool[] | 'all'>> = {
   dirty: ['scrubber'],
+  mud: ['shower'], // only gets wet
+  stained: ['sponge', 'scrubber'],
   soapy: ['sponge', 'scrubber'],
   wet: ['shower', 'scrubber'],
   sticky: ['sponge', 'scrubber', 'dryer'],

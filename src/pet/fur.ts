@@ -295,6 +295,7 @@ uniform sampler3D uNoise;
 uniform vec3 uBase, uSecond, uAccent;
 uniform float uDensity, uShells, uTime;
 uniform vec4 uMiss;            // how much bare, soapy and wet hair calls for attention; the beat
+uniform vec4 uStain;           // what the dust is on a pet with one dirty part (pet/stain.ts); 0 there is none, 1..2 how much it calls to be washed off
 varying vec3 vRest, vNormalW, vToEye;
 varying vec4 vMask;
 varying vec4 vState;
@@ -448,7 +449,7 @@ void main() {
 #ifdef DIRT
   // The edge of soap and mud is ragged and runs down in tongues. Plain hair, most of the picture, goes without.
   float runs = 0.5;
-  if (vBath.y > 0.0 || mudAt > -0.7) {
+  if (vBath.y > 0.0 || mudAt > -0.7 || uStain.a * vBath.x > 0.0) {
     vec3 s = vec3(2.6, 0.55, 2.6);
     runs = textureGrad(uNoise, vRest * s + 0.21, dx * s, dy * s).b;
   }
@@ -538,7 +539,16 @@ void main() {
   float dusty = smoothstep(0.0, 0.25, vMask.a);
 #endif
   float dust = vBath.x * dusty * clamp(0.34 + (tuft.b - 0.42) * 1.9 + (tuft.a - 0.5) * 0.5 + (0.5 - h) * 0.2, 0.12, 0.85);
-  col = mix(col, vec3(0.215, 0.135, 0.075) * (0.7 + 0.6 * h), dust);
+  vec3 dirt = vec3(0.215, 0.135, 0.075);
+  float rimOf = 0.0;
+  if (uStain.a > 0.0) {
+    // It has soaked in: one strong colour. Its rim is ragged, and draws back as the water gets to it.
+    dust = smoothstep(0.16, 0.42, vBath.x + ((tuft.b - 0.5) * 0.5 + (runs - 0.5) * 0.8) * 4.0 * vBath.x * (1.0 - vBath.x));
+    rimOf = 4.0 * dust * (1.0 - dust);
+    dust *= 0.78 + 0.25 * tuft.a;
+    dirt = uStain.rgb;
+  }
+  col = mix(col, dirt * (0.7 + 0.6 * h), dust);
 
   vec3 mudCol = vMudCol * mix(0.56, 1.42, clamp(h * 0.7 + tuft.a * 0.5, 0.0, 1.0));
   col = mix(col, mudCol, mud);
@@ -686,6 +696,11 @@ void main() {
 #endif
 
 #ifdef DIRT
+  if (uStain.a > 1.0) {
+    // The rim of the stain is a line of light, and a band of it runs up over the rest: the same call as in the bath.
+    float beat = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);
+    lit = mix(lit, vec3(1.0, 0.62, 0.16), (uStain.a - 1.0) * (1.0 - mud) * max(rimOf * (0.5 + 0.4 * beat), dust * 0.4 * beat * beat));
+  }
   if (uMiss.w > 0.0) lit = lightUp(lit, smoothstep(-0.25, -0.5, mudAt) * (1.0 - smoothstep(-0.25, 0.0, crustAt)) * (1.0 - max(vMore.x, bare)) * (1.0 - tangle), wet, rim);
 #endif
 
@@ -715,6 +730,7 @@ export interface FurUniforms extends WoundUniforms {
   uCast: { value: Vector3 };
   uBelly: { value: Vector4 };
   uMiss: { value: Vector4 };
+  uStain: { value: Vector4 };
   uAsk: { value: Float32Array };
   uAskChin: { value: Vector2 };
   uBase: { value: Color };
@@ -753,6 +769,7 @@ export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture, c
     uCast: { value: new Vector3(0.2, 0.86, 0) },
     uBelly: { value: new Vector4(0, 0, 0, 0) },
     uMiss: { value: new Vector4(0, 0, 0, 0) },
+    uStain: { value: new Vector4(0, 0, 0, 0) },
     uAsk: { value: new Float32Array(FUR_BONES).fill(1) },
     uAskChin: { value: new Vector2(1, -9) },
     uBase: { value: new Color('#ffffff') },

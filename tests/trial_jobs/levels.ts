@@ -24,26 +24,43 @@ const quill = (part: 'head' | 'body', dir: [number, number, number], look: Ailme
 
 const shed: AilmentDef = { type: 'shed', part: 'body', dir: [0, 0, 1] };
 
+const stain = (part: AilmentDef['part'], dir: [number, number, number], tint: string): AilmentDef => ({ type: 'rinse', part, dir, tint });
+
 export const TRIAL: readonly LevelDef[] = [
   // 1-3: the bucket
   level('kitten', 'gray_tabby', 'Smokey', 'spa', ['tweezers', 'glove'], [
     [{ type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, bucket],
     [{ text: 'Pick off the leaves', icon: 'leaf', ids: [0, 1] }, { text: 'Free him from the bucket', icon: 'stuck', ids: [2] }],
   ]),
-  level('puppy', 'cream', 'Sunny', 'spa', ['glove'], one('Free him from the bucket', bucket)),
-  level('golden', 'red', 'Biscuit', 'spa', ['glove'], one('Free him from the bucket', bucket)),
+  level('puppy', 'cream', 'Sunny', 'spa', ['glove', 'shower'], one('Free him from the bucket', bucket)),
+  level('golden', 'red', 'Biscuit', 'spa', ['tweezers', 'glove'], one('Free him from the bucket', bucket)),
   // 4-6: sand in the ears, standing and hanging ones
-  level('bunny', 'agouti', 'Clover', 'clinic', ['glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
-  level('puppy', 'cream', 'Sunny', 'clinic', ['glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
-  level('golden', 'red', 'Biscuit', 'clinic', ['glove'], one('Pour the sand out', sand('ear_R'))),
+  level('bunny', 'agouti', 'Clover', 'clinic', ['glove', 'brush'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
+  level('puppy', 'cream', 'Sunny', 'clinic', ['magnifier', 'glove'], one('Pour the sand out', sand('ear_L'), sand('ear_R'))),
+  level('golden', 'red', 'Biscuit', 'clinic', ['glove', 'cotton'], one('Pour the sand out', sand('ear_R'))),
   // 7-8: ice around the paws
-  level('golden', 'cream', 'Biscuit', 'clinic', ['dryer'], one('Free his frozen feet', ice)),
-  level('panda', 'classic', 'Bao', 'clinic', ['dryer'], one('Free his frozen feet', ice)),
+  level('golden', 'cream', 'Biscuit', 'clinic', ['dryer', 'icepack'], one('Free his frozen feet', ice)),
+  level('panda', 'classic', 'Bao', 'clinic', ['thermometer', 'dryer'], one('Free his frozen feet', ice)),
   // 9: things on the spines, the places of level 20
-  level('hedgehog', 'brown', 'Pip', 'clinic', ['tweezers'], one('Clear her busy spikes',
+  level('hedgehog', 'brown', 'Pip', 'clinic', ['tweezers', 'brush'], one('Clear her busy spikes',
     quill('head', [-0.75, 0.6, 0.3], 'apple'), quill('head', [0, 0.95, 0.3], 'paper'), quill('head', [0.75, 0.6, 0.3], 'leaf'),
     quill('body', [-0.95, 0.1, 0.3], 'leaf'), quill('body', [0.95, 0.1, 0.3], 'apple'))),
   // 10-11: moulting
-  level('golden', 'red', 'Biscuit', 'clinic', ['brush'], one('Tidy his loose fur', shed)),
-  level('puppy', 'cream', 'Sunny', 'clinic', ['brush'], one('Tidy her loose fur', shed)),
+  level('golden', 'red', 'Biscuit', 'clinic', ['tweezers', 'brush'], one('Tidy his loose fur', shed)),
+  level('puppy', 'cream', 'Sunny', 'clinic', ['brush', 'bandage'], one('Tidy her loose fur', shed)),
+  // 12-16: one dirty part
+  level('fox', 'red', 'Rusty', 'spa', ['shower', 'dryer'], one('Wash off the berry juice', stain('arm_L', [0, 0.1, 1], '#8C1CA9'))),
+  level('kitten', 'gray_tabby', 'Smokey', 'spa', ['glove', 'shower', 'dryer'], [
+    [bucket, { ...stain('head', [0, 0.8, 0.6], '#B07A34'), appears: 0 }],
+    [{ text: 'Free him from the bucket', icon: 'stuck', ids: [0] }, { text: 'Wash the sand off', icon: 'rinse', ids: [1] }],
+  ]),
+  level('penguin', 'gray', 'Bobo', 'spa', ['scrubber', 'shower', 'dryer'], [
+    [{ type: 'mud', part: 'arm_R', dir: [-0.2, 0.1, 1] }, stain('leg_R', [-0.35, 0.4, 0.85], '#5B4636')],
+    [{ text: 'Scrub off the mud', icon: 'mud', ids: [0] }, { text: 'Wash off the pond mud', icon: 'rinse', ids: [1] }],
+  ]),
+  level('turtle', 'moss', 'Olive', 'spa', ['scrubber', 'shower'], [
+    [{ type: 'mud', part: 'body', dir: [-0.3, 0.35, 0.9] }, stain('body', [0, 0, 1], '#4A6282')],
+    [{ text: 'Scrub off the mud', icon: 'mud', ids: [0] }, { text: 'Wash her shell', icon: 'rinse', ids: [1] }],
+  ]),
+  level('panda', 'classic', 'Bamboo', 'spa', ['shower', 'dryer'], one('Wash off the coal dust', stain('head', [0, 0.8, 0.6], '#232227'))),
 ].map((make, i) => make(i));

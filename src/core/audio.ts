@@ -620,6 +620,14 @@ export class GameAudio {
     this.hiss(4800, 2, 0.05, 0.14, { at: 0.05 });
   }
 
+  /** Squeaky clean: a finger over wet, clean hair, twice. */
+  squeaky(): void {
+    if (!this.ready) return;
+    this.tone(980, 0.11, 0.1, { type: 'triangle', to: 1500 });
+    this.tone(1180, 0.14, 0.12, { type: 'triangle', to: 1900, at: 0.15 });
+    this.bell(91, 0.9, 0.12, 0.3);
+  }
+
   /** Something soft lands and springs. */
   bounce(n: number): void {
     if (!this.ready) return;

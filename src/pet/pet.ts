@@ -10,6 +10,7 @@ import type { Species } from '../data/species';
 import { BALANCE as B } from '../data/balance';
 import { clamp, damp, lerp, rand, Spring } from '../core/tween';
 import { BathField, bathAttribute } from './bath';
+import { Stain } from './stain';
 import { makeDetailMaterial, type DetailUniforms } from './details';
 import { shellsFor } from './hide';
 import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
@@ -194,6 +195,8 @@ export class Pet {
   private field: BathField | null = null;
   private readonly wounds: WoundSheet;
   /** Hair over the left and the right eye. */
+  /** There is dust or water on the coat, or will be. */
+  private lidsGo = false;
   private lidHair: [number[], number[]] | null = null;
   private readonly shown = new Set<BoneId>();
 
@@ -296,7 +299,19 @@ export class Pet {
   /** Dirt, soap and water on the coat; made on first use, most pets never need it. */
   get bath(): BathField {
     if (!this.field) this.use('DIRT');
+    this.lidsGo = true;
     return (this.field ??= new BathField(this.model.fur, this.bathAttr, this.nap, this.rest[BONES.indexOf('eye_L')].elements[13]));
+  }
+
+  /** One part is dirty, the rest is not. A pet has no more than one of these, and none that also gets a bath: they share the
+   * same dust and the same water. */
+  stain(part: BoneId, from: Vector3, color: string): Stain {
+    this.use('DIRT');
+    const c = new Color(color);
+    this.furU.uStain.value.set(c.r, c.g, c.b, 1);
+    this.faceU.uLidDust.value.set(c.r, c.g, c.b, 0.8);
+    this.lidsGo = true;
+    return new Stain(this.model.fur, this.bathAttr, part, from);
   }
 
   /** How much of the hair has been cut, corner by corner; made on first use. */
@@ -1156,8 +1171,9 @@ export class Pet {
     this.eye('R', this.happyR, lid(this.lidR), lerp(il.x * far, 1.1, this.cross), lerp(il.y * far, 1.3, this.cross));
     this.browL += (brow - this.browL) * kf;
     this.browY += (raise - this.browY) * kf;
-    this.pose(b.brow_L, 0, 0, this.browL * DEG, 0, this.browY, 0);
-    this.pose(b.brow_R, 0, 0, -this.browL * DEG, 0, this.browY, 0);
+    const slope = (this.browL + (this.nature.sad?.level ?? 0)) * DEG;
+    this.pose(b.brow_L, 0, 0, slope, 0, this.browY, 0);
+    this.pose(b.brow_R, 0, 0, -slope, 0, this.browY, 0);
     if (mouth !== this.mouthNow) {
       this.mouthNow = mouth;
       this.mouthPop = 0.55;
@@ -1176,7 +1192,7 @@ export class Pet {
     if (this.blind) for (const name of FACE) this.show(name, false);
 
     this.group.updateMatrixWorld(true);
-    if (this.field) this.wetLids();
+    if (this.lidsGo) this.wetLids();
     const fu = this.furU.uBones.value, du = this.faceU.uBones.value;
     for (let i = 0; i < BONES.length; i++) {
       const name = BONES[i];

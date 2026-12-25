@@ -13,7 +13,7 @@ const V = new Vector3();
 const W = new Vector3();
 
 /** What a job teaches: mostly its tool; some ailments ask for a gesture of their own. Mud is the plain lesson of the scrubber. */
-const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'cough', 'dull_shell', 'film', 'gash'];
+const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash'];
 export function lessonOf(type: AilmentType, tool: ToolId): string {
   if (OWN.includes(type)) return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;

@@ -115,7 +115,7 @@ void main() {
 const fragment = /* glsl */ `
 precision highp sampler3D;
 uniform sampler3D uNoise;
-uniform vec4 uMiss;
+uniform vec4 uMiss, uStain;
 uniform float uTime;
 varying vec3 vRest, vN, vToEye, vCoat, vMudCol;
 varying vec4 vBath;
@@ -128,7 +128,7 @@ void main() {
   // Dark between the roots.
   float ao = mix(0.5, 1.0, smoothstep(0.0, 0.45, tip));
   vec3 col = vCoat;
-  col = mix(col, vec3(0.215, 0.135, 0.075) * (0.75 + 0.5 * cloud.a), vBath.x * clamp(0.42 + (cloud.b - 0.42) * 1.9, 0.2, 0.85));
+  col = mix(col, (uStain.a > 0.0 ? uStain.rgb : vec3(0.215, 0.135, 0.075)) * (0.75 + 0.5 * cloud.a), vBath.x * clamp(0.42 + (cloud.b - 0.42) * 1.9, uStain.a > 0.0 ? 0.7 : 0.2, 0.85));
   col = mix(col, col * mix(col, vec3(1.0), 0.36) * vec3(0.62, 0.68, 0.78), wet);
   float mud = smoothstep(0.0, 0.14, vIs.y + (cloud.b - 0.5) * 0.5);
   col = mix(col, vMudCol * (0.7 + 0.6 * cloud.a), mud);
@@ -140,6 +140,10 @@ void main() {
   float foam = smoothstep(0.2, 0.6, vBath.y) * (1.0 - mud) * smoothstep(1.02, 0.72, tip + (cloud.r - 0.5) * 0.5);
   vec3 suds = mix(vec3(0.68, 0.66, 0.90), vec3(1.0, 0.985, 1.0), 0.4 + 0.6 * cloud.r) * (petLight(normalize(n + (cloud.gba - 0.5) * 0.8), mix(0.7, 1.0, ao), 0.8) * 0.74 + 0.28);
   lit = mix(lit, suds, foam);
+  if (uStain.a > 1.0) {
+    float beat = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);
+    lit = mix(lit, vec3(1.0, 0.6, 0.16), (uStain.a - 1.0) * vBath.x * (1.0 - mud) * 0.5 * beat * beat);
+  }
   if (uMiss.w > 0.0) {
     float miss = max(max(uMiss.x * (1.0 - smoothstep(0.4, 0.52, vBath.y)), uMiss.y * smoothstep(0.2, 0.3, vBath.y)), uMiss.z * smoothstep(0.25, 0.5, wet)) * uMiss.w * (1.0 - mud);
     float band = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);

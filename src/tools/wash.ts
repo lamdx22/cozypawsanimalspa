@@ -155,7 +155,9 @@ export class Shower implements ToolAction {
     if (c.bath?.stage === 'soapy') c.bath.sweep(t, dt);
     c.pet.hold = 'rinse';
     if (t.hit) this.effect(c, t, dt, 1);
+    doJobs(c, t, reach, dt);
     for (const a of reach) {
+      if (a.job) continue;
       a.progress = Math.min(1, a.progress + dt / B.GOO_SEC);
       a.redraw();
       if (this.drips.tick(dt, 0.12)) {
