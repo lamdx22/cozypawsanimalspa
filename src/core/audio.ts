@@ -613,6 +613,22 @@ export class GameAudio {
     this.tone(720, 0.12, 0.2, { to: 300 });
   }
 
+  /** One stroke of the pad: it runs lighter the smoother the plate (`k` 0..1). */
+  buff(k: number): void {
+    if (!this.ready) return;
+    this.hiss(900 + k * 700, 1.2, 0.17, 0.2, { to: 1500 + k * 900 });
+    if (k > 0.5) this.tone(620 + k * 260 + rand(-20, 20), 0.07, 0.045 * k, { to: 900 + k * 260 });
+  }
+
+  /** The n-th plate gleams. */
+  gleam(n: number): void {
+    if (!this.ready) return;
+    const m = [76, 79, 81, 84, 88][Math.min(n, 5) - 1];
+    this.bell(m, 1, 0.2);
+    this.bell(m + 12, 0.7, 0.1, 0.06);
+    this.tone(2100, 0.16, 0.06, { to: 3300, at: 0.02 });
+  }
+
   /** Two barks out of a sore chest. Small and dry: it should make one want to help, no more. */
   cough(): void {
     if (!this.ready) return;

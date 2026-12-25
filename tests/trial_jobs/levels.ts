@@ -26,6 +26,8 @@ const shed: AilmentDef = { type: 'shed', part: 'body', dir: [0, 0, 1] };
 
 const cough: AilmentDef = { type: 'cough', part: 'head', dir: [0, 0, 1] };
 
+const dull: AilmentDef = { type: 'dull_shell', part: 'body', dir: [0, 0, 1] };
+
 const stain = (part: AilmentDef['part'], dir: [number, number, number], tint: string): AilmentDef => ({ type: 'rinse', part, dir, tint });
 
 export const TRIAL: readonly LevelDef[] = [
@@ -69,4 +71,10 @@ export const TRIAL: readonly LevelDef[] = [
   level('fox', 'red', 'Rusty', 'clinic', ['mist', 'thermometer'], one('Help him breathe easy', cough)),
   level('kitten', 'gray_tabby', 'Smokey', 'clinic', ['tweezers', 'mist'], one('Help him breathe easy', cough)),
   level('golden', 'cream', 'Biscuit', 'clinic', ['mist', 'syrup'], one('Help him breathe easy', cough)),
+  // 20-21: a dull shell, alone and after a wash
+  level('turtle', 'moss', 'Olive', 'clinic', ['polish', 'cotton'], one('Make her shell shine', dull)),
+  level('turtle', 'moss', 'Olive', 'spa', ['scrubber', 'shower', 'polish'], [
+    [{ type: 'mud', part: 'body', dir: [-0.3, 0.35, 0.9], tint: '#4A6282' }, stain('body', [0, 0, 1], '#4A6282'), dull],
+    [{ text: 'Get the icy mud off', icon: 'mud', ids: [0] }, { text: 'Wash her shell', icon: 'rinse', ids: [1] }, { text: 'Make her shell shine', icon: 'dull_shell', ids: [2] }],
+  ]),
 ].map((make, i) => make(i));

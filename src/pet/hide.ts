@@ -249,6 +249,7 @@ float woolly = 1.0;            // short hair on a face or a leg is no wool
 #endif
 #ifdef SKIN
 vec4 drop = vec4(0.0);         // the slope of the water drop here, and how high it stands
+uniform vec2 uDull;            // 1: how much this shell shines is told plate by plate (pet/shine.ts); how much the dull ones call
 #endif
 #ifdef TRIM
 varying float vTrim;
@@ -363,6 +364,12 @@ void paint(inout vec3 col, inout vec3 nt, inout float ao, inout float h, vec3 co
   float plate = vMask.r, pebble = smoothstep(0.02, 0.4, hair.r);
   col = coat * mix(mix(0.9, 1.02, pebble) * (0.92 + 0.16 * tuft.a), 0.86 + 0.18 * smoothstep(0.3, 0.7, tuft.b) + 0.1 * tuft.a, plate);
   nt = normalize(n + (vec3(tuft.b, tuft.a, tuft.r) - 0.5) * mix(0.3, 0.08, plate));
+  if (uDull.x > 0.0) {
+    // Without its shine there is a grey bloom on it, with streaks in it; polished the colour comes out deep and warm.
+    float dull = vFlow.x * plate;
+    vec3 bloom = vec3(dot(col, vec3(0.34))) * 0.5 + vec3(0.21, 0.2, 0.19);
+    col = mix(col * mix(vec3(1.0), vec3(1.1, 1.0, 0.86), plate), bloom * (0.72 + 0.4 * tuft.b + 0.16 * tuft.a), smoothstep(0.0, 0.8, dull) * 0.82);
+  }
 #endif
 #ifdef TRIM
 #ifndef SKIN
@@ -404,6 +411,13 @@ vec3 gleam(vec3 coat, vec3 n, vec3 nt, vec3 v, vec3 hv, vec4 hair, vec4 tuft, fl
   vec3 ns = normalize(mix(n, nt, 0.6)), r = reflect(-v, ns);
   float spec = pow(clamp(dot(ns, hv), 0.0, 1.0), mix(16.0, 90.0, plate));
   out_ = vec3(1.0, 0.95, 0.88) * (spec * mix(0.12, 0.6, plate) + (smoothstep(0.15, 0.85, r.y) * 0.09 + fres * 0.22) * mix(0.35, 1.0, plate));
+  if (uDull.x > 0.0) {
+    // A polished plate mirrors the window, panes and all.
+    float shine = (1.0 - smoothstep(0.0, 0.5, vFlow.x)) * plate;
+    vec2 at = abs(vec2(r.x - 0.32, r.y - 0.52)), pane = smoothstep(0.27, 0.22, at) * smoothstep(0.012, 0.035, at);
+    out_ *= mix(1.0, 0.15 + 1.35 * shine, plate);
+    out_ += shine * vec3(1.0, 0.97, 0.92) * (pane.x * pane.y * 0.42 + smoothstep(0.2, 0.9, r.y) * 0.07);
+  }
   // Wet: a film that mirrors the window, and drops with a light of their own.
   out_ += wet * (vec3(1.0, 0.97, 0.92) * (pow(clamp(dot(ns, hv), 0.0, 1.0), 40.0) * 0.45 + smoothstep(0.3, 0.9, r.y) * 0.10) + fres * vec3(0.12, 0.15, 0.18));
   if (drop.a > 0.0) {

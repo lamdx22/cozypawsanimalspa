@@ -4,6 +4,7 @@ import { Bucket } from './bucket';
 import { Cough } from './cough';
 import { Ice } from './ice';
 import type { Job } from './job';
+import { Polish } from './polish';
 import { Quill } from './quill';
 import { Rinse } from './rinse';
 import { SandEar } from './sand';
@@ -18,6 +19,7 @@ export function makeJob(a: Ailment, pet: Pet): Job | null {
     case 'quill': return new Quill(a, pet);
     case 'shed': return new Shed(a, pet);
     case 'cough': return new Cough(a, pet);
+    case 'dull_shell': return new Polish(a, pet);
     case 'rinse': return new Rinse(a, pet);
     default: return null;
   }

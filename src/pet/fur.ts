@@ -263,7 +263,7 @@ void main() {
 #endif
 #ifdef HIDE
 #ifdef SKIN
-  vFlow = vec4(0.0, 0.0, 0.0, aNap.z);
+  vFlow = vec4(aBath.w, 0.0, 0.0, aNap.z); // a shell has no hair to fluff up: there it says how dull it is
 #else
   vFlow = vec4(mat3(bone) * flow, smoothstep(0.0, 0.1, aMask.a));
 #endif
@@ -701,6 +701,13 @@ void main() {
     float beat = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);
     lit = mix(lit, vec3(1.0, 0.62, 0.16), (uStain.a - 1.0) * (1.0 - mud) * max(rimOf * (0.5 + 0.4 * beat), dust * 0.4 * beat * beat));
   }
+#ifdef SKIN
+  if (uDull.y > 0.0) {
+    // The plates that still want polishing.
+    float beat = 0.5 + 0.5 * sin(dot(vRest, vec3(3.0, -9.0, 0.0)) + uTime * 6.2832);
+    lit = mix(lit, vec3(1.0, 0.66, 0.2), uDull.y * smoothstep(0.15, 0.45, vFlow.x) * vMask.r * (1.0 - mud) * (1.0 - dust) * (0.16 + 0.44 * beat * beat));
+  }
+#endif
   if (uMiss.w > 0.0) lit = lightUp(lit, smoothstep(-0.25, -0.5, mudAt) * (1.0 - smoothstep(-0.25, 0.0, crustAt)) * (1.0 - max(vMore.x, bare)) * (1.0 - tangle), wet, rim);
 #endif
 
@@ -731,6 +738,7 @@ export interface FurUniforms extends WoundUniforms {
   uBelly: { value: Vector4 };
   uMiss: { value: Vector4 };
   uStain: { value: Vector4 };
+  uDull: { value: Vector2 };
   uAsk: { value: Float32Array };
   uAskChin: { value: Vector2 };
   uBase: { value: Color };
@@ -770,6 +778,7 @@ export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture, c
     uBelly: { value: new Vector4(0, 0, 0, 0) },
     uMiss: { value: new Vector4(0, 0, 0, 0) },
     uStain: { value: new Vector4(0, 0, 0, 0) },
+    uDull: { value: new Vector2(0, 0) },
     uAsk: { value: new Float32Array(FUR_BONES).fill(1) },
     uAskChin: { value: new Vector2(1, -9) },
     uBase: { value: new Color('#ffffff') },
