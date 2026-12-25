@@ -29,6 +29,7 @@ import { Ending } from './play/ending';
 import { Hints, lessonOf } from './play/hints';
 import { JobTool, type Job } from './play/jobs/job';
 import { GermHunt } from './play/germ';
+import { Film } from './play/film';
 import { Jigsaw } from './play/jigsaw';
 import { PuzzleRun } from './play/puzzle';
 import { reach } from './play/reach';
@@ -253,9 +254,9 @@ export class Level {
     const bottles = germs?.here || this.fit?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
     if (!bottles && !(tied && land)) return; // held upright a tied up pet fills the screen from side to side as it is
     view.close = true;
-    view.lo = !bottles ? -0.06 : land ? -0.36 : -0.5; // room for the bottles in front of the table
+    view.lo = !bottles ? -0.06 : this.fit?.here ? this.fit.low : land ? -0.36 : -0.5; // room for the bottles in front of the table
     if (!land) return;
-    let top = Math.max(pet.eyes + 0.24, bottles ? run.a.point.y + (this.fit ? 0.3 : 0.2) : 0);
+    let top = Math.max(pet.eyes + 0.24, this.fit?.here ? this.fit.top : bottles ? run.a.point.y + 0.2 : 0);
     // What can be cared for in the meantime has to be seen as well; of a tied up pet not what the tweezers do, they have the vines first.
     for (const a of this.ailments) if (a !== run.a && a.open && (bottles || a.cure !== 'tweezers')) top = Math.max(top, a.point.y + 0.16);
     view.hi = Math.min(pet.model.top + (bottles ? 0.06 : 0), top);
@@ -291,9 +292,8 @@ export class Level {
     const asks = this.ailments.find((a) => a.def.puzzle && a.visit === visit);
     this.germs?.dispose();
     this.fit?.dispose();
-    const { kind, hard } = asks?.def.puzzle ?? {}, broken = kind && FITS[kind]?.[hard!];
-    this.germs = asks && kind === 'germ' ? new GermHunt(c, asks, () => this.think(this.germs!.medicine)) : null;
-    this.fit = asks && broken ? new Jigsaw(c, asks, new Shards(pet, this.w.stage.scene, broken.pieces)) : null;
+    this.germs = asks?.def.puzzle!.kind === 'germ' ? new GermHunt(c, asks, () => this.think(this.germs!.medicine)) : null;
+    this.fit = asks ? this.pieces(asks) : null;
     c.puzzle = asks ? new PuzzleRun(asks, (asks.knot ?? this.germs ?? this.fit)!, (cost) => this.slipUp(cost)) : null;
     if (bath) {
       this.keepClear();
@@ -304,6 +304,13 @@ export class Level {
     pet.openEyes();
     this.drop(null);
     hud.setTray(tray, station);
+  }
+
+  /** What came apart, if that is what this ailment asks. */
+  private pieces(a: Ailment): Jigsaw | null {
+    const c = this.care, { kind, hard } = a.def.puzzle!, def = FITS[kind]?.[hard];
+    if (!def) return null;
+    return new Jigsaw(c, a, kind === 'shell' ? new Shards(this.pet, this.w.stage.scene, def.pieces) : new Film(c, a, def.pieces), def.turned);
   }
 
   /** From above the picture down onto the cushion, or into the water. */
@@ -466,12 +473,13 @@ export class Level {
     return { x: at.x, y: at.y, fx: x, fy: y };
   }
 
-  up(): void {
+  /** `lifted`: the player means it; otherwise something else has taken the finger away. */
+  up(lifted = true): void {
     const t = this.touch;
     if (!t) return;
     // A quick tap can start and end between two frames: it still counts.
     if (t.age === 0) this.follow(t, 1 / 60);
-    this.letGo();
+    this.letGo(lifted);
     // A short wrong touch is forgiven: a puzzled tilt and a soft bump.
     if (t.dwell > 0.04 && !t.worked && !t.punished) {
       this.pet.do('flinch', this.finger);
@@ -484,11 +492,11 @@ export class Level {
   }
 
   /** The touch is over, whoever ends it. */
-  private letGo(): void {
+  private letGo(lifted = false): void {
     const t = this.touch;
     if (!t) return;
     this.touch = null;
-    this.fit?.release(t);
+    this.fit?.release(t, lifted);
     if (this.tool && this.tool !== 'treat') this.actions[this.tool].release?.(this.care);
   }
 

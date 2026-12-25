@@ -1,5 +1,6 @@
 // How each ailment is cured: its stages in order, each with the tool that ends it. Copied from docs/GDD.md section 5.
 import type { AilmentDef, AilmentType, ToolId } from './levels';
+import type { PuzzleKind } from './puzzles';
 
 export type StageId =
   | 'dirty' | 'soapy' | 'wet' | 'mud' | 'caked' | 'sticky' | 'soft'
@@ -48,14 +49,19 @@ export const STEPS = {
   shell: [['broken', 'glove']],
 } as Partial<Record<AilmentType, readonly Step[]>> as Record<AilmentType, readonly Step[]>;
 
-/** The steps of one ailment of a level. The puzzle of the germ comes before the medicine it finds; a splinter the wool has given away
- * needs no looking for, and `bare` skin without hair has nothing to dry. */
+/** Puzzles that are one more step of an ailment, and the tools it comes before: the medicine the germ asks for, the plaster cast. */
+const EXTRA: Partial<Record<PuzzleKind, { step: Step; before: readonly RubberTool[] }>> = {
+  germ: { step: ['germy', 'magnifier'], before: ['syrup', 'ointment'] },
+  bones: { step: ['broken', 'glove'], before: ['wrap'] },
+};
+
+/** The steps of one ailment of a level. A splinter the wool has given away needs no looking for, and `bare` skin without hair has
+ * nothing to dry. */
 export function stepsOf(def: AilmentDef, bare = false): readonly Step[] {
   if (def.type === 'rinse' && bare) return STEPS.rinse.slice(0, 1);
-  const steps = def.found ? STEPS[def.type].slice(1) : STEPS[def.type];
-  if (def.puzzle?.kind !== 'germ') return steps;
-  const at = steps.findIndex(([, tool]) => tool === 'syrup' || tool === 'ointment');
-  return at < 0 ? steps : [...steps.slice(0, at), ['germy', 'magnifier'], ...steps.slice(at)];
+  const steps = def.found ? STEPS[def.type].slice(1) : STEPS[def.type], extra = def.puzzle && EXTRA[def.puzzle.kind];
+  const at = extra ? steps.findIndex(([, tool]) => extra.before.includes(tool)) : -1;
+  return at < 0 ? steps : [...steps.slice(0, at), extra!.step, ...steps.slice(at)];
 }
 
 /** Looking and listening never hurts, nor do clippers that only hum: harmless on every stage they do not end. */

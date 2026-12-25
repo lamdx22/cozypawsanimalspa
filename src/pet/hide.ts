@@ -370,6 +370,10 @@ void paint(inout vec3 col, inout vec3 nt, inout float ao, inout float h, vec3 co
     vec3 bloom = vec3(dot(col, vec3(0.34))) * 0.5 + vec3(0.21, 0.2, 0.19);
     col = mix(col * mix(vec3(1.0), vec3(1.1, 1.0, 0.86), plate), bloom * (0.72 + 0.4 * tuft.b + 0.16 * tuft.a), smoothstep(0.0, 0.8, dull) * 0.82);
   }
+#ifdef LINING
+  col = coat; // what is under a shell: soft and smooth
+  nt = n;
+#endif
 #endif
 #ifdef TRIM
 #ifndef SKIN

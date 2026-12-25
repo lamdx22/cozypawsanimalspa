@@ -240,7 +240,7 @@ export class Game {
     if (a.type === 'fleece') return this.shear(id, { onBit });
     if (a.type === 'vines') return this.untangle(id, { onBit });
     if (a.stage === 'germy') return this.hunt(id, { onBit });
-    if (a.type === 'shell') return this.mend(id, { onBit });
+    if (a.stage === 'broken') return this.mend(id, { onBit });
     const was = a.stage, W = this.w, k = this.k, px = (n) => (n * k) / W, py = (n) => (n * k) / this.h;
     for (let i = 0; i < tries; i++) {
       a = await this.a(id);
@@ -376,9 +376,10 @@ export class Game {
   async mend(id, { onBit, wrong = 0, limit = 40 } = {}) {
     for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
       const s = await this.st(), a = s.ailments.find((x) => x.id === id), q = s.puzzle;
-      if (!a || a.done || !q || q.solved) return true;
+      if (!a || a.stage !== 'broken' || !q || q.solved) return true;
       const o = q.options.find((x) => x.id === q.next) ?? q.options[0], other = wrong > 0 && q.options.find((x) => x !== o);
       if (!o) { await sleep(100); continue; }
+      if (!o.to) { await this.tap(...o.screen); await sleep(400); continue; } // it lies askew: a tap turns it
       if (other) wrong--;
       const to = (other || o).to, y = to[1] + (44 * this.k) / this.h; // the piece is held over the finger
       await this.down(...o.screen); await sleep(120); await onBit?.(q, o); await this.go([[(o.screen[0] + to[0]) / 2, (o.screen[1] + y) / 2]], 300); await onBit?.(q, o); await this.go([[to[0], y]], 300); await sleep(80); await this.up(); await sleep(600);

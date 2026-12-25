@@ -15,10 +15,10 @@ export class Shelf {
   private readonly board: Mesh<BufferGeometry, MeshStandardMaterial>;
   private up = 0;
 
-  constructor(scene: Scene, wide: number) {
+  constructor(scene: Scene, wide: number, color = '#fff3e2') {
     let geo = made.get(wide);
     if (!geo) made.set(wide, (geo = new RoundedBoxGeometry(wide, 0.06, DEEP, 3, 0.024)));
-    this.board = new Mesh(geo, new MeshStandardMaterial({ color: '#fff3e2', roughness: 0.5 }));
+    this.board = new Mesh(geo, new MeshStandardMaterial({ color, roughness: 0.5 }));
     this.board.position.y = -0.03;
     this.group.add(this.board);
     this.group.visible = false;

@@ -3,13 +3,13 @@
 import { Box2, BufferAttribute, BufferGeometry, Color, type Group, Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, type Scene, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { loadModel } from '../core/assets';
 import { clamp, ease } from '../core/tween';
-import type { Body, Broken } from '../play/jigsaw';
+import type { Body, Broken, Lay } from '../play/jigsaw';
 import { FUR_BONES, type FurUniforms } from './fur';
 import { definesOf } from './hide';
 import type { Pet } from './pet';
 
-/** Broken edges; what is under the shell, and the lines on it where one gap meets the next; what shines. */
-const EDGE = new Color('#FBE9BE'), BED = new Color('#FFD2BE'), LINE = new Color('#B06A58'), GOLD = new Color(1.5, 1.05, 0.42);
+/** Broken edges; the soft lining under the shell, its shadows, and the lines on it where one gap meets the next; what shines. */
+const EDGE = new Color('#FFF6E0'), BED = new Color('#FFE6AE'), SHADE = new Color('#C08A48'), LINE = 0.45, GOLD = new Color(1.5, 1.05, 0.42);
 /** The pieces stand so far off the shell under them, and the rim and the cracks on the bed lie so far below that; how wide a crack is. */
 const OFF = 0.0165, DOWN = 0.0095, CRACK = 0.0072;
 /** Closing, they sink so deep: the shell itself is there, whole. */
@@ -62,12 +62,12 @@ function forCoat(parts: readonly { mesh: Mesh; to: Matrix4; as: Paint }[]): Buff
 }
 
 /** Drawn with the coat of the pet, moved by `bone` alone. */
-function coated(pet: Pet, geo: BufferGeometry, bone: Matrix4, base: Color, second: Color, accent: Color): Mesh<BufferGeometry, ShaderMaterial> {
+function coated(pet: Pet, geo: BufferGeometry, bone: Matrix4, base: Color, second: Color, accent: Color, more: Record<string, string> = {}): Mesh<BufferGeometry, ShaderMaterial> {
   const own = pet.furU, { vertexShader, fragmentShader } = pet.fur.material;
   const uniforms: Partial<FurUniforms> = {
     ...own, uBones: { value: Array.from({ length: FUR_BONES }, () => bone) }, uShells: { value: 1 }, uBase: { value: base.clone() }, uSecond: { value: second.clone() }, uAccent: { value: accent.clone() },
   };
-  const m = new Mesh(geo, new ShaderMaterial({ uniforms, vertexShader, fragmentShader, defines: definesOf(pet.model.fur) }));
+  const m = new Mesh(geo, new ShaderMaterial({ uniforms, vertexShader, fragmentShader, defines: { ...definesOf(pet.model.fur), ...more } }));
   m.frustumCulled = false;
   return m;
 }
@@ -178,17 +178,21 @@ class Shard implements Body {
 }
 
 export class Shards implements Broken {
+  readonly lay: readonly [Lay, Lay] = [{ size: 1, top: -0.15, low: -0.5 }, { size: 1, top: -0.08, low: -0.36 }];
+  readonly heals = { sec: 1.15, joy: 0.5, free: 0 };
   readonly bodies: readonly Shard[];
   /** The hole, with the cracks where one gap meets the next. */
   private readonly bed: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly call: Mesh<BufferGeometry, MeshBasicMaterial>;
-  /** The body as it is now. */
+  /** The body as it is now, and the middle of the hole in the rest pose. */
   private readonly body: Matrix4;
+  private readonly mid: Vector3;
 
   constructor(pet: Pet, scene: Scene, names: readonly string[]) {
     if (!model) throw new Error('shell_shards.glb is not there');
     const shell = pet.mark('a_shell');
     model.updateMatrixWorld(true);
+    this.mid = new Vector3().setFromMatrixPosition(shell);
     this.body = pet.furU.uBones.value[pet.boneIndex('body')];
     this.bodies = names.map((name) => new Shard(pet, model!.getObjectByName(name)!, shell));
     const hole = meshes(model.getObjectByName('bed')!)[0], down = new Matrix4().makeTranslation(0, 0, -DOWN), back = shell.clone().invert();
@@ -202,7 +206,7 @@ export class Shards implements Broken {
       const within = (p: Vector3): boolean => mine.some((yes, k) => yes && V2.fromBufferAttribute(corner, k).distanceTo(p) < 0.012);
       return [
         { mesh: only(edge, (...k) => k.some((n) => !mine[n])), to, as: (() => [1, 0, 1]) as Paint },
-        { mesh: ribbon(outline(b.plate).filter((e) => e.every(within))), to, as: (() => [0, 1, 1]) as Paint },
+        { mesh: ribbon(outline(b.plate).filter((e) => e.every(within))), to, as: (() => [0, LINE, 1]) as Paint },
       ];
     });
     // The rim throws a shadow into the hole, widest on the side of the window: without it the hole is a plaster on the shell.
@@ -213,10 +217,18 @@ export class Shards implements Broken {
       const shade = 1 - ease.inOut(clamp((near - 0.012) / (0.03 + 0.065 * window)));
       return [0, shade * (0.45 + 0.4 * window), grey * (1 - 0.45 * shade)];
     };
-    this.bed = coated(pet, forCoat([{ mesh: hole, to: shell, as: deep }, ...lines]), this.body, BED, EDGE, LINE);
-    this.call = new Mesh(this.bodies[0].plate.geometry, new MeshBasicMaterial({ color: '#ffc53d', transparent: true, depthWrite: false }));
+    this.bed = coated(pet, forCoat([{ mesh: hole, to: shell, as: deep }, ...lines]), this.body, BED, EDGE, SHADE, { LINING: '' });
+    this.call = new Mesh(this.bodies[0].plate.geometry, new MeshBasicMaterial({ color: '#ffab1a', transparent: true, depthWrite: false }));
     this.call.matrixAutoUpdate = this.call.frustumCulled = this.call.visible = false;
     scene.add(this.bed, this.call, ...this.bodies.map((b) => b.mesh));
+  }
+
+  top(): number {
+    return this.mid.y + 0.3;
+  }
+
+  heart(out: Vector3): Vector3 {
+    return out.copy(this.mid).setZ(this.mid.z + 0.03).applyMatrix4(this.body);
   }
 
   gap(body: Body, out: Matrix4): Matrix4 {
@@ -228,7 +240,7 @@ export class Shards implements Broken {
     if (!body) return;
     this.call.geometry = (body as Shard).plate.geometry;
     this.call.material.opacity = 0.8 * k;
-    this.gap(body, this.call.matrix).multiply(M.makeTranslation(0, 0, -OFF * 0.55));
+    this.gap(body, this.call.matrix).multiply(M.makeTranslation(0, 0, -OFF * 0.3));
     this.call.matrixWorldNeedsUpdate = true;
   }
 

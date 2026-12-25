@@ -17,14 +17,32 @@ export interface Body {
   readonly at: Matrix4;
   /** How far it reaches from its origin. */
   readonly box: Box2;
+  /** It belongs to something else: there is no gap for it. */
+  readonly spare?: boolean;
   show(on: boolean): void;
   /** 0..1 how much it shines. */
   lit(k: number): void;
 }
 
+/** How the pieces lie on the board: how big, how high the board is, and how far down the camera has to look for it. */
+export interface Lay { size: number; top: number; low: number }
+
 /** The thing that came apart. */
 export interface Broken {
   readonly bodies: readonly Body[];
+  /** The board, if its pieces would not stand out on the pale one. */
+  readonly board?: string;
+  /** Held upright, and held sideways, where the screen is low. */
+  readonly lay: readonly [upright: Lay, lying: Lay];
+  /** Seconds from the last piece until it is as if nothing had happened. On that way, 0 .. 1, it is whole again at `joy`, and the
+   * level does not go on before `free`. */
+  readonly heals: { readonly sec: number; readonly joy: number; readonly free: number };
+  /** Its highest point while it is worked on, in the world. */
+  top(lying: boolean): number;
+  /** Before anybody asks for a gap: where it is now. `out`: it is worked on; `whole`: 0 .. 1 how far it has mended. */
+  move?(dt: number, out: boolean, whole: number): void;
+  /** Its middle, in the world. */
+  heart(out: Vector3): Vector3;
   /** The gap of a piece, in the world. */
   gap(body: Body, out: Matrix4): Matrix4;
   /** The gap of a piece shines, 0..1; one at a time. */
@@ -41,7 +59,12 @@ export interface Broken {
 interface Piece {
   readonly body: Body;
   readonly choice: Choice;
-  state: 'home' | 'held' | 'in';
+  state: 'home' | 'held' | 'in' | 'gone';
+  /** Quarter turns to the right until it lies as its gap does; `angle` follows. */
+  turns: number;
+  angle: number;
+  /** Its place on the board is so wide, whichever way it lies. */
+  readonly room: number;
   readonly pos: Vector3;
   readonly turn: Quaternion;
   size: number;
@@ -57,24 +80,30 @@ interface Piece {
   hop: number;
   shake: number;
   flash: number;
+  /** 1 .. 0 while it makes as if to turn. */
+  wag: number;
 }
 
-/** Between two pieces on the board. Portrait, and landscape, where the screen is low: how big they are, and how high the board is. */
-const ROOM = 0.05, UPRIGHT = { size: 1, top: -0.15 }, LYING = { size: 1, top: -0.08 };
+/** Between two pieces on the board. */
+const ROOM = 0.05;
 /** On the board a piece leans back a little. */
 const LEAN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.2);
 /** In the hand it is so close to the camera: in front of everything. The hand itself is behind it. */
 const NEAR = 1.02, HAND = 0.84;
-/** Seconds: into the hand, into its gap, back to the board, and until the cracks are closed. */
-const TAKE = 0.12, SNAP = 0.14, BACK = 0.34, MEND = 1.15;
+/** Seconds: into the hand, into its gap, back to the board, out of the picture. */
+const TAKE = 0.12, SNAP = 0.14, BACK = 0.34, GONE = 0.45;
+const QUARTER = Math.PI / 2;
 
 const T = new Vector3();
 const S = new Vector3();
 const V = new Vector3();
+const V2 = new Vector3();
 const Q = new Quaternion();
 const R = new Quaternion();
 const Z = new Vector3(0, 0, 1);
 const P = new Vector2();
+const MID = new Vector2();
+const HALF = new Vector2();
 const MAT = new Matrix4();
 
 export class Jigsaw implements Board {
@@ -85,6 +114,7 @@ export class Jigsaw implements Board {
   private readonly c: Care;
   private readonly a: Ailment;
   private readonly it: Broken;
+  private readonly called: () => boolean;
   private readonly shelf: Shelf;
   private readonly pieces: Piece[];
   private readonly wide: number;
@@ -93,6 +123,10 @@ export class Jigsaw implements Board {
   /** The finger, CSS pixels. */
   private fx = 0;
   private fy = 0;
+  /** Where it came down on a piece, when, and whether it has left the place since: a tap turns a piece that lies askew. */
+  private readonly down = new Vector2();
+  private since = 0;
+  private strayed = false;
   private t = 0;
   private wave = 1.2;
   /** Whoever holds a piece sees where it goes: after some wrong ones. */
@@ -104,30 +138,56 @@ export class Jigsaw implements Board {
   private whole = 0;
   private readonly at = new Vector3();
 
-  constructor(c: Care, a: Ailment, it: Broken) {
+  /** `turned`: the quarter turns some pieces need. `called`: the pieces are wanted now; if not, all of it keeps out of the way. */
+  constructor(c: Care, a: Ailment, it: Broken, turned: Readonly<Record<string, number>> = {}, called = () => true) {
     this.c = c;
     this.a = a;
     this.it = it;
+    this.called = called;
     this.kind = a.def.puzzle!.kind;
     this.hard = a.def.puzzle!.hard;
     this.pieces = it.bodies.map((body, i) => {
+      const turns = turned[body.id] ?? 0, { x, y } = body.box.getSize(P), to = (out: Vector3): Vector3 => this.gapAt(piece, out);
       const piece: Piece = {
-        body, state: 'home', pos: new Vector3(), turn: LEAN.clone(), size: 0, from: new Vector3(), fromTurn: LEAN.clone(), fromSize: 0, go: 1, pace: 1, age: -0.15 - i * 0.12, hop: 0, shake: 0, flash: 0,
-        choice: { id: body.id, ok: true, at: (out) => out.copy(piece.pos), to: (out) => out.setFromMatrixPosition(it.gap(body, MAT)) },
+        body, state: 'home', turns, angle: turns * QUARTER, room: turns ? Math.max(x, y) : x, pos: new Vector3(), turn: LEAN.clone(), size: 0,
+        from: new Vector3(), fromTurn: LEAN.clone(), fromSize: 0, go: 1, pace: 1, age: -0.15 - i * 0.12, hop: 0, shake: 0, flash: 0, wag: 0,
+        choice: {
+          id: body.id, ok: !body.spare, at: (out) => this.middle(piece, out),
+          get to() { return body.spare || piece.turns ? undefined : to; }, // askew it has to be tapped first
+        },
       };
       return piece;
     });
-    this.wide = this.pieces.reduce((n, p) => n + p.body.box.getSize(P).x + ROOM, ROOM);
-    this.shelf = new Shelf(c.stage.scene, this.wide);
+    this.wide = this.pieces.reduce((n, p) => n + p.room * it.lay[0].size + ROOM, ROOM);
+    this.shelf = new Shelf(c.stage.scene, this.wide, it.board);
   }
 
-  private get lay(): typeof UPRIGHT {
-    return this.c.stage.landscape ? LYING : UPRIGHT;
+  private get lay(): Lay {
+    return this.it.lay[this.c.stage.landscape ? 1 : 0];
+  }
+
+  /** It is their turn: other steps may come before and after, and other wounds first. */
+  private get ready(): boolean {
+    return this.a.open && this.a.cure === 'glove' && this.called();
   }
 
   /** The pieces are in the picture. */
   get here(): boolean {
-    return !this.a.done || (this.whole > 0 && this.whole < 1);
+    return this.ready || (this.whole > 0 && this.whole < 1);
+  }
+
+  /** What has to be seen then, in the world: from the front of the board to the top of what is mended. */
+  get low(): number {
+    return this.lay.low;
+  }
+
+  get top(): number {
+    return this.it.top(this.c.stage.landscape);
+  }
+
+  /** It is whole and wants to be looked at. */
+  get showing(): boolean {
+    return this.whole > 0 && this.whole < this.it.heals.free;
   }
 
   get holding(): boolean {
@@ -137,11 +197,11 @@ export class Jigsaw implements Board {
   // ---- the question --------------------------------------------------------------------------------------------
 
   choices(): readonly Choice[] {
-    return this.a.done ? [] : this.pieces.filter((p) => p.state !== 'in').map((p) => p.choice);
+    return this.ready ? this.pieces.filter((p) => p.state === 'home' || p.state === 'held').map((p) => p.choice) : [];
   }
 
   next(): Choice | null {
-    if (!this.a.done) for (const p of this.pieces) if (p.state !== 'in') return p.choice;
+    if (this.ready) for (const p of this.pieces) if (p.state !== 'in' && !p.body.spare) return p.choice;
     return null;
   }
 
@@ -149,17 +209,24 @@ export class Jigsaw implements Board {
     const p = this.of(c);
     p.hop = 2;
     p.flash = 1.4;
-    this.point(p, 1.4);
+    if (p.turns) p.wag = 1;
+    else this.point(p, 1.4);
   }
 
   /** The teaching hand takes this one there. */
   act(c: Choice): void {
-    this.point(this.of(c), 0.2);
+    const p = this.of(c);
+    if (!p.turns) this.point(p, 0.2);
   }
 
-  /** No piece is one too many: from now on the gap itself calls for the one in the hand. */
+  /** From now on the gap itself calls for the piece in the hand, and the one too many leaves. */
   drop(): void {
     this.guide = true;
+    this.clearSpare();
+  }
+
+  private clearSpare(): void {
+    for (const p of this.pieces) if (p.body.spare && p.state === 'home') this.send(p, 'gone', GONE);
   }
 
   private of(c: Choice): Piece {
@@ -176,13 +243,14 @@ export class Jigsaw implements Board {
   /** A finger comes down. True when it has a piece now. */
   grab(x: number, y: number): boolean {
     const { c } = this;
-    if (!this.a.open) return false;
+    if (!this.ready) return false;
     let best: Piece | null = null, near = Infinity;
     for (const p of this.pieces) {
-      if (p.state === 'in' || p.age < 0.1) continue;
-      const u = c.stage.pxPerUnit(p.pos) * p.size, at = c.px(p.pos), { min, max } = p.body.box, room = 10 * c.k;
-      const dx = x - at.x - ((min.x + max.x) / 2) * u, dy = at.y - y - ((min.y + max.y) / 2) * u, far = Math.hypot(dx, dy);
-      if (Math.abs(dx) > ((max.x - min.x) / 2) * u + room || Math.abs(dy) > ((max.y - min.y) / 2) * u + room || far >= near) continue;
+      if (p.state !== 'home' || p.age < 0.1) continue;
+      this.lies(p);
+      const u = c.stage.pxPerUnit(p.pos) * p.size, at = c.px(p.pos), room = 10 * c.k;
+      const dx = x - at.x - MID.x * u, dy = at.y - y - MID.y * u, far = Math.hypot(dx, dy);
+      if (Math.abs(dx) > HALF.x * u + room || Math.abs(dy) > HALF.y * u + room || far >= near) continue;
       near = far;
       best = p;
     }
@@ -190,8 +258,11 @@ export class Jigsaw implements Board {
     this.held = best;
     this.fx = x;
     this.fy = y;
+    this.down.set(x, y);
+    this.since = this.t;
+    this.strayed = false;
     this.send(best, 'held', TAKE);
-    best.hop = best.shake = 0;
+    best.hop = best.shake = best.wag = 0;
     c.puzzle?.touched();
     c.audio.lift();
     this.reachOut();
@@ -204,34 +275,53 @@ export class Jigsaw implements Board {
     if (!p) return false;
     this.fx = t.fx;
     this.fy = t.fy;
+    if (this.down.distanceTo(P.set(t.fx, t.fy)) > B.FIT_TAP_PX * c.k) this.strayed = true;
     this.reachOut();
     c.pet.hold = 'watch';
-    if (this.guide) this.point(p, 0.2);
-    if (this.off(p) > B.FIT_PX * c.k) return false;
+    if (this.guide && !p.body.spare) this.point(p, 0.2);
+    if (p.turns || this.off(p) > B.FIT_PX * c.k) return false;
     this.put(p);
     return true;
   }
 
-  /** The finger is up. The nearest gap counts: its own takes it, another one does not, and too far from any nothing has happened. */
-  release(t: Touch): void {
+  /** The finger is up. The nearest gap counts: its own takes it, another one does not, and too far from any nothing has happened.
+   * Unless the player has `lifted` it, the piece only goes back. */
+  release(t: Touch, lifted: boolean): void {
     const { c, held: p } = this;
     if (!p) return;
+    if (!lifted) {
+      this.held = this.grip = null;
+      this.send(p, 'home', BACK);
+      return;
+    }
     this.fx = t.fx;
     this.fy = t.fy;
     let wrong: Piece | null = null, near = B.FIT_WRONG_PX * c.k;
     for (const o of this.pieces) {
-      if (o === p || o.state === 'in') continue;
+      if (o === p || o.state === 'in' || o.body.spare) continue;
       const d = this.pxTo(o);
       if (d >= near) continue;
       near = d;
       wrong = o;
     }
-    if (this.off(p) <= (wrong ? near : B.FIT_LOOSE_PX * c.k)) {
+    const own = this.off(p) <= (wrong ? near : B.FIT_LOOSE_PX * c.k);
+    if (own && !p.turns) {
       this.put(p);
       return;
     }
     this.held = this.grip = null;
     this.send(p, 'home', BACK);
+    if (p.turns && !this.strayed && this.t - this.since < B.FIT_TAP_SEC) {
+      p.turns--;
+      c.audio.click(1);
+      c.puzzle?.busy();
+      return;
+    }
+    if (own) { // the right gap, but the piece lies askew: it makes as if to turn
+      p.wag = p.flash = 1;
+      c.audio.tick(0.5);
+      return;
+    }
     if (!wrong) {
       c.audio.tick(0.4);
       return;
@@ -244,13 +334,13 @@ export class Jigsaw implements Board {
 
   /** The glove where the hole is, with nothing in it: take one of these. */
   ask(): void {
-    if (this.pieces.some((p) => p.hop > 0)) return;
+    if (!this.ready || this.pieces.some((p) => p.hop > 0)) return;
     this.pieces.forEach((p, i) => { p.hop = 1 + i * 0.16; });
     this.c.audio.tick(0.5);
   }
 
   private put(p: Piece): void {
-    const { a, c, pieces } = this, all = pieces.length;
+    const { a, c } = this, pieces = this.pieces.filter((o) => !o.body.spare), all = pieces.length;
     this.held = this.grip = null;
     this.send(p, 'in', SNAP);
     this.shineFor = 0;
@@ -262,11 +352,13 @@ export class Jigsaw implements Board {
     }
     c.puzzle?.solve();
     this.whole = 1e-6;
+    this.clearSpare();
     c.finish(a);
   }
 
   /** Pixels from the piece in the hand to its own gap. Who points at the gap with the fingertip means it, too: that has to be closer. */
   private off(p: Piece): number {
+    if (p.body.spare) return Infinity;
     const at = this.c.px(this.gapAt(p, V));
     return Math.min(this.pxTo(p), 2 * Math.hypot(at.x - this.fx, at.y - this.fy));
   }
@@ -279,6 +371,18 @@ export class Jigsaw implements Board {
 
   private gapAt(p: Piece, out: Vector3): Vector3 {
     return out.setFromMatrixPosition(this.it.gap(p.body, MAT));
+  }
+
+  /** How a piece lies on the board: from its origin to its middle, and half of its width and height. */
+  private lies(p: Piece): void {
+    const { min, max } = p.body.box, c = Math.cos(p.angle), s = Math.sin(p.angle), x = (min.x + max.x) / 2, y = (min.y + max.y) / 2, w = (max.x - min.x) / 2, h = (max.y - min.y) / 2;
+    MID.set(x * c - y * s, x * s + y * c);
+    HALF.set(Math.abs(w * c) + Math.abs(h * s), Math.abs(w * s) + Math.abs(h * c));
+  }
+
+  private middle(p: Piece, out: Vector3): Vector3 {
+    this.lies(p);
+    return out.copy(p.pos).add(V2.set(MID.x * p.size, MID.y * p.size, 0));
   }
 
   private send(p: Piece, state: Piece['state'], sec: number): void {
@@ -306,29 +410,30 @@ export class Jigsaw implements Board {
 
   /** After the pet has moved: a piece in its gap goes with it. */
   update(dt: number): void {
-    const { a, c, it, lay, pieces } = this, was = this.whole;
+    const { a, c, it, lay, pieces, ready } = this, was = this.whole, wide = it.lay[0].size, k = lay.size / wide;
     this.t += dt;
-    if (was >= 1) {
-      this.shelf.update(dt, false, lay.top);
-      return;
-    }
     if (a.done && !was) { // healed by other means
       this.whole = 1;
       for (const p of pieces) p.body.show(false);
       it.glow(null, 0);
       it.mend(1);
-      return;
     }
-    this.shelf.update(dt, !a.done, lay.top);
-    if (!c.puzzle?.started && !a.done && (this.wave -= dt) <= 0) {
+    it.move?.(dt, ready || this.whole > 0, this.whole);
+    this.shelf.update(dt, ready, lay.top, k);
+    if (this.whole >= 1) return;
+    if (!was && a.cure !== 'glove') return; // another step comes first
+    if (!c.puzzle?.started && ready && (this.wave -= dt) <= 0) {
       this.wave = 3;
-      pieces.forEach((p, i) => { p.hop = 1 + i * 0.22; });
+      pieces.forEach((p, i) => {
+        p.hop = 1 + i * 0.22;
+        if (p.turns) p.wag = 1 + i * 0.3;
+      });
     }
-    let x = -(this.wide * lay.size) / 2 + ROOM * lay.size;
+    let x = ((ROOM - this.wide) / 2) * k;
     for (const p of pieces) {
-      const { min, max } = p.body.box;
-      this.place(p, x - min.x * lay.size, lay, dt);
-      x += (max.x - min.x + ROOM) * lay.size;
+      const room = (p.room * wide + ROOM) * k;
+      this.place(p, x + room / 2, lay, ready, dt);
+      x += room;
     }
     this.shineFor = Math.max(0, this.shineFor - dt);
     const call = this.shine && this.shine.state !== 'in' && this.shineFor > 0 ? 1 : 0;
@@ -338,21 +443,25 @@ export class Jigsaw implements Board {
     it.update();
   }
 
-  private place(p: Piece, x: number, lay: typeof UPRIGHT, dt: number): void {
+  /** `x`: the middle of its place on the board. */
+  private place(p: Piece, x: number, lay: Lay, ready: boolean, dt: number): void {
     const { c, it } = this, { body } = p;
-    p.age += dt;
+    if (ready || p.age > 0) p.age += dt;
     p.hop = Math.max(0, p.hop - dt * 1.9);
     p.shake = Math.max(0, p.shake - dt * 1.6);
     p.flash = Math.max(0, p.flash - dt);
-    body.show(p.age > 0);
+    p.wag = Math.max(0, p.wag - dt * 1.4);
+    p.angle += (p.turns * QUARTER - p.angle) * (1 - Math.exp(-dt * 16));
+    body.show(p.age > 0 && (p.state === 'in' || p.state === 'held' || (this.shelf.group.visible && (p.state === 'home' || p.go < 1))));
     let size = lay.size;
-    if (p.state === 'home') {
+    if (p.state === 'home' || p.state === 'gone') {
       const beat = p.hop > 1 ? (c.puzzle?.started || p.flash > 0 ? p.hop - 1 : 0) : p.hop;
-      T.set(x, lay.top - body.box.min.y * size + Math.abs(Math.sin(beat * Math.PI)) * 0.06, FRONT);
-      T.y -= lay.top - this.shelf.group.position.y; // it comes up with the board
-      Q.copy(LEAN);
-      if (p.shake > 0) Q.multiply(R.setFromAxisAngle(Z, Math.sin(p.shake * 22) * 0.16 * p.shake));
-      size *= Math.max(0.001, ease.back(clamp(p.age / 0.36)));
+      const turn = p.angle - (p.wag < 1 ? Math.sin(p.wag * Math.PI) * 0.5 : 0) + Math.sin(p.shake * 22) * 0.16 * p.shake;
+      this.lies(p);
+      T.set(x - MID.x * size, this.shelf.group.position.y + (HALF.y - MID.y) * size + Math.abs(Math.sin(beat * Math.PI)) * 0.06, FRONT); // it comes up with the board
+      Q.copy(LEAN).multiply(R.setFromAxisAngle(Z, turn));
+      size *= p.state === 'gone' ? 0.001 : Math.max(0.001, ease.back(clamp(p.age / 0.36)));
+      if (p.state === 'gone') T.y += 0.16;
     } else {
       it.gap(body, MAT).decompose(T, Q, S);
       size = S.x;
@@ -360,7 +469,7 @@ export class Jigsaw implements Board {
         // On the way it turns as the gap lies, and it looks exactly as big as the gap, so close to the camera as it is.
         const gap = c.px(T), up = B.FIT_LIFT_PX * c.k, eye = c.stage.camera.position, far = T.distanceTo(eye);
         const near = clamp(1.6 - Math.hypot(gap.x - this.fx, gap.y - this.fy + up) / (90 * c.k));
-        Q.slerp(LEAN, 1 - ease.inOut(near));
+        Q.slerp(LEAN, 1 - ease.inOut(near)).multiply(R.setFromAxisAngle(Z, p.angle));
         this.under(this.fx, this.fy - up, NEAR, T);
         size *= T.distanceTo(eye) / far;
       }
@@ -386,17 +495,17 @@ export class Jigsaw implements Board {
     c.stage.nudge(0.006);
     c.sprites.emit('ring', this.at, { size: 0.16, grow: 2, life: 0.4, color: [1, 0.95, 0.75] });
     c.sprites.sparkle(this.at, 6, 0.12);
-    if (this.a.done) return;
+    if (this.whole) return;
     c.pet.do(n % 2 ? 'giggle' : 'relief', this.at);
   }
 
   /** Light runs along the cracks, and they close. */
   private mending(dt: number): void {
-    const { c, it } = this, was = this.whole;
-    this.whole = Math.min(1, was + dt / MEND);
-    if (this.whole < 0.55 && Math.floor(was * 24) !== Math.floor(this.whole * 24)) c.sprites.sparkle(it.crack(V), 2, 0.02);
-    if (was < 0.5 && this.whole >= 0.5) {
-      this.a.world(c.pet, V);
+    const { c, it } = this, { sec, joy } = it.heals, was = this.whole;
+    this.whole = Math.min(1, was + dt / sec);
+    if (this.whole < joy * 1.1 && Math.floor(was * sec * 21) !== Math.floor(this.whole * sec * 21)) c.sprites.sparkle(it.crack(V), 2, 0.02);
+    if (was < joy && this.whole >= joy) {
+      it.heart(V);
       c.audio.ding();
       c.sprites.emit('ring', V, { size: 0.3, grow: 2, life: 0.5, color: [1, 0.92, 0.6] });
       c.sprites.hearts(V, 4);

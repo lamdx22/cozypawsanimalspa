@@ -95,6 +95,8 @@ export const BALANCE = {
   FIT_LOOSE_PX: 46, // buông tay gần chỗ của nó tới mức này cũng tính là đúng
   FIT_WRONG_PX: 40, // buông tay ở chỗ trống khác gần tới mức này là sai, xa hơn thì chỉ trượt về
   FIT_LIFT_PX: 44, // mảnh nằm trên ngón tay chừng này để không bị che
+  FIT_TAP_PX: 10, // chạm mảnh nằm nghiêng: ngón không rời xa hơn mức này, nhấc lên trước số giây dưới đây thì mảnh xoay 90°
+  FIT_TAP_SEC: 0.35,
 
   // Gỡ dây. Mọi *_PX nhân k
   VINE_PULL_PX: 60,

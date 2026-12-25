@@ -16,6 +16,7 @@ const W = new Vector3();
 const OWN: readonly AilmentType[] = ['grime', 'goo', 'flea', 'stuck', 'sand_ear', 'quill', 'shed', 'ice', 'rinse', 'cough', 'dull_shell', 'film', 'gash', 'vines', 'shell'];
 export function lessonOf(type: AilmentType, tool: ToolId): string {
   if (tool === 'magnifier' && type !== 'splinter') return 'germ';
+  if (tool === 'glove' && type === 'fracture') return 'bones';
   if (OWN.includes(type)) return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
 }
@@ -228,13 +229,17 @@ export class Hints {
       to = px(c.puzzle.board.next()!.at(V));
       hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
       return;
-    } else if (c.puzzle?.a === a && c.puzzle.board.next()?.to) {
-      // The piece itself, with an empty hand, to its gap.
+    } else if (tool === 'glove' && c.puzzle?.a === a && c.puzzle.board.next()) {
+      // The piece itself, with an empty hand, to its gap; one that lies askew is turned by a tap first.
       const step = c.puzzle.board.next()!;
+      c.puzzle.board.act?.(step);
+      if (!step.to) {
+        hand.show({ kind: 'tap', tool: '', from: null, to: px(step.at(V)), out: 1, k });
+        return;
+      }
       kind = 'line';
       path.length = 0;
-      path.push(...px(step.at(V)), ...px(step.to!(V)));
-      c.puzzle.board.act?.(step);
+      path.push(...px(step.at(V)), ...px(step.to(V)));
       hand.show({ kind, tool: '', from: null, to: [path[0], path[1]], out: 1, k, path });
       return;
     } else if (a.fleece) {
