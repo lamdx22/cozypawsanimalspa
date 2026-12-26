@@ -84,6 +84,7 @@ interface Jar {
 
 export class GermHunt implements Board {
   readonly kind = 'germ';
+  readonly ways = 2; // the glass, then the bottles
   readonly hard: Hard;
   /** The glass has found it: now it stays to be seen, and the bottles are here. */
   found = false;

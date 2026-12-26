@@ -24,6 +24,8 @@ export interface Board {
   readonly hard: Hard;
   /** It stands before the pet and hides what else there is to do. */
   readonly front?: boolean;
+  /** So many of its first steps are done each in a way of its own, 1 if not said: whoever meets this kind of puzzle for the first time is shown every one of them. */
+  readonly ways?: number;
   /** What can be chosen now, wrong ones too. */
   choices(): readonly Choice[];
   /** The right step to do next. */
@@ -72,6 +74,11 @@ export class PuzzleRun {
     return this.quiet >= B.PUZZLE_NUDGE_SEC;
   }
 
+  /** The step to do now is done in a way this puzzle has not shown yet. */
+  get fresh(): boolean {
+    return this.steps < (this.board.ways ?? 1);
+  }
+
   touched(): void {
     this.started = true;
   }
@@ -106,7 +113,7 @@ export class PuzzleRun {
    * `lean`: only the hand got the last step done. */
   wait(dt: number, taught: boolean, lean: boolean): 'none' | 'nudge' | 'hand' {
     this.quiet += dt;
-    if ((!taught && this.steps === 0) || this.quiet >= (lean ? B.HINT_LEAN_SEC : B.PUZZLE_HAND_SEC)) return 'hand';
+    if ((!taught && this.fresh) || this.quiet >= (lean ? B.HINT_LEAN_SEC : B.PUZZLE_HAND_SEC)) return 'hand';
     if (this.quiet < B.PUZZLE_NUDGE_SEC || (this.again -= dt) > 0) return 'none';
     this.again = B.PUZZLE_NUDGE_AGAIN_SEC;
     return 'nudge';

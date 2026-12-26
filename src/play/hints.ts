@@ -213,7 +213,7 @@ export class Hints {
     if (help !== 'hand' || touching || this.lastTouch < 0.9) hand.hide();
     else {
       this.act(job);
-      if (taught || run.steps) this.led = true;
+      if (taught || !run.fresh) this.led = true;
     }
     return true;
   }

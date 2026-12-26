@@ -865,6 +865,7 @@ Các lúc khác, khi người chơi không làm được việc đúng nào. **M
 - Level khác, sau 8 s: vết của việc kế tiếp nhấp nháy và bé nhìn về đó; nếu là `bath` thì dải vàng chạy qua cả vùng chưa phủ. Không lộ dụng cụ.
 - Level khác, sau 14 s: nút của việc kế tiếp nhún nhảy.
 - Level khác, sau 20 s (`HINT_HAND_SEC`): bàn tay làm mẫu việc kế tiếp. Không ai phải ngồi mãi mà không biết làm gì, kể cả với việc đã học.
+- **Câu đố gặp lần đầu:** bàn tay hiện ngay ở mỗi động tác mới, không chỉ ở bước một. Tìm vi trùng có hai động tác: soi kính, rồi chạm lọ; tìm ra vi trùng là bàn tay chỉ lọ ngay. Các bước lặp lại đúng động tác vừa dạy thì vẫn để người chơi nghĩ (6 s nhún, 12 s bàn tay).
 - **Vừa phải nhờ bàn tay thì bước sau nó tới sớm:** bước trước chỉ xong sau khi bàn tay hiện ra vì chờ lâu (20 s ở việc thường, 12 s ở câu đố, 3 s lúc đủ xà phòng mà còn bẩn), thì bước này bàn tay hiện sau 4 s (`HINT_LEAN_SEC`), ở mọi level. Tự làm được một bước mà không cần nó thì về nhịp thường. Bài dạy lần đầu, vốn hiện ngay, và bàn tay 3 s của level có khoá mới không tính là "phải nhờ": ai cũng gặp hai cái đó, tính vào thì câu đố lộ lời giải ngay từ bước hai.
 
 "Bị che" được dạy bằng chính lần sai: chạm băng lên vết `covered` thì bong bóng nghĩ hiện icon dụng cụ mà `bath` đang cần. Gợi ý không bao giờ nhắc tới vết ẩn, vết đang lộ dần hay vết ngủ.
