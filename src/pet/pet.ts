@@ -794,7 +794,7 @@ export class Pet {
         break;
       case 'wince':
         smileEyes = true;
-        brow = 14;
+        brow = this.nature.sad ? -8 * this.bend : 14;
         mouth = 'sad';
         roll += side * 0.1;
         leanX -= 0.05;
@@ -855,7 +855,7 @@ export class Pet {
         break;
       case 'pull':
         wink = side >= 0 ? 1 : -1;
-        brow = 14;
+        brow = this.nature.sad ? -8 * this.bend : 14; // drawn down over an open eye the brows of a real animal look cross
         raise = -0.008;
         roll += -side * 0.12;
         leanZ += clamp(-this.pullX, -1, 1) * 0.11;
