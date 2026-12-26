@@ -926,6 +926,7 @@ Trẻ chưa biết chữ phải chơi trọn được game: câu nào của Quac
 
 - 12 chỗ `slot_01` đến `slot_12`. Rùa để đầu lệch sang trái mai: ngồi ở nửa phải thì xích sang 0.2 và xoay một chút, để mặt lọt vào khe giữa hai bé phía trước (`ASIDE` trong `src/garden/garden.ts`). Bé mới vào chỗ trống kế tiếp; đầy thì thay bé cũ nhất, nên luôn là 12 bé gần nhất và các bé khác không đổi chỗ. Lưu `slots` (12 ô, chỉ số level hoặc null) và `nextSlot`.
   Cứu lại bé đang ở trong vườn thì chỗ giữ nguyên.
+- **Người chơi cũ** (save có `redo`, mục 12): bé của level còn trong `redo` là con vật họ chưa gặp nên chưa hiện. Chỗ đó tạm cho các bé level 1 đến 6 họ đã cứu ngồi, mỗi bé một lần. Thắng lại level nào thì bé của level đó về đúng chỗ của mình. Chỉ đổi lúc vẽ, `slots` trong save giữ nguyên (`guests()` trong `src/core/save.ts`).
 - Bé giữ đúng loài, bộ lông và phụ kiện, mặt vui, mỗi bé lệch nhịp. Mỗi bé gộp thành một hai mesh, nhún cả con, không vỏ lông, để giữ ngân sách draw call.
 - Chạm một bé: bé nhảy, kêu, tim bay, và hiện thẻ nhỏ: tên, `ending`, sao cao nhất, nút `Care again` (chơi lại level của bé, vào thẳng). Chạm chỗ khác thì đóng thẻ.
 - Nút lớn `Play` ở giữa dưới, kèm `Level N`: mở bưu thiếp của level đầu tiên chưa có sao; đủ sao cả 30 thì theo quy tắc (3) của `Next`. Chưa cứu bé nào thì vườn trống, bàn tay chỉ vào `Play`.

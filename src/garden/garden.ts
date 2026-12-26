@@ -47,7 +47,7 @@ export class Garden {
   async show(save: Save, newest: number | null): Promise<void> {
     const mine = ++this.token;
     const place = this.place ?? (this.place = await buildGarden(B.GARDEN_SLOTS));
-    const ids = [...new Set(save.slots.filter((s) => s !== null).map((s) => LEVELS[s].pet))];
+    const seats = save.guests(), ids = [...new Set(seats.filter((s) => s !== null).map((s) => LEVELS[s].pet))];
     const models = new Map(await Promise.all(ids.map(async (id) => [id, await loadPet(id)] as const)));
     if (mine !== this.token) return;
     this.clear();
@@ -55,7 +55,7 @@ export class Garden {
     this.sky ??= skyTexture();
     if (this.stage.scene.background !== this.sky) this.indoors = this.stage.scene.background;
     this.stage.scene.background = this.sky;
-    save.slots.forEach((index, slot) => {
+    seats.forEach((index, slot) => {
       if (index === null) return;
       const def = LEVELS[index];
       const pet = new Pet(def.pet, models.get(def.pet)!, coatOf(def), SPECIES[def.pet], 0);

@@ -92,6 +92,15 @@ export class Save {
     return this.stars[index] === 0 || this.redo.has(index);
   }
 
+  /** Who sits in the garden. The seat of a level that has another pet since M10 waits until that one is saved too; meanwhile the first friends, who
+   * are still the same, sit there. Nothing of this is saved. */
+  guests(): (number | null)[] {
+    const out = this.slots.map((i) => (i !== null && this.redo.has(i) ? null : i));
+    if (!this.redo.size) return out;
+    const first = this.stars.flatMap((s, i) => (i < KEPT && s && !this.redo.has(i) && !out.includes(i) ? [i] : []));
+    return out.map((i, seat) => i ?? (this.slots[seat] === null ? null : first.shift() ?? null));
+  }
+
   /** A pet is saved. Returns true the first time. */
   rescue(index: number, stars: number): boolean {
     const first = this.waits(index);
