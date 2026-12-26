@@ -76,6 +76,7 @@ export type Part = 'WOUND' | 'DIRT' | 'KNOT' | 'CAST' | 'TRIM';
 const vertex = /* glsl */ `
 #define BONES ${FUR_BONES}
 #define HEAD ${HEAD}
+#define SHUT ${FUR_BONES - 2.5}
 #define SPOTS ${MAX_SPOTS}
 #define WOUNDS ${MAX_WOUNDS}
 ${PLUSH}
@@ -290,7 +291,7 @@ void main() {
 #ifdef SKIN
   vFlow = vec4(aBath.w, 0.0, 0.0, aNap.z); // a shell has no hair to fluff up: there it says how dull it is
 #else
-  vFlow = vec4(mat3(bone) * flow, smoothstep(0.0, 0.1, aMask.a));
+  vFlow = vec4(mat3(bone) * flow, aBone > SHUT ? 1.0 : smoothstep(0.0, 0.1, aMask.a)); // no hair grows under the line of a shut eye, but dust lies there
 #endif
 #endif
   vState = vec4(mud, wet, tangle, t);

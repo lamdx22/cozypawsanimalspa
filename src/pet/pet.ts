@@ -86,6 +86,8 @@ const Q = new Quaternion();
 const M = new Matrix4();
 const ZERO = new Matrix4().makeScale(0, 0, 0);
 const SMILES = [BONES.indexOf('eyeHappy_L'), BONES.indexOf('eyeHappy_R')];
+/** A lid comes down this far, degrees. Bare all the way down it looks like an empty socket: from there on a line says that the eye is shut. A blink is too short for that. */
+const LID_LOW = 62;
 
 export class Pet {
   /** Place this in the scene. */
@@ -136,12 +138,13 @@ export class Pet {
   /** Seconds the eyes stay shut after a drop went in. */
   wince = 0;
   private eyeT = 0;
-  /** How far the beat has closed the lids, 0..1. */
+  /** Eyes shut tight or asleep, no smile: 0 not at all, up to 0.5 the lids come down, from there on the line bends. */
   private shut = 0;
-  /** An eye that is shut because it hurts: the smiling line of the other one, turned over. Left, right. */
-  private readonly droop: Matrix4[];
+  /** That line is the smiling one of the other eye, turned over. Left, right: the space around the eye, the way back into it, and the way into it for the line of the other eye. */
+  private readonly droop: { out: Matrix4; back: Matrix4; into: Matrix4 }[];
   /** 1: the hair around its eyes is too light for the pale lashes of a black patch. */
   private inkLash = 0;
+  private ink = 0;
   /** Wound round with vines: arms and feet cannot do much. */
   tied = false;
   /** A sore leg it keeps off the ground. */
@@ -225,9 +228,9 @@ export class Pet {
     this.rest = model.invRest.map((m) => m.clone().invert());
     this.droop = SMILES.map((i, side) => {
       const at = new Vector3().setFromMatrixPosition(this.rest[i]), out = at.clone().sub(V.setFromMatrixPosition(this.rest[BONES.indexOf(side ? 'eye_R' : 'eye_L')])).normalize();
-      const right = new Vector3(0, 1, 0).cross(out).normalize(), frame = new Matrix4().makeBasis(right, out.clone().cross(right), out).setPosition(at);
+      const right = new Vector3(0, 1, 0).cross(out).normalize(), frame = new Matrix4().makeBasis(right, out.clone().cross(right), out).setPosition(at), back = frame.clone().invert();
       const mirror = new Matrix4().makeScale(-1, 1, 1).setPosition(at.x + this.rest[SMILES[1 - side]].elements[12], 0, 0);
-      return frame.clone().multiply(new Matrix4().makeScale(1, -1, 1)).multiply(frame.invert()).multiply(mirror);
+      return { out: frame, back, into: back.clone().multiply(mirror) };
     });
     this.bend = nature.sad ? nature.sad.brow / MOODS[0].brow : 1;
     this.slant = nature.sad ? this.bend : nature.brow;
@@ -723,7 +726,6 @@ export class Pet {
       this.wince -= dt;
       this.eyeT = 0;
     } else this.eyeT = (this.eyeT + dt) % (B.EYE_OPEN_SEC + B.EYE_SHUT_SEC);
-    this.shut = approach(this.shut, this.eyesOpen ? 0 : 1, dt * 13);
     this.t += dt;
     const t = this.t, sp = this.sp, b = this.skel.bones;
     const m = this.hurting && this.mood >= 2 ? BRAVE[this.mood - 2] : MOODS[this.mood], mix = this.moodMix, k = damp(7, dt);
@@ -1277,19 +1279,25 @@ export class Pet {
     this.pose(b.leg_L, lerp(Math.max(0, beat) * -kick - kickL, -SORE.up, ll), 0, Math.sin(t * 1.1) * 0.015 * (1 - ll));
     this.pose(b.leg_R, lerp(Math.max(0, -beat) * -kick - kickR, -SORE.up, lr), 0, Math.sin(t * 1.3) * 0.015 * (1 - lr));
 
-    if (this.soreEyes) { // they must stay in view, and only the beat shuts them
+    const sore = this.soreEyes && this.stage !== 'lose'; // asleep they are shut like all others
+    if (sore) { // they must stay in view, and only the beat shuts them
       smileEyes = false;
       wink = 0;
     }
-    this.faceU.uLash.value.w = this.soreEyes ? this.inkLash : 0;
-    // Face.
+    // Face. From a smile to eyes shut tight and back the line goes flat and bends the other way: they do not open in between.
+    const tight = sore ? !this.eyesOpen : !smileEyes && Math.min(lidL, lidR) > LID_LOW + 2;
+    if (tight) wink = 0;
+    this.shut = approach(this.shut, tight ? 1 : 0, dt * 13);
+    if (Math.max(this.happyL, this.happyR) > 0.5) this.shut = tight ? 0.5 : Math.min(this.shut, 0.5);
     this.happyL = approach(this.happyL, smileEyes || wink > 0 ? 1 : 0, dt * 9);
     this.happyR = approach(this.happyR, smileEyes || wink < 0 ? 1 : 0, dt * 9);
-    if (this.soreEyes) this.happyL = this.happyR = this.shut; // a line, not a bare lid: that one looks like a hole
+    if (this.shut > 0.5) this.happyL = this.happyR = smileEyes ? 0.5 : Math.min(this.happyL, this.happyR, 0.5);
+    this.ink = approach(this.ink, sore || this.shut + this.happyL + this.happyR > 0 ? 1 : 0, dt * 26);
+    this.faceU.uLash.value.w = this.inkLash * this.ink;
     const kf = damp(14, dt);
     this.lidL += (lidL - this.lidL) * kf;
     this.lidR += (lidR - this.lidR) * kf;
-    const lid = (v: number) => (this.soreEyes ? Math.max(Math.min(v, 10), this.shut * 76) : Math.max(v, blink * 76));
+    const lid = (v: number) => Math.max(lerp(Math.min(v, sore ? 10 : LID_LOW), LID_LOW, clamp(this.shut * 2)), sore ? 0 : blink * 76);
     this.cross += (cross - this.cross) * kf;
     const far = 1 + 1.3 * this.deep;
     this.eye('L', this.happyL, lid(this.lidL), lerp(il.x * far, -1.1, this.cross), lerp(il.y * far, 1.3, this.cross));
@@ -1325,8 +1333,15 @@ export class Pet {
       else du[i].copy(ZERO);
       if (i < FUR_BONES) fu[i].copy(du[i]);
     }
-    this.faceU.uShut.value = this.soreEyes ? 0.04 : 0;
-    if (this.soreEyes) for (let side = 0; side < 2; side++) du[SMILES[1 - side]].multiplyMatrices(fu[SMILES[side]], this.droop[side]); // the hair of the lid stays as it is
+    // A line that is not bent all the way: the hair of the lid around it stays as it is.
+    const line = this.shut >= 0.5 && this.happyL <= 0.5 && this.happyR <= 0.5;
+    this.faceU.uShut.value = line ? 0.04 : 0;
+    for (let side = 0; side < 2; side++) {
+      const { out, back, into } = this.droop[side], happy = side ? this.happyR : this.happyL, up = line ? -clamp(this.shut * 1.6 - 0.4) : clamp((happy - 0.5) * 2.4, 0.15, 1);
+      if (!line && (happy <= 0.5 || up === 1)) continue;
+      du[SMILES[line ? 1 - side : side]].multiplyMatrices(fu[SMILES[side]], out).multiply(M.makeScale(1, up, 1)).multiply(line ? into : back);
+      if (!line) this.faceU.uShut.value = 0.04 * (1 - up);
+    }
     turnWounds(this.furU, fu, this.wounds.count);
     if (this.spines) {
       const up = this.spines.bristle;
@@ -1409,16 +1424,12 @@ export class Pet {
   }
 
   private eye(side: 'L' | 'R', happy: number, lid: number, lookX: number, lookY: number): void {
-    const b = this.skel.bones, closed = happy > 0.5;
+    const b = this.skel.bones, closed = happy > 0.5 || this.shut >= 0.5;
     this.show(`eye_${side}`, !closed);
     this.show(`lid_${side}`, !closed);
     this.show(`eyeHappy_${side}`, closed);
     this.pose(b[`eye_${side}`], -lookY * 0.13, lookX * 0.13, 0);
-    this.pose(b[`lid_${side}`], this.lidAngle(lerp(lid, 76, clamp(happy * 2))) * DEG, 0, this.lidTilt(lid, happy) * (side === 'L' ? DEG : -DEG));
-    if (closed) {
-      const s = this.soreEyes ? 1 : clamp((happy - 0.5) * 2.4, 0.15, 1);
-      b[`eyeHappy_${side}`].scale.set(1, s, 1);
-    }
+    this.pose(b[`lid_${side}`], this.lidAngle(lerp(lid, LID_LOW, clamp(happy * 2))) * DEG, 0, this.lidTilt(lid, happy) * (side === 'L' ? DEG : -DEG));
   }
 
   /** The moods are written for the round eyes of a soft toy. A real lid is sad much sooner. */

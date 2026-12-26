@@ -704,7 +704,9 @@ Nét mặt nền theo Comfort. Chuyển mức trong 0.4 s; muốn xuống mức 
 | 0.55 - 0.80 đỡ hơn | mí +8°, nhìn theo ngón tay | thẳng | `mouth_smile` | ngồi thẳng |
 | >= 0.80 vui | mở to, chớp mắt | nhướn 6° | `mouth_open` | lắc lư |
 
-Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy mắt mà nhỏ thuốc. Lúc mắt cay nhắm lại thì không vẽ mí phẳng (nhìn như hốc mắt trống) mà vẽ **một đường mí cong xuống**, đậm, hai đuôi mắt chếch lên: là đường của mắt cười lật ngược. Lông quanh mắt đen tuyền (gấu trúc đen) thì đường ấy màu sáng, lông nào khác cũng nâu đậm.
+Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy mắt mà nhỏ thuốc.
+
+Mắt **nhắm hẳn** mà không cười (mắt cay theo nhịp, nước xối lên đầu, thở ra khi xông mũi, ho, ngủ khi thua) thì không vẽ mí phẳng (nhìn như hốc mắt trống) mà vẽ **một đường mí cong xuống**, đậm, hai đuôi mắt chếch lên: là đường của mắt cười lật ngược. Mí hạ xuống tới nửa chừng rồi mới thành đường, đường đang thẳng thì cong dần; từ mắt cười sang nhắm hẳn thì đường cười duỗi thẳng rồi cong xuống, mắt không mở ra ở giữa. Chớp mắt thường (0,1 s) vẫn chỉ là mí. Lông quanh mắt đen tuyền (gấu trúc đen) thì đường ấy màu sáng, lông nào khác cũng nâu đậm, cả khi cười. Ngủ khi thua thì mắt cay cũng nhắm luôn, không theo nhịp nữa.
 
 **Còn vết đau chưa chữa thì mặt nền không cười**, dù Comfort cao tới đâu: Bobo không vào phòng khám với cánh tay gãy và nụ cười. Phản ứng ngắn khi một việc vừa xong, và phản ứng theo vùng khi được tắm, thì vẫn được vui.
 
@@ -729,7 +731,7 @@ Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy m
 | Bọ nhảy sang chỗ mới | liếc theo con bọ, giật tai | 0.4 s |
 | Không ai chạm 8 s | nhìn về phía một vết chưa xong rồi nhìn người chơi | 1.5 s |
 | Vào `treat` | mắt mở to dán theo cái bánh, miệng há khi bánh ở gần | hết phase |
-| Thua | ngáp (`mouth_open` với mí +50°), rồi nhắm hẳn (+75°), thở đều, "z z" | tới khi đổi màn |
+| Thua | ngáp (`mouth_open` với mí +50°), rồi nhắm hẳn, thở đều, "z z" | tới khi đổi màn |
 
 ### Khi được tắm, theo từng vùng
 
