@@ -126,7 +126,8 @@ Số liệu: vết mới cuối cùng xuất hiện ở level 18 (`burr`); 12 le
 | Bước 6: `gash`, `film` (nhánh `wounds`) | gameplay-dev | xong |
 | Gộp tất cả, chơi trọn 30 level dọc và ngang trên một tệp | gameplay-dev | xong: `builds/m10-polish-demo.html` (nhánh `m10-polish`) |
 | QA lượt 9 và 9b, gộp vào `main`, lên web | qa-tester, producer | xong: bản 13 lên web 26-12-2026, `builds/13-new-friends-and-puzzles-30-level.html` |
-| Bản vá 13b (nhánh `patch-13b`): mí mắt lúc đau (R9b-2), đầu dây cách mép màn hình (R9b-3), quả ké cạnh dây (R9b-1), vườn của người chơi cũ (R9b-4) | gameplay-dev | đang làm |
+| Bản vá 13b (nhánh `patch-13b`): mí mắt lúc đau (R9b-2), đầu dây cách mép màn hình (R9b-3), quả ké cạnh dây (R9b-1), vườn của người chơi cũ (R9b-4) | gameplay-dev | xong, lên web 26-12-2026, `builds/13b-eyes-and-tongues-30-level.html` |
+| **Người dùng:** lưỡi các bé không tự nhiên; làm lại lưỡi 11 loài (`art/blender/tongues.py`) | artist-3d | xong ở bản 13b |
 | Sửa TEST_PLAN: các ca nhắc level 7 trở lên còn viết cho nội dung bản 12 | game-designer | todo |
 | Vườn đủ 30 bé: ba cách ở `docs/M10_DESIGN.md` mục 8 | người dùng chọn | đang hỏi |
 | Máy chậm: nối các nhát vuốt nhanh giữa hai khung hình | gameplay-dev | xong ở bản 13 |
