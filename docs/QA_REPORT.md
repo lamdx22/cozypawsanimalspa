@@ -1,5 +1,143 @@
 # QA REPORT: Cozy Paws: Animal Spa
 
+# Vòng 9b, ngày 26/12/2026: bản chốt của M10
+
+Bản kiểm: `builds/m10-polish-demo.html`, md5 `e11441b08d5619d91d2a2f229fd70134`, trước và sau khi chạy như nhau. Mã `m10-polish` c94de42. Kiểm bằng trình duyệt với chạm giả lập, ở 390×844, 844×390 và 360×640. Chưa kiểm trên điện thoại thật và chưa có trẻ em chơi thử.
+
+## Kết luận
+
+**Phát hành được.** Không tìm thấy lỗi S1 hay S2. Cả bốn lỗi S2 của lượt 9 đã hết, kiểm bằng kịch bản của tôi. Người chơi cũ mở bản mới thì giữ đủ sao, vườn đủ 12 bé, và được đưa tới level 7.
+
+Còn bốn lỗi S3, không lỗi nào cần giữ bản lại.
+
+## Lỗi của lượt 9, kiểm lại
+
+| Mã | Kết quả | Bằng chứng |
+|---|---|---|
+| R9-1 (S2), mảnh mặt dây ấn lâu không xoay | **đã hết** | Ấn 80, 300, 450, 600, 1200, 3000 ms đều xoay; trượt 9 px và 14 px cũng xoay. Mọi nút của game giữ 0,6 và 1,2 s, có `click` và khi `click` bị chặn sau 400 ms, cả hai chiều màn: mỗi lần ấn chạy đúng một việc |
+| R9-2 (S2), bàn tay kéo kẹo quá ngắn | **đã hết** | Level 11: chép ba lần được ba miếng, cả hai nhịp (lượt 9: hỏng 9/10 và 6/6). Level 23: một lần là ra |
+| R9-3 (S2), chép đúng bàn tay mà thua | **đã hết** | Bảng dưới: 15 level nhịp thường và 8 level nhịp chậm đều thắng, ít nhất 2 sao |
+| R9-4 (S2), người chơi cũ không tới được level mới | **đã hết** | Mục "Người chơi cũ" |
+| R9-5 (S3), chờ 11,6 s mới có tay chỉ lọ | **đã hết** | Level 12: tay chỉ lọ ngay. Lọ thứ hai ở level 22 vẫn chờ 11 s, đúng ý thiết kế |
+| R9-6 (S3), một vòng tay không xong một việc | **đã hết** | Mai: 5 vòng cho 5 ô. Bùn: một vòng. Bông: một vòng mỗi vết |
+| R9-7 (S3), hình | **gần hết** | Xem "Nhìn bằng mắt". Còn mí mắt (R9b-2) |
+
+## Lỗi mới
+
+**R9b-1 (S3). Level 18: gắp quả ké khi còn dây thì có lúc bị tính là kéo sai dây** (đã tái hiện)
+- Bước: level 18, chưa gỡ dây. Cầm tweezers, kéo quả ké ở tai trái (id 1).
+- Mong đợi (K-07): không gắp được quả ké, và không bị trừ.
+- Thực tế: tính một lần sai, trừ 0,02. Kéo ba quả ké, mỗi quả bốn kiểu: 6 trong 12 lần bị tính. Quả ở tai trái chỉ cách đầu dây tím 38 px, còn đầu dây nắm được từ 40 px.
+- Vì sao chỉ là S3: cả câu đố không trừ quá 0,06, và không kẹt. Level 24 không bị.
+- Ảnh: `docs/qa/R9b_level18_burr_by_vine_end.jpg`.
+
+**R9b-2 (S3). Level 28: lúc đau mắt, bé gấu trúc trông như không có mắt** (đã tái hiện; mức xấu là đánh giá của tôi)
+- Mí khép là hai đĩa nâu, cùng màu mảng lông quanh mắt, nên không ra mắt nhắm. Mỗi lần khép 0,5 đến 0,7 s, cứ một đến hai giây một lần, tới khi nhỏ mắt xong.
+- Bé không đau mắt (đo ở level 24) chỉ chớp khoảng 0,1 s nên không thấy. Level 13 và 19 cùng bệnh, lượt 9 đã ghi (R9-7); lần này tôi không đo lại.
+- Gợi ý: vẽ đường mí đậm hơn, như lúc bé cười.
+- Ảnh: `docs/qa/R9b_level28_lids_level24_vine_ends.jpg`, nửa trái.
+
+**R9b-3 (S3). Level 24, màn dọc: đầu dây chạm mép màn hình** (đã tái hiện phần hình; phần Android mới là nghi ngờ)
+- Ngôi sao cam và chiếc lá xanh bên trái bị mép màn hình cắt vài px. Điểm nắm chỉ cách mép 16 px.
+- Kéo vẫn được, người chép tay gỡ hết sáu sợi ở lần đầu.
+- Nghi ngờ: trên Android dùng cử chỉ, vuốt từ mép vào trong là lệnh "quay lại". Trẻ kéo sợi này vào trong thì có thể thoát game. Cần thử trên máy thật.
+- Ảnh: `docs/qa/R9b_level28_lids_level24_vine_ends.jpg`, nửa phải.
+
+**R9b-4 (S3). Người chơi cũ thấy phần lớn vườn là bé khác** (đã tái hiện; do cách lưu, không phải hỏng)
+- Vườn nhớ số level, không nhớ con vật. Mở bản mới, mỗi chỗ hiện con vật của level đó ở bản mới: chim cánh cụt, nhím, cừu, rùa thay cho cún, mèo cũ. Người chơi chưa gặp các bé này, và bấm vào thì đọc được đoạn kết của level chưa chơi.
+- Không mất gì. Nếu muốn, để trống chỗ của các level còn trong `redo` cho tới khi thắng lại.
+- Ảnh: `docs/qa/R9b_old_player_comes_back.jpg`, ảnh 1 và 3.
+
+## Người mới chỉ chép bàn tay
+
+Người này không đọc chữ, chờ bàn tay làm hết một vòng rồi chép lại. "Chậm" là chép chậm 1,5 lần.
+
+| Level | Thường: sao, Comfort, giây | Chậm: sao, Comfort, giây | Lượt 9 |
+|---|---|---|---|
+| 8 | 3, 0,9, 68 | | |
+| 10 | 3, 0,8, 89 | 2, 0,7, 101 | chậm: thua ở 69 s |
+| 11 | 3, 0,8, 108 | 3, 0,8, 112 | Comfort 0,1 sau 112 s |
+| 12 | 3, 0,9, 102 | | |
+| 13 | 3, 0,9, 69 | | |
+| 14 | 3, 0,9, 69 | | |
+| 16 | 2, 0,7, 159 | | |
+| 22 | 3, 0,9, 75 | | |
+| 23 | 2, 0,6, 168 | 2, 0,4, 204 | thường: thua ở 166 s |
+| 24 | 3, 0,7, 127 | 2, 0,7, 149 | nội dung mới |
+| 26 | 3, 0,8, 95 | 3, 0,8, 107 | 1 sao, Comfort 0,2 |
+| 27 | 3, 0,8, 76 | | |
+| 28 | 3, 0,8, 114 | 3, 0,7, 129 | nội dung mới |
+| 29 | 3, 0,9, 66 | 3, 0,9, 105 | nội dung mới |
+| 30 | 2, 0,7, 292 | 2, 0,6, 313 | không xong |
+
+Trong 228 lần chép chỉ có một lần không ăn (ngòi ong, level 11, chép lại là được). Level 16 và 28 chờ 19 s mới có bàn tay đầu tiên, vì việc đầu là gắp lá và quả ké mà người chơi đã học; đúng với `HINT_HAND_SEC`.
+
+## Người chơi cũ
+
+Tôi chơi bản 12 (md5 `4720fb8f…`) bằng tay từ lần mở đầu tiên, rồi đổi tệp dưới cùng một địa chỉ và mở lại, như ngày phát hành.
+
+| Đã thắng ở bản 12 | Mở bản mới | Sao và vườn | Sau đó |
+|---|---|---|---|
+| 3 level, dọc | level 3, lần chơi cuối mà bản 12 ghi lại | còn nguyên | `Play` tới level 4, thắng 4 và 5 |
+| 9 level, ngang | level 7 | còn nguyên, 9 bé | `Play` tới 7, thắng 7 và 8, `Next` tới 9 |
+| 30 level, dọc | level 7 | còn nguyên, 12 bé | như trên; đóng rồi mở lại vẫn ở level 9 |
+
+- Không có lỗi console ở cả ba. Thắng lại level 7, 8 thì hiện "New friend!".
+- `oldsave.mjs` (save do bản 12 ghi) và `redo.mjs` (8 kiểu save, cả save hỏng) ở khổ dọc: đạt hết.
+
+## Bảng ca
+
+| Ca | Kết quả | Số đo |
+|---|---|---|
+| Level 8, 24, 28, 29 ở 360×640, 390×844, 844×390 | đạt | 12/12 thắng 3 sao, không lỗi, không vết nào bị che |
+| F-04 level 1, 2, 3 | đạt | 12 s không chạm, rồi 12 s giữ ngón: Comfort vẫn 0,5 |
+| F-06 level 7 | đạt | 60 s không chạm: 0,734 xuống 0,700. Thua sau 13 lần sai, một `lose`. Chơi lại từ lượt 1, phòng spa, 0,50 |
+| F-13 a, c, d | đạt | level 8, 9, 4: tụt đúng 8 s rồi dừng (level 9: 0,072 so với 0,077; level 4: 0,039) |
+| F-14 level 14, 18, 24 | đạt | bỏ máy 45 s thay vì 120 s: còn 0,45, 0,42, 0,43. Ngón giữ yên thì thua sau 66, 44, 48 s |
+| Dụng cụ sai, 16 việc cũ và mới | đạt | 0,3 đến 0,74 s: không trừ. 1 s, 1,2 s và 3 s: trừ 0,05 đúng một lần. Sáu lần 0,6 s liền nhau: không trừ |
+| J-03 level 14 | đạt | cát có sẵn trên đầu ngay khi xô nhấc; vào danh sách việc sau 0,3 s |
+| J-12 level 27 | đạt | phần đã tan giữ nguyên; rê qua lại xong cả ba khối sau khoảng 5 s |
+| J-15, J-16 level 26 | đạt | làm ngược không trừ, bé nghĩ tới bàn chải; làm đúng thì xong, không đòi sấy. Xoay tròn 1,2 đến 1,4 s một ô, chà qua lại 4,6 s |
+| J-17, J-18 level 29 | đạt | giữ 10 s được một nhịp; sáu lần 0,5 s không được nhịp nào; nhịp hỏng không xoá nhịp đúng; không trừ. Mức cộng 0,15 chưa đo riêng |
+| K-05 level 18 | đạt | gỡ `4` xong thì `3` và `2` cùng gỡ được, cả hai thứ tự đều không trừ |
+| K-07 level 9, 24 | đạt | bandage, icepack dùng được khi còn dây; tweezers lên bọ và ngòi ong không trừ |
+| K-07 level 18 | **hỏng** | brush dùng được; tweezers lên quả ké bị trừ 0,02 (R9b-1) |
+| K-13 ảnh xám level 9, 12, 18, 24, 27 | đạt | lần được sợi nhờ vân và đầu dây, lọ phân biệt bằng hình và số đốm |
+| K-15 năm level, tải lại ba lần | đạt | cùng câu hỏi, cùng chỗ, cùng đáp án |
+| K-16 level 24 | đạt | Comfort 0,049, kéo sai ba lần: không thua |
+| Kéo sai dây level 24, năm lần | đạt | trừ 0,06 là hết, vẫn thắng 3 sao |
+| L-02 level 10, 25, hai chiều | đạt | vết chỉ rõ dần, bước lớn nhất 0,038 mỗi khung hình; rõ hẳn hơn 1 s trước khi cắt xong |
+| L-04 level 10 | đạt | chỉ phải cắt chỗ sót, một nhát |
+| L-09 level 10, 25, cả `q=low` | đạt trên máy tính | nhiều nhất 15 draw call, 56 fps lúc yên và lúc cắt. Không nói được gì về điện thoại yếu |
+| Đang làm dở thì bị ngắt (gọi đến, xoay máy, ẩn tab, ngón thứ hai, chơi lại), level 24, 28, 29 | đạt | không mất phần đã làm, không trừ, không kẹt âm thanh |
+| Thua giữa chừng rồi chơi lại, level 29 | đạt | một `lose`, `log_level` Start, Fail, Start, Pass |
+| `parts.mjs` | đạt | level 10, 17, 26 cộng theo từng phần; tắm cũng vậy |
+| `tests/puzzle_edges.mjs` | đạt | 46 câu đố, 0 lỗi |
+
+## Nhìn bằng mắt, ở cỡ màn điện thoại
+
+- **Chân mày sáu bé:** nay là một nét mềm, đọc ra ngay là chân mày. Không còn giống vết xước.
+- **Than level 28:** đốm xám đen, mép mềm, nhìn là biết bẩn. **Cát level 14:** thấy từng hạt, không còn giống mảng lông vàng.
+- **Bụi level 16 và 30:** bẩn thì xám, sạch thì nâu ấm và đỏ hung. Khác nhau rõ.
+- **Bưu thiếp level 15:** mai đã có lỗ vỡ.
+- **Xô level 29:** tự nhiên. Cục u đã ở trên trán lúc xô nhấc lên. Ba đám mây ho nở ra từ nhỏ trong 0,4 s, khi xô còn đang bay đi. Quack nói ngay sau đó. `docs/qa/R9b_level29_bucket_off.jpg`.
+
+## Chưa kiểm
+
+- Máy thật: tốc độ trên điện thoại yếu, cử chỉ mép màn của Android, âm thanh nghe bằng tai.
+- Trang web đang chạy: tôi dùng tệp bản 12 trong `builds/`, không mở trang thật.
+- 30 level hai chiều, `sdk9.mjs`, `last_hand.mjs`, `jars.mjs`, `watch.mjs`, `longpress.mjs`: dev đã chạy trên đúng tệp này, tôi không lặp lại.
+- F-13 b (đồng hồ trong `Paused`): không nằm trong việc được giao.
+- F-14 với đủ 120 s: rút còn 45 s, vì Comfort dừng ở giây thứ 8.
+
+## Script
+
+Mới: `real12.mjs` (chơi bản cũ rồi đổi bản), `allpress9.mjs` (giữ mọi nút), `rest9.mjs`, `peek9.mjs`, `reveal9.mjs`, `lids9.mjs`, `look9.mjs`. Sửa: `slowtap.mjs`, `odd9.mjs`, `wrongtool9.mjs`, `stops.mjs` (thêm level 24). Tất cả còn ở scratchpad, chưa vào git.
+
+Lần báo hỏng do script của tôi, đã sửa và chạy lại: save thiếu vườn nên không có bé để bấm (`allpress9`), thiếu thư mục ảnh (`peek9`, `reveal9`), hạ Comfort quá tay làm thua trước khi thử (K-16). `p2_turn.mjs` chỉ chạy được với level có tắm, nên dùng `stops.mjs` thay. `wrongtool9.mjs` vẫn báo hỏng ở bốn chỗ dụng cụ sai không bị trừ vì có việc khác ngay bên cạnh; không phải lỗi game.
+
+---
+
 # Lượt 9, ngày 26/12/2026: 30 level mới (M10)
 
 Bản kiểm: `builds/m10-demo.html`, md5 `b031cc8e1b8bd4c271eda26ffad72901`, mã nhánh `m10` 6cc76ec. Kiểm bằng trình duyệt với chạm giả lập, ở 390×844, 844×390 và 360×640. Chưa kiểm trên điện thoại thật và chưa có trẻ em chơi thử.
