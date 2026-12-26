@@ -132,8 +132,9 @@ export class Level {
   private readonly clip = new Clipper();
   private readonly hints: Hints;
   /** Which heights the camera has to show, world units: from the front edge of the tub to the tips of the ears, or what a puzzle
-   * asks to be seen well. `board`: how high the lowest board stands whose things have to keep clear of the edge of the screen. */
-  readonly view: { lo: number; hi: number; close: boolean; board: number | null } = { lo: 0, hi: 0, close: false, board: null };
+   * asks to be seen well. `board`: how high the lowest board stands whose things have to keep clear of the edge of the screen, `ends`: those
+   * of the vines round the pet, for the same reason. */
+  readonly view: { lo: number; hi: number; close: boolean; board: number | null; ends: readonly Vector3[] | null } = { lo: 0, hi: 0, close: false, board: null, ends: null };
   /** The bottles of this visit, if it asks which one helps or what to mix. */
   private jars: GermHunt | MixUp | null = null;
   /** The pieces of this visit, if something is broken. */
@@ -259,9 +260,10 @@ export class Level {
     view.lo = -0.12;
     view.hi = pet.model.top + 0.06;
     view.close = false;
-    view.board = null;
+    view.board = view.ends = null;
     if (this.phase === 'won' || this.phase === 'lost' || !run) return;
     const bottles = jars?.here || this.fit?.here, tied = run.board.kind === 'vines' && !run.solved && run.a.open;
+    if (tied) view.ends = run.a.knot!.grips;
     if (!bottles && !(tied && land)) return; // held upright a tied up pet fills the screen from side to side as it is
     view.close = true;
     if (bottles) view.board = this.fit?.here ? this.fit.foot : jars!.foot;

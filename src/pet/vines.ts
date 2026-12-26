@@ -344,6 +344,8 @@ export class Knot implements Board {
   readonly hard: Hard;
   readonly group = new Group();
   readonly vines: readonly Vine[];
+  /** Where one takes hold of each while nothing moves, in the rest pose. */
+  readonly grips: readonly Vector3[];
   private readonly pet: Pet;
   private readonly picks: Choice[];
 
@@ -364,6 +366,7 @@ export class Knot implements Board {
       v.update(0);
       this.group.add(v.mesh, v.end);
     }
+    this.grips = vines.map((v) => (v.end.updateMatrix(), Vine.GRIP.clone().applyMatrix4(v.end.matrix)));
     this.picks = vines.map((v) => ({ id: `${v.index}`, ok: false, at: (out) => this.grip(v, out) }));
     pet.tied = true;
   }

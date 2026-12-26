@@ -75,7 +75,7 @@ const held = { menu: false, shell: false }; // who stops the game: the pause car
 let paused = false;
 let place = 0; // every change of place cancels loads still on the way
 let stale = false; // the tray or the room changed: frame the pet again
-const framed: { lo: number; hi: number; board: number | null } = { lo: 0, hi: 0, board: null }; // the heights the camera shows, as the level asked last time
+const framed: Pick<Level['view'], 'lo' | 'hi' | 'board' | 'ends'> = { lo: 0, hi: 0, board: null, ends: null }; // what the camera shows, as the level asked last time
 /** From the middle to the tips of the vines round a pet, or to the last bottle, world units. */
 const PUZZLE_HALF = 0.68;
 let firstTime = false; // the pet just won was never saved before
@@ -320,8 +320,10 @@ function relayout(snap: boolean): void {
     const clear = hud.insets(), { half } = level.pet.model;
     level.look();
     Object.assign(framed, level.view);
-    const { hi, close, board } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
-    let { lo } = level.view;
+    const { hi, close, board, ends } = level.view, across = width - clear.left - clear.right;
+    let { lo } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
+    // Nobody should have to begin a pull where a swipe leaves the game.
+    for (const p of ends ?? []) boxW = Math.max(boxW, (2 * Math.abs(p.x) * EYE.z * across) / ((EYE.z - p.z) * (across - 2 * B.VINE_EDGE_PX)));
     if (board !== null) {
       // Nothing to touch where the phone takes the finger for itself. The tray leaves that room anyway.
       if (landscape) clear.bottom += B.BOARD_EDGE_PX + 7 * u;
@@ -329,7 +331,7 @@ function relayout(snap: boolean): void {
     }
     stage.setInsets(clear, snap);
     stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: EYE.clone(), boxW, boxH: hi - lo }, snap ? 0 : 3);
-    const px = Math.min((width - clear.left - clear.right) / boxW, (height - clear.top - clear.bottom) / (hi - lo));
+    const px = Math.min(across / boxW, (height - clear.top - clear.bottom) / (hi - lo));
     story.resize(landscape, width / 2 - half * px, width / 2 - (close ? Math.max(half, PUZZLE_HALF) : half) * px);
   }
 }
@@ -417,7 +419,7 @@ function frame(now: number): void {
     }
     world.wipe.update(dt);
     if (stale) relayout(true);
-    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi || level.view.board !== framed.board)) relayout(false);
+    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi || level.view.board !== framed.board || level.view.ends !== framed.ends)) relayout(false);
     if (inGarden) garden.update(dt);
     ambience(dt);
     foam.update(dt, level?.pet ?? null);

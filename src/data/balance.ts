@@ -106,6 +106,7 @@ export const BALANCE = {
   VINE_PULL_PX: 60,
   VINE_LEAST_PX: 20, // đầu dây nằm sát mép màn hình thì kéo ra tới mép là đủ, nhưng không ít hơn chừng này
   VINE_TIGHT_PX: 26, // kéo sợi bị đè tới đây thì tính là sai một lần
+  VINE_EDGE_PX: 46, // px CSS, không nhân k: màn dọc, camera lùi cho mọi đầu dây cách mép trái, phải ít nhất chừng này. Vuốt từ mép vào là lệnh "quay lại" của Android; bé cựa còn mất vài px, luật là 40
   VINE_GIVE: 0.035, // đơn vị 3D: sợi bị đè chỉ nhích được chừng này
   VINE_END_PX: 40, // chạm cách đầu dây chừng này thì nắm được
   VINE_BODY_PX: 15, // chạm vào thân dây thì cả sợi sáng lên
