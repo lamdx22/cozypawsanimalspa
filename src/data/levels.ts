@@ -27,6 +27,8 @@ export interface AilmentDef {
   appears?: number;
   /** Màu chính của leaf, mud, grime, goo, rinse, film khi chuyện nói tới một chất cụ thể (cát, sơn, caramel), dạng '#rrggbb'. Bỏ trống là màu gốc. */
   tint?: string;
+  /** rinse: hạt rời nằm trên lông (cát, than), không phải nước màu đã thấm. */
+  grit?: true;
   /** Câu đố. `vines`, `shell`, `locket` luôn có; `germ`, `bones`, `mix` là một bước thêm vào vết có sẵn. */
   puzzle?: PuzzleDef;
   /** splinter: đã lộ sẵn, không phải soi. */
@@ -492,7 +494,7 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 0
           { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 1
           { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] }, // 2
-          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#B07A34', appears: 2 }, // 3
+          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#C39A58', grit: true, appears: 2 }, // 3
         ],
       },
     ],
@@ -881,7 +883,7 @@ export const FINAL: readonly LevelDef[] = [
         ailments: [
           { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
           { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 1
-          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#232227' }, // 2
+          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#4B413A', grit: true }, // 2
         ],
       },
       {

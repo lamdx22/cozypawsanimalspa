@@ -44,8 +44,9 @@ export class Stain {
   private dry = 0;
   private going = 0;
 
-  /** `from`: the middle, on the skin. A leg is dirty from top to bottom, all other parts around that point. */
-  constructor(fur: BufferGeometry, attr: BufferAttribute, part: BoneId, from: Vector3) {
+  /** `from`: the middle, on the skin. A leg is dirty from top to bottom, all other parts around that point. `eyes`: how high they are. `grit`: it is
+   * grains, and they get thinner over a wider rim. */
+  constructor(fur: BufferGeometry, attr: BufferAttribute, part: BoneId, from: Vector3, eyes: number, grit: boolean) {
     const pos = fur.getAttribute('position'), tag = fur.getAttribute('aBone'), sight = sightOf(fur), hair = coated(fur), own = BONES.indexOf(part);
     const lo = new Vector3(9, 9, 9), hi = new Vector3(-9, -9, -9), c = new Vector3().copy(from), half = new Vector3(WIDE, WIDE, WIDE);
     for (let i = 0; i < pos.count; i++) {
@@ -66,15 +67,17 @@ export class Stain {
     }
     const at: number[] = [], deep: number[] = [], counts: number[] = [];
     for (let i = 0; i < pos.count; i++) {
-      if (tag.getX(i) >= LIDS || !(limb || hair(i))) continue;
+      if (tag.getX(i) >= LIDS) continue;
       P.fromBufferAttribute(pos, i);
+      const thin = !hair(i);
+      if (thin && !limb && !(tag.getX(i) === own && P.y > eyes)) continue; // the short hair around the brows gets dirty too, noses and mouths do not
       // A splash, not a ball: its rim runs in and out.
       const wobble = Math.sin(P.x * 19 + Math.sin(P.y * 13 + 1) * 1.7) * Math.sin(P.y * 16 + Math.sin(P.z * 11 + P.x * 7) * 1.9);
-      const d = Math.hypot((P.x - c.x) / half.x, (P.y - c.y) / half.y, (P.z - c.z) / half.z) * (1 + 0.2 * wobble), amount = smooth((1.08 - d) / 0.3);
+      const d = Math.hypot((P.x - c.x) / half.x, (P.y - c.y) / half.y, (P.z - c.z) / half.z) * (1 + 0.2 * wobble), amount = grit ? smooth((1.2 - d) / 0.55) : smooth((1.08 - d) / 0.3);
       if (amount < 0.02) continue;
       at.push(i);
       deep.push(amount);
-      counts.push(amount > 0.5 && sight.seen[i] && sight.facing[i] > 0.3 && !behindTub(P) ? (hair(i) ? 1 : 2) : 0);
+      counts.push(amount > 0.5 && sight.seen[i] && sight.facing[i] > 0.3 && !behindTub(P) && (limb || !thin) ? (thin ? 2 : 1) : 0);
     }
     this.reach = B.STAIN_RADIUS * clamp(Math.sqrt(half.x * half.y) / 0.16, 1, 1.75);
     this.attr = attr;

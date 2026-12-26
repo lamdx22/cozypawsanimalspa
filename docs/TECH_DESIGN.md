@@ -617,6 +617,8 @@ Quy ước trong việc nhỏ:
 - `uDull.x` = 1 thì shader mới coi kênh này là độ xỉn; `uDull.y` là mức các ô còn xỉn gọi người chơi (viền hổ phách).
 - Ba nơi cùng ghi một `aBath`: `pet/bath.ts` (tắm), `pet/stain.ts` (`rinse`), `pet/shine.ts` (`dull_shell`). Vì vậy **mỗi bé chỉ một trong ba**: không `rinse` cùng `bath`, không hai `rinse`, không `dull_shell` cùng `bath`. `rinse` với `dull_shell` thì được: `stain.ts` chỉ đụng tới kênh thứ tư ở chỗ lông đang xù, mà da trơn không bao giờ xù. `tests/m10/check.mjs` bắt cả ba lỗi.
 
+- Bụi là `uDust.rgb`: nâu như cũ (`DUST` trong `fur.ts`), trừ bộ lông có `dust` trong `data/coats.ts` (cún đỏ, cừu ca cao: xám sáng, để thấy rõ trước và sau tắm). `uDust.w` = 1 khi `rinse` có `grit`: shader vẽ hạt tròn trên ngọn lông và một lớp phấn mỏng thay cho mảng màu đặc, `stain.ts` cho mép rộng hơn. Phần phải rửa (mức 0.5) không đổi.
+
 ### `state().job` và `state().peek`
 
 - `state().ailments[i].job` có khi vết là việc nhỏ và chưa xong: `{ missing, do, path }`. `missing` là `missing()`; `do` là `HandKind`; `path` là đường của **ngón** (đã tính mục 20), tọa độ 0..1 như mọi điểm khác trong `state()`. Script test không cần biết việc đó là gì: `chore(id)` trong `tests/qa/lib.mjs` đọc `do`, đi theo `path`, đọc lại sau mỗi đoạn.

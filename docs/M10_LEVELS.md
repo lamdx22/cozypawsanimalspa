@@ -251,7 +251,7 @@ Mã màu ở khối `NEW_COATS`, mục 10: thêm vào `COATS`, sau `fox`. Khối
 | 6 | lá | `#F2C12E` |
 | 12 (tạm) | kẹo nhầy | `#8C1CA9` |
 | 12 | rửa một chỗ | `#8C1CA9` |
-| 14 | rửa một chỗ | `#B07A34` |
+| 14 | rửa một chỗ | `#C39A58`, `grit` |
 | 16 | bùn | `#E3B25C` |
 | 16 | lá | `#8FB52C` |
 | 19 | lớp khô | `#2F7BD9` |
@@ -267,7 +267,9 @@ Mã màu ở khối `NEW_COATS`, mục 10: thêm vào `COATS`, sau `fox`. Khối
 | 26 | bùn | `#4A6282` |
 | 26 | rửa một chỗ | `#4A6282` |
 | 26 | lớp khô | `#E9DDC0` |
-| 28 | rửa một chỗ | `#232227` |
+| 28 | rửa một chỗ | `#4B413A`, `grit` |
+
+`grit: true` (chỉ cho `rinse`): hạt rời nằm trên lông, không phải nước màu đã thấm. Có hạt lấm tấm, mép thưa dần chứ không thành đường viền, nên không ai nhầm với mảng lông khác màu. Dùng cho cát (14) và bụi than (28).
 
 ## 5. Vị trí vết
 
@@ -460,6 +462,8 @@ export interface AilmentDef {
   appears?: number;
   /** Màu chính của leaf, mud, grime, goo, rinse, film, dạng '#rrggbb'. Bỏ trống là màu gốc. */
   tint?: string;
+  /** rinse: hạt rời nằm trên lông (cát, than), không phải nước màu đã thấm. */
+  grit?: true;
   /** Câu đố. `vines`, `shell`, `locket` luôn có; `germ`, `bones`, `mix` là một bước thêm vào vết có sẵn. */
   puzzle?: PuzzleDef;
   /** splinter: đã lộ sẵn, không phải soi. */
@@ -870,7 +874,7 @@ export const FINAL: readonly LevelDef[] = [
           { type: 'leaf', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 0
           { type: 'leaf', part: 'leg_R', dir: [-0.35, 0.4, 0.85] }, // 1
           { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] }, // 2
-          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#B07A34', appears: 2 }, // 3
+          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#C39A58', grit: true, appears: 2 }, // 3
         ],
       },
     ],
@@ -1259,7 +1263,7 @@ export const FINAL: readonly LevelDef[] = [
         ailments: [
           { type: 'burr', part: 'arm_L', dir: [0, 0.1, 1] }, // 0
           { type: 'burr', part: 'leg_R', dir: [0, 0, 1] }, // 1
-          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#232227' }, // 2
+          { type: 'rinse', part: 'head', dir: [0, 0.8, 0.6], tint: '#4B413A', grit: true }, // 2
         ],
       },
       {
@@ -2105,7 +2109,7 @@ export const NEW_COATS = {
   lamb: {
     cream:     { base: '#FBF5EA', second: '#E3BF9C', accent: '#F6DECB', iris: '#9A6630' },
     blackface: { base: '#F3EADB', second: '#4A3F3D', accent: '#8C6A66', iris: '#8A5A30' },
-    cocoa:     { base: '#A98566', second: '#6E5140', accent: '#C99A8C', iris: '#7A5230' },
+    cocoa:     { base: '#A98566', second: '#6E5140', accent: '#C99A8C', iris: '#7A5230', dust: '#C4B9A8' },
   },
   // Nhím con: base = lông nền dưới gai; second = mặt, bụng, chót gai (thân gai là second sẫm đi); accent = lòng tai, bàn tay, bàn chân.
   hedgehog: {

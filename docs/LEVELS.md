@@ -1140,6 +1140,8 @@ export interface Coat {
   second: string;
   accent: string;
   iris: string;
+  /** Màu bụi khi bé bẩn, chỉ cho bộ lông mà bụi nâu thường bị chìm vào. */
+  dust?: string;
 }
 
 export const COATS = {
@@ -1148,7 +1150,7 @@ export const COATS = {
     cream:     { base: '#F2E4CC', second: '#DEC49C', accent: '#FBF4E8', iris: '#5B3A24' },
     honey:     { base: '#E9C996', second: '#CFA061', accent: '#F7E8CD', iris: '#6A4326' },
     gold:      { base: '#DDB072', second: '#BC8443', accent: '#F2DAB0', iris: '#5A3620' },
-    red:       { base: '#C98A50', second: '#9C5C30', accent: '#E6BA8A', iris: '#4A2C1A' },
+    red:       { base: '#C98A50', second: '#9C5C30', accent: '#E6BA8A', iris: '#4A2C1A', dust: '#A89B8B' },
     chocolate: { base: '#80563C', second: '#5C3A28', accent: '#A57A5A', iris: '#8A6A35' },
   },
   // Pug: vàng nâu nhiều tông, bạc, đen. second = mặt nạ và tai đen; accent = ngực sáng.

@@ -320,6 +320,7 @@ uniform sampler3D uNoise;
 uniform vec3 uBase, uSecond, uAccent;
 uniform float uDensity, uShells, uTime;
 uniform vec4 uMiss;            // how much bare, soapy and wet hair calls for attention; the beat
+uniform vec4 uDust;            // what a dirty coat is dusty with; w 1: a stain that is grains lying on the hair, 0: it has soaked in
 uniform vec4 uStain;           // what the dust is on a pet with one dirty part (pet/stain.ts); 0 there is none, 1..2 how much it calls to be washed off
 varying vec3 vRest, vNormalW, vToEye;
 varying vec4 vMask;
@@ -512,6 +513,20 @@ void main() {
   h = 0.42 + 0.22 * tuft.a;
 #endif
 #ifdef DIRT
+  // Sand and coal: round grains of two sizes, each with a shade of its own. Towards the rim there are fewer and fewer of them.
+  float grain = 0.0, shade = 1.0;
+  if (uDust.w * uStain.a * vBath.x > 0.0) {
+    float many = smoothstep(0.16, 0.85, vBath.x);
+    vec4 big = textureGrad(uNoise, vRest * 3.4 + 0.6, dx * 3.4, dy * 3.4), small = textureGrad(uNoise, vRest * 6.2 + 0.17, dx * 6.2, dy * 6.2);
+    float a = smoothstep(0.5, 0.62, big.r) * step(big.g, many * 0.42), b = smoothstep(0.42, 0.56, small.r) * step(small.g, many * 0.6);
+    grain = max(a, b);
+    shade = a > b ? 0.55 + 2.4 * big.g : 0.5 + 1.5 * small.g;
+    // They lie on top of the hair: down its sides they would be streaks.
+    h = mix(h, 0.98, grain);
+    grain *= mix(1.0, smoothstep(0.78, 0.9, t), smoothstep(0.02, 0.1, vLen));
+  }
+#endif
+#ifdef DIRT
   // Baked-on dirt comes off plate by plate; what is left has a crumbly edge.
   float gone = 1.0 - vBath.w, caked = 0.0;
   vec4 pl = vec4(0.0);
@@ -576,7 +591,7 @@ void main() {
   float dusty = smoothstep(0.0, 0.25, vMask.a);
 #endif
   float dust = vBath.x * dusty * clamp(0.34 + (tuft.b - 0.42) * 1.9 + (tuft.a - 0.5) * 0.5 + (0.5 - h) * 0.2, 0.12, 0.85);
-  vec3 dirt = vec3(0.215, 0.135, 0.075);
+  vec3 dirt = uDust.rgb;
   float rimOf = 0.0;
   if (uStain.a > 0.0) {
     // It has soaked in: one strong colour. Its rim is ragged, and draws back as the water gets to it.
@@ -584,8 +599,14 @@ void main() {
     rimOf = 4.0 * dust * (1.0 - dust);
     dust *= 0.78 + 0.25 * tuft.a;
     dirt = uStain.rgb;
+    if (uDust.w > 0.0) {
+      // Between the grains only a film of the finest of it, which has no edge.
+      dust = smoothstep(0.16, 1.0, vBath.x) * (0.36 + 0.56 * tuft.b);
+      rimOf = 0.0;
+    }
   }
   col = mix(col, dirt * (0.7 + 0.6 * h), dust);
+  col = mix(col, dirt * shade, grain * 0.92);
 
   vec3 mudCol = vMudCol * mix(0.56, 1.42, clamp(h * 0.7 + tuft.a * 0.5, 0.0, 1.0));
   col = mix(col, mudCol, mud);
@@ -783,6 +804,7 @@ export interface FurUniforms extends WoundUniforms {
   uCast: { value: Vector3 };
   uBelly: { value: Vector4 };
   uMiss: { value: Vector4 };
+  uDust: { value: Vector4 };
   uStain: { value: Vector4 };
   uDull: { value: Vector2 };
   uAsk: { value: Float32Array };
@@ -793,6 +815,9 @@ export interface FurUniforms extends WoundUniforms {
   uAccent: { value: Color };
   uCurls?: { value: Data3DTexture };
 }
+
+/** Plain dust, linear: brown on light coats, grey-brown on dark ones. */
+export const DUST = [0.215, 0.135, 0.075] as const;
 
 export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture, coat: BufferGeometry): ShaderMaterial & { uniforms: FurUniforms } {
   const vecs = () => Array.from({ length: MAX_SPOTS }, () => new Vector4(0, -99, 0, 0.01));
@@ -824,6 +849,7 @@ export function makeFurMaterial(map: DataArrayTexture, left: DataArrayTexture, c
     uCast: { value: new Vector3(0.2, 0.86, 0) },
     uBelly: { value: new Vector4(0, 0, 0, 0) },
     uMiss: { value: new Vector4(0, 0, 0, 0) },
+    uDust: { value: new Vector4(...DUST, 0) },
     uStain: { value: new Vector4(0, 0, 0, 0) },
     uDull: { value: new Vector2(0, 0) },
     uAsk: { value: new Float32Array(FUR_BONES).fill(1) },

@@ -53,7 +53,7 @@ export class Rinse implements Job {
     this.pet = pet;
     this.color = screenColor(a.color, 0.12);
     this.hairy = a.steps.length > 1;
-    this.stain = pet.stain(a.bone, a.point, a.color);
+    this.stain = pet.stain(a.bone, a.point, a.color, a.def.grit === true);
     this.last.copy(a.point).add(V.set(0, 0.4, 0));
   }
 

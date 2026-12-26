@@ -14,7 +14,7 @@ import { Shine } from './shine';
 import { Stain } from './stain';
 import { makeDetailMaterial, type DetailUniforms } from './details';
 import { shellsFor } from './hide';
-import { FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
+import { DUST, FUR_BONES, makeFurMaterial, MAX_SPOTS, type FurUniforms, type Part } from './fur';
 import { BONES, freeShells, LIDS, shellGeometry, type BoneId, type PetModel, type PetSkeleton } from './model';
 import { Nap } from './nap';
 import { shornOf } from './shorn';
@@ -270,6 +270,9 @@ export class Pet {
     this.furU.uSecond.value.set(c.second);
     this.furU.uAccent.value.set(c.accent);
     this.faceU.uIris.value.set(c.iris);
+    const dust = c.dust ? new Color(c.dust) : null, [r, g, b] = dust ? [dust.r, dust.g, dust.b] : DUST;
+    this.furU.uDust.value.set(r, g, b, this.furU.uDust.value.w);
+    this.faceU.uLidDust.value.set(r, g, b, this.faceU.uLidDust.value.w);
     // Dark brown eyes read as black holes on a phone: lift them, keep the hue.
     const iris = this.faceU.uIris.value, light = Math.max(iris.r, iris.g, iris.b);
     if (light < 0.22) iris.multiplyScalar(0.22 / light);
@@ -334,13 +337,14 @@ export class Pet {
 
   /** One part is dirty, the rest is not. A pet has no more than one of these, and none that also gets a bath: they share the
    * same dust and the same water. */
-  stain(part: BoneId, from: Vector3, color: string): Stain {
+  stain(part: BoneId, from: Vector3, color: string, grit: boolean): Stain {
     this.use('DIRT');
     const c = new Color(color);
     this.furU.uStain.value.set(c.r, c.g, c.b, 1);
+    this.furU.uDust.value.w = grit ? 1 : 0;
     this.faceU.uLidDust.value.set(c.r, c.g, c.b, 0.8);
     this.lidsGo = true;
-    return new Stain(this.model.fur, this.bathAttr, part, from);
+    return new Stain(this.model.fur, this.bathAttr, part, from, this.rest[BONES.indexOf('eye_L')].elements[13], grit);
   }
 
   /** A shell that has lost its shine, all of it. */
