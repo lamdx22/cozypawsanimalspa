@@ -1,13 +1,13 @@
 // A bucket stuck on the head: wiggle it from side to side until it gives, then lift it off (M10_DESIGN, `stuck`).
 import { type Mesh, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, PULLS, type Act } from '../../data/gestures';
 import { makeProp } from '../../core/props';
 import { clamp, ease, lerp, rand, Spring } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import type { Pet } from '../../pet/pet';
 import { pxTo } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import type { Job } from './job';
 
@@ -236,11 +236,12 @@ export class Bucket implements Job {
     mesh.scale.setScalar(s);
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const p = c.px(this.at(V)), { k } = c;
-    if (this.loose) path.push(p.x, p.y, p.x, p.y - B.BUCKET_LIFT_PX * 1.25 * k);
-    else path.push(p.x - B.WIGGLE_PX * 0.9 * k, p.y, p.x + B.WIGGLE_PX * 0.9 * k, p.y);
-    return this.loose ? 'tug' : 'wiggle';
+    const side = ACTS.wiggle.px * k;
+    if (this.loose) path.push(p.x, p.y, p.x, p.y - PULLS.lift * k);
+    else path.push(p.x - side, p.y, p.x + side, p.y);
+    return this.loose ? ACTS.tug : ACTS.wiggle;
   }
 
   missing(): string[] {

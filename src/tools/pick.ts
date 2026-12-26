@@ -15,7 +15,7 @@ const V = new Vector3();
 const W = new Vector3();
 
 /** What the tweezers hold: a sting gives up its stinger, everything else goes whole. */
-const grabbed = (a: Ailment): PopId => (a.type === 'sting' ? 'stinger' : (a.type as PopId));
+export const grabbed = (a: Ailment): PopId => (a.type === 'sting' ? 'stinger' : (a.type as PopId));
 
 export class Tweezers implements ToolAction {
   private held: Ailment | null = null;

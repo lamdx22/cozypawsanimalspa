@@ -216,7 +216,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 - **`grime`, bẩn khô cứng**, nứt nẻ, màu gốc nâu xám `#635546`. Khác bùn ở hai điểm: phải có xà phòng trước, và phải chải nhanh. `sponge` trượt qua, chỉ để lại bọt trên mặt. `scrubber` chỉ ăn khi chỗ đó **đã có xà phòng**: giá trị trung bình của các điểm phủ trong 0.12 đơn vị từ 0.5 trở lên, hoặc `bath` đã đủ xà phòng.
   Đo bằng quãng đường trong tầm, đủ 480·k px là xong; chậm hơn 150·k px/s thì chỉ tính 40%. Ngược hẳn với `cotton`: ở đây phải chà **mạnh và nhanh**. Cứ mỗi 1/5 quãng đường, một mảnh `grime_chip` bong ra bay đi kèm tiếng "rắc".
   Chà khi chưa có xà phòng: tiếng khô "kít", bong bóng nghĩ hiện `sponge`, **không trừ** Comfort.
-- **`goo`, kẹo nhầy.** Màu gốc là hồng kẹo. `shower` trong tầm 1.2 s, rê hay giữ yên đều được: mảng kẹo bóng lên, chảy xệ, rung như thạch. Rồi `tweezers` kéo xa 90·k px: kẹo dãn thành dải mỏng dần theo ngón, lông bên dưới bị kéo theo, đứt "bụp", hai đầu co lại. Thả giữa chừng: kẹo co về, không mất gì.
+- **`goo`, kẹo nhầy.** Màu gốc là hồng kẹo. `shower` trong tầm 1.2 s, rê hay giữ yên đều được: mảng kẹo bóng lên, chảy xệ, rung như thạch. Rồi `tweezers` kéo xa 72·k px: kẹo dãn thành dải mỏng dần theo ngón, lông bên dưới bị kéo theo, đứt "bụp", hai đầu co lại. Thả giữa chừng: kẹo co về, không mất gì.
   Kéo khi còn `sticky` là sai: kẹo dính chặt, bong bóng nghĩ hiện `shower`. Sau khi `bath` xong mới gỡ kẹo vẫn được; chỗ ướt do xối tự khô.
 
 **Dụng cụ spa:**
@@ -229,7 +229,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 | `dryer` | Cầm ở cán, rê cho gió đi khắp người | bảng trên | Luồng gió, lông rạp theo hướng thổi, sáng và bông trở lại |
 | `brush` | Chải lên lông rối | 2.4 s khi di chuyển, giữ yên thì chậm một nửa | Lông vào nếp theo ngón, sợi lông nhỏ bay |
 | `bandage` | Chạm vào vết | Dán ngay khi chạm, diễn 0.35 s | Băng ép xuống, một nhịp nảy, `plaster` thay vết |
-| `tweezers` | Chạm vào vật rồi kéo ra xa điểm bắt đầu, hướng nào cũng được | `leaf` 36, `thorn` 52, `burr` 72, `goo` 90, `stinger` 40, `splinter` 30, đều nhân k px | Vật căng theo ngón, da nhô nhẹ; đủ xa thì "póc" ra |
+| `tweezers` | Chạm vào vật rồi kéo ra xa điểm bắt đầu, hướng nào cũng được | `leaf` 36, `thorn` 52, `burr` 72, `goo` 72, `stinger` 40, `splinter` 30, đều nhân k px | Vật căng theo ngón, da nhô nhẹ; đủ xa thì "póc" ra |
 | `treat` | Kéo bánh tới miệng | Trong 60·k px quanh `a_mouth` | Mục 12 |
 
 - Nhiều vết đúng loại cùng nằm trong tầm: tất cả cùng tiến một lúc.
@@ -501,7 +501,7 @@ Dụng cụ khám dùng ở chỗ không có gì vẫn vui: X-quang thấy xươ
 ## 7. Comfort, thua, sao
 
 - Bắt đầu 0.50. Mỗi việc xong cộng `0.60 / tổng số việc của cả level` (mọi lượt, cả vết còn ẩn). `bath` là ba việc, cộng ở cuối mỗi bước chứ không cộng dần. Kẹp trong 0..1.
-- Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`, và khi không ngón nào chạm màn hình quá `DRAIN_IDLE_SEC` (M10_LEVELS mục 3). Level 1-3 có `drain` = 0.
+- Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`, và khi không ngón nào chạm màn hình quá `DRAIN_IDLE_SEC` (M10_LEVELS mục 3), và **khi bàn tay làm mẫu đang hiện**: người đang xem cách làm không phải là người bỏ mặc bé. Level 1-3 có `drain` = 0.
 - Không mốc nào khác làm đổi Comfort.
 - **Thua** khi Comfort <= 0.001 trong `care`. So với 0.001 chứ không phải 0, vì trừ 0.05 mười lần từ 0.50 để lại số dư rất nhỏ. Level 1-3 vẫn thua được nếu sai 10 lần mà chưa xong việc nào.
 - **Sao** tính theo Comfort lúc `care` cuối cùng kết thúc: từ 0.70 là 3 sao, từ 0.40 là 2 sao, còn lại 1 sao. Thắng luôn có ít nhất 1 sao.
@@ -582,7 +582,7 @@ export const BALANCE = {
   FLEA_PX: 44,
   TREAT_PX: 60,
   TREAT_CALM_SEC: 0.9, // vừa xong vết cuối, tay còn đang vuốt dở thì chưa tính là đút bánh; cầm bánh từ nút thì được ngay
-  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 90, stinger: 40, splinter: 30 },
+  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 72, stinger: 40, splinter: 30 },
 
   // Kích thước vết, đơn vị 3D
   MUD_RADIUS: 0.13,
@@ -675,6 +675,7 @@ export const BALANCE = {
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HAND_MORE: 1.3, // bàn tay làm mẫu luôn làm quá mức game đòi chừng này lần (mục 11)
   HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước
 
   GARDEN_SLOTS: 12,
@@ -817,6 +818,8 @@ Bàn tay trắng trong mờ, diễn thao tác thật bằng dụng cụ mờ; kh
 **Bài dạy gắn với dụng cụ, không gắn với số level.** Khoá bài là id dụng cụ, cộng bốn khoá riêng: `grime`, `goo`, `flea` (nhíp trên bọ), `rash` (kem trên mảng đỏ), cộng `treat`. **Bàn tay luôn chỉ việc kế tiếp**, tức việc đầu tiên theo thứ tự khay (định nghĩa ở cuối mục). Đã học hay chưa chỉ quyết định **chỉ bằng cách nào và sớm tới đâu**, không bao giờ đổi việc nào được chỉ trước. Vì vậy bài mới chờ tới lượt nó: level 6 và 8 gỡ lá xong mới dạy lược và X-quang, level 11 xoa xà phòng và xả xong mới dạy xối kẹo. Khoá được đánh dấu đã học khi người chơi
 hoàn thành việc đầu tiên bằng nó, và được lưu.
 
+**Bàn tay luôn làm quá mức game đòi 1.3 lần** (`HAND_MORE`): quãng đường, thời gian giữ, số vòng, số lần. Người chép hụt một chút thì vẫn xong việc trong một lần. Mọi con số của động tác ở `src/data/gestures.ts`, tính ra từ bảng mục 8, không ghi riêng ở đâu khác. `node tests/hand_check.mjs` diễn lại từng động tác theo luật của dụng cụ và báo lỗi khi có động tác nào quá dưới 1.25 lần; đổi số cân bằng thì chạy lại nó. Kéo tới gần mép màn hình thì phần còn lại đi lên hoặc xuống; gai (`quill`) gần mép thì đòi ít đi, để bàn tay vẫn còn chỗ làm quá.
+
 | Khoá | Bàn tay làm gì trên vết |
 |---|---|
 | `sponge` | chạm nút ở khay, rồi **vuốt dài hình chữ S khắp người**, từ đỉnh đầu xuống ngực, bụng, hai chân, để lại vệt bọt mờ. Đi theo `todo`, nên lần diễn sau chỉ vào chỗ còn thiếu |
@@ -837,7 +840,7 @@ hoàn thành việc đầu tiên bằng nó, và được lưu.
 | `wrap` | ziczac ngang qua chân, đi dần lên |
 | `syrup` | mang thìa từ khay tới miệng, dừng ở đó |
 | `stethoscope` | rê một vòng trên bụng, dừng lại **ở tâm bụng** rồi nhấc: không chỉ đúng chỗ |
-| `eyedrops` | chạm khi mắt mở, chờ, chạm lần nữa |
+| `eyedrops` | chạm bốn cái, cách nhau vừa đủ để mắt kịp mở lại sau cái nhăn; một cái rơi trúng lúc nhắm thì vẫn đủ ba giọt |
 | `magnifier` | rê chậm trên bộ phận có dằm, dừng |
 | `treat` | kéo bánh tới miệng |
 

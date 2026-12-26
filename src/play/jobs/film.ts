@@ -2,6 +2,7 @@
 // piece rolls up with the hand; torn off in haste, the rest stays to be peeled (M10_DESIGN, `film`).
 import { BufferAttribute, BufferGeometry, Color, Mesh, type MeshStandardMaterial, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { clamp, damp, ease, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import { screenColor } from '../../pet/dye';
@@ -10,7 +11,6 @@ import { spinAcross } from '../../pet/looks';
 import type { Pet } from '../../pet/pet';
 import { Beat, pxTo } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import type { Job } from './job';
 
@@ -397,10 +397,10 @@ export class Film implements Job {
     if (a.shown < 1) mesh.position.addScaledVector(V.copy(a.normal).transformDirection(pet.boneInverse(a.bone)), -0.02 * (1 - a.shown)); // rises through the wet hair
   }
 
-  show(c: Care, path: number[]): HandKind {
-    const p = c.px(this.at(W)), x = p.x, y = p.y, way = this.way(c, W), left = 1.12 - this.a.progress;
+  show(c: Care, path: number[]): Act {
+    const p = c.px(this.at(W)), x = p.x, y = p.y, way = this.way(c, W), left = B.HAND_MORE - this.a.progress;
     path.push(x, y, x + way.x * left, y + way.y * left);
-    return 'tug';
+    return ACTS.tug;
   }
 
   missing(): string[] {

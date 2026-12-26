@@ -193,13 +193,14 @@ Mỗi ca chạy trên level đầu tiên có vết đó. Ngoài kết quả ghi 
 | F-01 | P1 | Level 1: dryer giữ yên 3000 ms trên người khi `dirty` | Trừ đúng 0.05 một lần (0.50 còn 0.45), dù giữ lâu. Bé lắc đầu, `thought` hiện `sponge` |
 | F-02 | P1 | Level 1: (a) dryer chạm 200 ms, rồi 600 ms; (b) sponge giữ 1500 ms ở chỗ đã đủ xà phòng; (c) shower giữ 1500 ms khi đã sang `wet` | Cả ba: Comfort không đổi |
 | F-03 | P2 | Level 11, `bath` còn `dirty`: shower đặt lên `goo` id 1, giữ 1500 ms cho mềm, rồi `drag` 2500 ms ra lông trống, không nhấc tay | Không bị trừ vì lần chạm này đã làm việc đúng |
-| F-04 | P1 | Level 4: đọc Comfort, đợi 20 s, đọc lại. Level 1, 2, 3: như vậy | Level 4 giảm 0.056. Level 1-3 không giảm |
+| F-04 | P1 | Mọi bài đã học. Level 4: đọc Comfort, đợi 20 s, đọc lại. Level 1, 2, 3: như vậy | Level 4 giảm 0.039, bằng 8 s (`DRAIN_IDLE_SEC`) × 0.0049, rồi đứng yên. Level 1-3 không giảm |
 | F-05 | P1 | Level 1: dryer sai có chủ ý 10 lần trên người lúc `dirty`, mỗi lần nhấc tay. Rồi bấm `retry` | Sau lần thứ 10 có `lose` đúng một lần, `phase` là `lost`, thẻ `needs a little rest`. Không treo ở mức 0. `retry`: `levelStart` mới, Comfort 0.50 |
 | F-06 | P1 | Level 7 **(trình duyệt)**: qua tới lượt 2 rồi để thua. Bấm `retry` | Thua được ở lượt 2. Chơi lại từ lượt 1 ở phòng spa |
 | F-07 | P2 | Level 2: ointment sai có chủ ý lên `cut` còn `grimy` 7 lần rồi chơi hết. Làm lại với 9 lần sai | Comfort lúc vào `treat` khoảng 0.75, 3 sao; rồi khoảng 0.65, 2 sao |
 | F-08 | P1 | Level 4: mở popup dừng, đợi 10 s, `resume`. Thử chà lên thú khi popup đang mở. Mở lại popup, bấm `garden` | Comfort không đổi khi dừng, `paused` true. Thú không nhận thao tác. Sau đó chơi tiếp bình thường. `garden` về Khu vườn, không có `win` hay `lose` |
 | F-09 | P2 | Level 2 **(trình duyệt)** tới `treat`: (a) `tap` vào miệng trong 0.5 s đầu của `treat`; thả bánh giữa đường; đợi 15 s; `tap` vào miệng. (b) vào lại, kéo bánh từ nút tới miệng ngay khi nút hiện | (a) Cú chạm sớm không tính (`TREAT_CALM_SEC` 0.9). Bánh nảy về nút. Comfort không đổi trong lúc chờ. Chạm miệng sau đó thì thắng. (b) Thắng ngay, không phải đợi 0.9 s |
 | F-10 | P1 | **Q6-3, lắc đầu khi dùng sai.** Đủ sáu loài, mỗi loài giữ yên 1000 ms, quay từng khung hình trong 1.2 s: level 1 dryer lên người khi `dirty`; 2 ointment lên `cut` id 0; 3 icepack lên `sting` id 0; 5 cotton lên `fever` id 0; 6 brush lên `leaf` id 4; 8 wrap lên `fracture` id 0 | Đầu lắc hai nhịp **cân nhau**, mỗi bên 22° (đo từ ảnh lệch 3° thì chấp nhận), xong trong 0.7 s. **Khung hình nào cũng thấy cả hai mắt.** Miệng `mouth_sad`; mỗi lần trừ đúng 0.05 (lượt 6: nhịp đầu 80-90°, gần như mất mặt, nhịp sau chỉ khoảng 25°) |
+| F-11 | P1 | Level 5, save trống: đợi bàn tay hiện, đọc Comfort, đợi 6 s; giữ ngón ở mép trống 4 s; nhấc tay, đợi bàn tay hiện lại, đợi 4 s (`tests/qa/watch.mjs`) | Bàn tay đang hiện thì Comfort không đổi. Ngón chạm màn hình thì bàn tay tắt và Comfort tụt theo `drain`. Bàn tay hiện lại thì đứng yên |
 
 ## G. Hình, HUD, hướng dẫn
 

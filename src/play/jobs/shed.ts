@@ -2,6 +2,7 @@
 // ball of fluff, and with the last stroke the ball opens its eyes (M10_DESIGN, `shed`).
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, SphereGeometry, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { propGeometry } from '../../core/props';
 import { clamp, damp, ease, lerp, rand, Spring } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
@@ -9,7 +10,6 @@ import { BONES, type BoneId, coated } from '../../pet/model';
 import type { Pet } from '../../pet/pet';
 import { sightOf } from '../../pet/sight';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import type { Job } from './job';
 
@@ -347,11 +347,11 @@ export class Shed implements Job {
     ball.scale.set(s * (1 + sq * 0.5), s * (1 - sq * 0.6), s * (1 + sq * 0.5));
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     // What is half done goes on from where the bunch hangs.
     const lane = this.left[0] ?? 2, p = c.px(this.first(lane, 0, V)), x0 = p.x, y0 = p.y - 14 * c.k, q = c.px(this.first(lane, ROW - 1, V)), k = this.done[lane], x = lerp(x0, q.x, k), y = lerp(y0, q.y, k);
-    path.push(x, y, q.x, Math.max(q.y, y + this.need(c) * (1 - k) + 26 * c.k));
-    return 'line';
+    path.push(x, y, q.x, Math.max(q.y, y + this.need(c) * (1 - k) * B.HAND_MORE + 14 * c.k));
+    return ACTS.line;
   }
 
   missing(): string[] {

@@ -1,6 +1,7 @@
 // One dirty part and no bath: the shower washes the colour off, the dryer dries it, there and nowhere else (M10_DESIGN, `rinse`).
 import { Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { damp, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import { screenColor } from '../../pet/dye';
@@ -9,7 +10,6 @@ import type { Pet, SkinHit } from '../../pet/pet';
 import type { Stain } from '../../pet/stain';
 import { Beat, Pulse, pxTo, resting } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import type { Job } from './job';
 
 /** The tool is on it when it works this close to one of its corners. */
@@ -224,7 +224,7 @@ export class Rinse implements Job {
     else if (uMiss.value.z > 0) uMiss.value.set(0, 0, 0, 0);
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     for (const v of this.way()) {
       const p = c.px(this.world(v, W));
       path.push(p.x, p.y);
@@ -235,7 +235,7 @@ export class Rinse implements Job {
       path.length = 0;
       path.push(p[0] - 14 * c.k, p[1], p[0] + 14 * c.k, p[1]);
     }
-    return 'sweep';
+    return ACTS.bath;
   }
 
   missing(): string[] {

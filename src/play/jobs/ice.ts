@@ -1,13 +1,13 @@
 // Paws frozen into a block of ice: warm air on each of its faces until all have melted (M10_DESIGN, `ice`).
 import { Box3, BufferAttribute, CircleGeometry, Color, Mesh, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { propPart } from '../../core/props';
 import { clamp, damp, ease, lerp, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import type { Pet, SkinHit } from '../../pet/pet';
 import { Beat, Pulse } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import type { Job } from './job';
 
@@ -212,10 +212,10 @@ export class Ice implements Job {
     this.wet.material.opacity = clamp(wide * 1.6);
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const p = c.px(this.at(V));
     path.push(p.x, p.y);
-    return 'hold';
+    return ACTS.ice;
   }
 
   missing(): string[] {

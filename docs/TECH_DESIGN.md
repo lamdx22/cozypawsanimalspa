@@ -591,7 +591,7 @@ Mọi con số nằm trong `balance.ts`, đoạn "Việc chăm sóc nhỏ".
 | `help?(c, t, skin, dt)` | Chỉ cho dụng cụ cầm ở cán (`isHeld`): ngón vuốt đúng chỗ mà nước, gió rơi chỗ khác. `skin()` là điểm da ngay dưới ngón. Gọi sau `work`, từ `follow()` trong `level.ts` (mục 20) |
 | `release?(c)` | Ngón nhấc lên hoặc đổi dụng cụ. Vật phải tự về chỗ cũ, tiến độ đã có thì giữ |
 | `tick?(c, dt, inHand)` | Mỗi khung hình trong level, kể cả khi không ai chạm (thú run, ho, cát rỉ) và khi vết còn chờ lượt sau, nên tự xét `a.open`. `inHand`: người chơi đang cầm đúng dụng cụ, lúc này chỗ còn sót mới sáng viền (`Glow`) |
-| `show(c, path)` | Đổ đường đi của dụng cụ vào `path` (x, y, x, y... tính bằng px CSS) và trả về `HandKind`. Tay hướng dẫn diễn theo đúng đường này, script test cũng đi theo đúng đường này. Không cộng khoảng lệch của mục 20: nơi gọi tự đổi sang chỗ của ngón |
+| `show(c, path)` | Đổ đường đi của dụng cụ vào `path` (x, y, x, y... tính bằng px CSS) và trả về một động tác trong `ACTS` (`src/data/gestures.ts`). Tay hướng dẫn diễn theo đúng đường này, script test cũng đi theo đúng đường này. Không cộng khoảng lệch của mục 20: nơi gọi tự đổi sang chỗ của ngón |
 | `beat?()` | 0..1 trong một nhịp, cho cử chỉ phải theo nhịp của thú (`breathe`) |
 | `missing()` | Còn thiếu gì, mỗi thứ một dòng ngắn: `['wiggle', 'wiggle', 'lift']`, `['plate 3 40%']`. Test dựa vào độ dài mảng để biết đã xong thêm một phần |
 | `dispose?()` | Trả lại vật liệu tự tạo. Hình tự dựng thì gắn `userData.own` |

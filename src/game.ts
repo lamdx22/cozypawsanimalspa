@@ -29,6 +29,7 @@ import { FRONT } from './play/shelf';
 import { Story } from './story/story';
 import { Toolbox } from './tools/toolbox';
 import { Cards } from './ui/cards';
+import { ACTS } from './data/gestures';
 import { Hand } from './ui/hand';
 import { Hud } from './ui/hud';
 import { prepareIcons } from './ui/icons';
@@ -279,7 +280,7 @@ async function openGarden(): Promise<void> {
   // Nobody home yet: the hand shows where friends come from.
   if (!garden.count) tweens.after(0.8, () => {
     const at = cards.playPx();
-    if (at) hand.show({ kind: 'tap', tool: '', from: null, to: at, out: 1, k: Math.min(stage.width, stage.height) / 360 });
+    if (at) hand.show({ act: ACTS.tap, tool: '', from: null, to: at, k: Math.min(stage.width, stage.height) / 360 });
   });
 }
 

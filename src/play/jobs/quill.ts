@@ -1,13 +1,13 @@
 // An apple, a leaf or a slip of paper on a hedgehog's spine: it only comes off along the spine it sits on (M10_DESIGN, `quill`).
 import { type Mesh, Quaternion, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { makeProp } from '../../core/props';
 import { clamp, damp, ease, lerp } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import type { Pet } from '../../pet/pet';
 import { Beat, pxTo } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import type { Job } from './job';
 
@@ -72,10 +72,11 @@ export class Quill implements Job {
     return out.set(to.x - x, y - to.y, 0).divideScalar(unit);
   }
 
-  /** How far it has to be pulled from a place on the screen: less where the edge is near. `way` has the length of one. */
+  /** How far it has to be pulled from a place on the screen: less where the edge is near, so that the hand can show more. `way` has the
+   * length of one. */
   private need(c: Care, x: number, wayX: number): number {
     const { k } = c, room = (wayX > 0 ? c.stage.width - x : x) - 9 * k;
-    return clamp(room / Math.max(0.01, Math.abs(wayX)), 22 * k, B.QUILL_PX * k);
+    return clamp(room / Math.max(0.01, Math.abs(wayX)) / B.HAND_MORE, 22 * k, B.QUILL_PX * k);
   }
 
   reach(c: Care, t: Touch): number | null {
@@ -227,14 +228,14 @@ export class Quill implements Job {
     mesh.scale.setScalar(1 + Math.sin(a.bump * Math.PI * 3) * a.bump * 0.18 + (a.flash > 0 ? Math.sin(a.flash * 12) * 0.12 : 0));
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const p = c.px(this.at(W)), x = p.x, y = p.y, way = this.way(c, W), long = way.length();
     path.push(x, y);
     if (long < BLUNT) way.set(0, 1, 0);
     else way.divideScalar(long);
-    const far = Math.min(this.need(c, x, way.x) + 8 * c.k, B.QUILL_PX * 1.35 * c.k);
+    const far = this.need(c, x, way.x) * B.HAND_MORE;
     path.push(x + way.x * far, y - way.y * far);
-    return 'tug';
+    return ACTS.tug;
   }
 
   missing(): string[] {

@@ -2,6 +2,7 @@
 // the two lips come together under a bow (M10_DESIGN, `gash`). No needle and no blood.
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Matrix4, Mesh, MeshBasicMaterial, RingGeometry, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, PULLS, type Act } from '../../data/gestures';
 import { makeProp, propGeometry, propMaterial } from '../../core/props';
 import { clamp, damp, ease, lerp } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
@@ -11,7 +12,6 @@ import type { Pet, SkinSpot } from '../../pet/pet';
 import { rip, type Wound } from '../../pet/wound';
 import { Beat, pxTo } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import type { Job } from './job';
 
 /** Holes across, and how far the two rows are from the middle: open, and drawn together. */
@@ -348,7 +348,7 @@ export class Gash implements Job {
     (halo.material as MeshBasicMaterial).opacity = (0.55 + 0.45 * this.asked) * (0.65 + 0.35 * pulse);
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const { a } = this, n = this.through, put = (i: number): void => {
       const p = c.px(this.hole(i, W));
       path.push(p.x, p.y);
@@ -356,14 +356,13 @@ export class Gash implements Job {
     if (a.stage === 'gaping') {
       // From the last hole on: the whole way that is left.
       for (let i = Math.max(0, n - 1); i < N; i++) put(i);
-      if (n === N - 1) return 'line';
-      return 'sweep';
+      return n === N - 1 ? ACTS.line : ACTS.bath;
     }
     put(N - 1);
-    const [x, y] = path, far = B.LACE_PULL_PX * 1.3 * c.k * (1.1 - a.progress);
+    const [x, y] = path, far = PULLS.lace * c.k * (1.1 - a.progress);
     if (x - far > 12 * c.k) path.push(x - far * 0.95, y + far * 0.3);
     else path.push(x, y + far);
-    return 'tug';
+    return ACTS.tug;
   }
 
   missing(): string[] {

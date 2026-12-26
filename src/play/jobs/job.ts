@@ -1,11 +1,11 @@
 // A care job with a look and a gesture of its own: a bucket to wiggle off, an ear to pour out. One file per job in this
 // folder. The rules everybody shares (which tool fits, what a mistake costs, when a level is done) stay in level.ts.
 import type { Vector3 } from 'three';
+import type { Act } from '../../data/gestures';
 import type { Ailment } from '../../pet/ailments';
 import type { Look } from '../../pet/looks';
 import type { SkinHit } from '../../pet/pet';
 import type { Care, ToolAction, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 
 export interface Job extends Look {
   /** What the tool has to touch next, in the world. */
@@ -24,7 +24,7 @@ export interface Job extends Look {
   /** Every frame of its own visit. `inHand`: the player holds the tool it needs. */
   tick?(c: Care, dt: number, inHand: boolean): void;
   /** What to do now. Fills in the way of the tool, x, y, x, y... in CSS pixels: the teaching hand acts it out, the tests go along it. */
-  show(c: Care, path: number[]): HandKind;
+  show(c: Care, path: number[]): Act;
   /** 0..1 where in its rhythm it is, for a gesture that has to keep time with the pet. */
   beat?(): number;
   /** For the tests: what is still to be done, in one word each. */

@@ -1,14 +1,16 @@
 // Teaching by showing (GDD section 11): which lesson is due, what the ghost hand acts out, and the quiet nudges later on.
 import { Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
+import { ACTS, PAST, PULLS, type Act } from '../data/gestures';
 import type { AilmentType, ToolId } from '../data/levels';
 import type { Save } from '../core/save';
 import type { StageId } from '../data/care';
 import type { Ailment } from '../pet/ailments';
 import { aimOf, fingerFor, unitPx } from '../tools/aim';
 import { emptyTube } from '../tools/drip';
+import { grabbed } from '../tools/pick';
 import type { Care } from '../tools/types';
-import type { Hand, HandKind } from '../ui/hand';
+import type { Hand } from '../ui/hand';
 import type { Hud } from '../ui/hud';
 
 const V = new Vector3();
@@ -23,6 +25,13 @@ export function lessonOf(type: AilmentType, tool: ToolId, stage: StageId): strin
   if (OWN.includes(type)) return type;
   return type === 'rash' && tool === 'ointment' ? 'rash' : tool;
 }
+
+/** What the hand does with a tool, or with an ailment where the tool has several uses. */
+const MOVES: Partial<Record<ToolId | AilmentType, Act>> = {
+  sponge: ACTS.mud, brush: ACTS.tangle, cotton: ACTS.cut, icepack: ACTS.icepack, thermometer: ACTS.thermometer, eyedrops: ACTS.eyedrops, magnifier: ACTS.lens,
+  mud: ACTS.mud, grime: ACTS.grime, goo: ACTS.goo, cut: ACTS.cut, rash: ACTS.rash,
+  bandage: ACTS.tap, flea: ACTS.tap,
+};
 
 export interface Classroom {
   care: Care;
@@ -217,7 +226,7 @@ export class Hints {
   private act({ key, tool, a }: Lesson): void {
     const { hud, hand, care: c } = this.room, k = c.k, from = hud.toolPx(tool);
     if (!from) return;
-    let kind: HandKind = 'rub', to: [number, number];
+    let act: Act = ACTS.tap, to: [number, number];
     const px = (at: Vector3): [number, number] => {
       const p = c.px(at);
       return [p.x, p.y];
@@ -226,10 +235,10 @@ export class Hints {
     const touch = (at: [number, number]) => fingerFor(tool, ...at, c.stage);
     const path = this.path;
     if (tool === 'treat' || tool === 'syrup') {
-      kind = tool === 'treat' ? 'carry' : 'spoon';
+      act = tool === 'treat' ? ACTS.carry : ACTS.spoon;
       to = touch(this.room.mouthPx());
     } else if (a.type === 'bath') {
-      kind = 'sweep';
+      act = ACTS.bath;
       // The way through what is still bare; it does not change under a hand that is on its way.
       if (this.pathAge > 5 || !path.length || this.still !== a.progress) {
         this.pathAge = 0;
@@ -241,17 +250,14 @@ export class Hints {
       to = [path[0], path[1]];
     } else if (a.job) {
       path.length = 0;
-      kind = a.job.show(c, path);
+      act = a.job.show(c, path);
       for (let i = 0; i < path.length; i += 2) [path[i], path[i + 1]] = touch([path[i], path[i + 1]]);
       to = [path[0], path[1]];
     } else if (a.knot) {
       // By its end and away from the pet, as far as the screen goes; the rest of the way is down.
-      const [x, y] = px(a.world(c.pet, V)), { width, height } = c.stage, side = x < width / 2 ? -1 : 1;
-      const across = Math.min(B.VINE_PULL_PX * k * 0.85, Math.max(0, (side > 0 ? width - x : x) - 16 * k)), down = Math.sqrt(Math.max(0, (B.VINE_PULL_PX * k * 1.15) ** 2 - across ** 2));
-      kind = 'line';
-      path.length = 0;
-      path.push(x, y, x + side * across, y + (y > height * 0.68 ? -down : down));
-      to = [x, y];
+      act = ACTS.line;
+      to = px(a.world(c.pet, V));
+      this.away(to, PULLS.vine * k, 0.65, to[1] > c.stage.height * 0.68);
     } else if (key === 'mix' || (key === 'germ' && c.puzzle?.board.next())) {
       // The bottle itself, with an empty hand.
       const step = c.puzzle?.board.next();
@@ -260,56 +266,59 @@ export class Hints {
         return;
       }
       to = px(step.at(V));
-      hand.show({ kind: 'tap', tool: '', from: null, to, out: 1, k });
+      hand.show({ act, tool: '', from: null, to, k });
       return;
     } else if (tool === 'glove' && c.puzzle?.a === a && c.puzzle.board.next()) {
       // The piece itself, with an empty hand, to its gap; one that lies askew is turned by a tap first.
       const step = c.puzzle.board.next()!;
       c.puzzle.board.act?.(step);
       if (!step.to) {
-        hand.show({ kind: 'tap', tool: '', from: null, to: px(step.at(V)), out: 1, k });
+        hand.show({ act, tool: '', from: null, to: px(step.at(V)), k });
         return;
       }
-      kind = 'line';
       path.length = 0;
       path.push(...px(step.at(V)), ...px(step.to(V)));
-      hand.show({ kind, tool: '', from: null, to: [path[0], path[1]], out: 1, k, path });
+      hand.show({ act: ACTS.line, tool: '', from: null, to: [path[0], path[1]], k, path });
       return;
     } else if (a.fleece) {
-      // Along the lane that is next, or along what was left out of it.
-      kind = 'line';
+      // Along the lane that is next, or along what was left out of it, and a bit past both ends.
+      act = ACTS.line;
       const f = a.fleece, lane = f.next();
       if (!lane) return; // the last of it is falling
       const [lo, hi] = f.rest(lane);
       path.length = 0;
       for (let i = 0; i <= 4; i++) path.push(...touch(px(f.spot(lane, lo + ((hi - lo) * i) / 4, V))));
+      for (const [end, next] of [[0, 2], [8, 6]]) for (const axis of [0, 1]) path[end + axis] += (path[end + axis] - path[next + axis]) * 4 * PAST;
       to = [path[0], path[1]];
     } else if (a.limb) {
-      kind = tool === 'xray' ? 'line' : 'zigzag';
+      act = tool === 'xray' ? ACTS.line : ACTS.wrap;
       path.length = 0;
       const down = tool === 'xray';
       path.push(...touch(px(a.limbAt(c.pet, down ? B.XRAY_FROM : 0.92, W))), ...touch(px(a.limbAt(c.pet, down ? B.XRAY_TO : 0.2, W))));
       to = [path[0], path[1]];
     } else if (a.type === 'tummy') {
-      kind = tool === 'magnifier' ? 'search' : 'circle';
+      act = tool === 'magnifier' ? ACTS.lens : ACTS.stethoscope;
       to = touch(px(c.pet.toWorld('body', c.pet.belly, V)));
     } else {
-      const slow = a.type === 'cut' && (tool === 'cotton' || tool === 'ointment');
-      kind = tool === 'bandage' || a.type === 'flea' ? 'tap'
-        : tool === 'tweezers' ? 'pull'
-          : tool === 'scrubber' && a.type === 'grime' ? 'scrub'
-            : tool === 'eyedrops' ? 'taps'
-              : tool === 'icepack' || tool === 'thermometer' || tool === 'shower' ? 'hold'
-                : key === 'rash' ? 'spiral'
-                  : slow ? 'slow' : tool === 'magnifier' ? 'search' : 'rub';
       to = touch(px(a.world(c.pet, V)));
+      if (tool === 'tweezers' && a.type !== 'flea') {
+        act = ACTS.tug;
+        this.away(to, PULLS[grabbed(a) as keyof typeof PULLS] * k, 0.98, true);
+      } else act = MOVES[tool] ?? MOVES[a.type] ?? ACTS.tap;
     }
     const aim = (x: number, y: number): [number, number] => {
       const at = aimOf(tool, x, y, c.stage);
       return [at.x, at.y];
     };
-    // Pull away from the middle of the pet, where there is room.
-    const out = to[0] >= c.stage.width / 2 ? 1 : -1;
-    hand.show({ kind, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, aim, unit: unitPx(c.stage), out, k, path, beat: a.job?.beat?.() });
+    hand.show({ act, tool, from: this.room.tool === tool && tool !== 'treat' ? null : from, to, aim, unit: unitPx(c.stage), k, path, beat: a.job?.beat?.() });
+  }
+
+  /** A straight way of `far` pixels away from the middle of the pet, so much of it `across`. Where the edge of the screen is near, more of
+   * it goes up or down. */
+  private away([x, y]: readonly [number, number], far: number, across: number, up: boolean): void {
+    const { path, room: { care: c } } = this, { width, height } = c.stage, side = x < width / 2 ? -1 : 1;
+    const dx = Math.min(far * across, Math.max(0, (side > 0 ? width - x : x) - 16 * c.k)), dy = Math.sqrt(Math.max(0, far * far - dx * dx));
+    path.length = 0;
+    path.push(x, y, x + side * dx, y + (up && y - dy > height * 0.12 ? -dy : dy));
   }
 }

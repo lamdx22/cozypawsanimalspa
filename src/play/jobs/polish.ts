@@ -1,13 +1,13 @@
 // A shell without its shine: round and round with the pad on every plate until it gleams (M10_DESIGN, `dull_shell`).
 import { Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { clamp, damp, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import type { Pet } from '../../pet/pet';
 import type { Shine } from '../../pet/shine';
 import { Beat, Pulse, pxTo } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import type { Job } from './job';
 
 /** The pad is on the shell when the middle of it is this close to one of its corners. */
@@ -173,10 +173,10 @@ export class Polish implements Job {
     pet.furU.uDull.value.y = clamp(this.call);
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const p = c.px(this.at(W));
     path.push(p.x, p.y);
-    return 'circle';
+    return ACTS.polish;
   }
 
   missing(): string[] {

@@ -78,7 +78,7 @@ export const BALANCE = {
   TREAT_STEP: false, // bước đút bánh cuối level (GDD mục 12). Tắt: việc cuối xong là `won` ngay, không có phase `treat`; bật lại thì chạy như cũ
   TREAT_PX: 60,
   TREAT_CALM_SEC: 0.9, // vừa xong vết cuối, tay còn đang vuốt dở thì chưa tính là đút bánh; cầm bánh từ nút thì được ngay
-  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 90, stinger: 40, splinter: 30 },
+  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 72, stinger: 40, splinter: 30 },
 
   // Kích thước vết, đơn vị 3D
   MUD_RADIUS: 0.13,
@@ -243,6 +243,7 @@ export const BALANCE = {
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HAND_MORE: 1.3, // bàn tay làm mẫu luôn làm quá mức game đòi chừng này lần (quãng đường, thời gian giữ, số vòng, số lần): chép hụt một chút vẫn xong
   HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước: bước này nó tới sớm chừng này, ở level nào và câu đố nào cũng vậy
 
   GARDEN_SLOTS: 12,

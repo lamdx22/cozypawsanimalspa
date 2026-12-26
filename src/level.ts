@@ -935,7 +935,8 @@ export class Level {
     if (this.phase === 'move') this.moving(before);
     if (this.phase === 'care' && this.def.drain > 0 && !c.puzzle?.thinking && !this.leaving) {
       this.away = t ? 0 : this.away + dt;
-      if (this.away < B.DRAIN_IDLE_SEC) this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
+      // Whoever watches how it is done does not leave the pet alone.
+      if (this.away < B.DRAIN_IDLE_SEC && !this.w.hand.visible) this.comfort = clamp(this.comfort - this.def.drain * B.DRAIN_SCALE * dt);
       pet.setComfort(this.comfort);
       hud.setComfort(this.comfort);
       this.checkLost();
@@ -1085,7 +1086,7 @@ export class Level {
 
   /** What a small job still needs, and the way of the finger that does the next bit of it. */
   private chore(a: Ailment, job: Job): { missing: string[]; do: string; path: [number, number][] } {
-    const way: number[] = [], kind = job.show(this.care, way), path: [number, number][] = [];
+    const way: number[] = [], { kind } = job.show(this.care, way), path: [number, number][] = [];
     for (let i = 0; i < way.length; i += 2) path.push(fingerFor(a.cure, way[i], way[i + 1], this.w.stage));
     return { missing: job.missing(), do: kind, path };
   }

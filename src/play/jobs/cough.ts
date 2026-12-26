@@ -2,13 +2,13 @@
 // Three grumpy little clouds hang around its head; every good breath blows one away.
 import { BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, Quaternion, SphereGeometry, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, type Act } from '../../data/gestures';
 import { clamp, damp, ease, rand } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import { BONES } from '../../pet/model';
 import type { Pet } from '../../pet/pet';
 import { fingerPx, Pulse, pxTo } from '../../tools/common';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import type { Job } from './job';
 
@@ -309,10 +309,10 @@ export class Cough implements Job {
     clouds.instanceMatrix.needsUpdate = true;
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const p = c.px(this.seat(W));
     path.push(p.x, p.y);
-    return 'breathe';
+    return ACTS.breathe;
   }
 
   missing(): string[] {

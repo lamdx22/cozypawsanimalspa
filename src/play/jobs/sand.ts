@@ -2,11 +2,11 @@
 // An ear that stands is tipped to the side, one that hangs is lifted up: both turn away from the head by the same angle.
 import { type Mesh, Vector3 } from 'three';
 import { BALANCE as B } from '../../data/balance';
+import { ACTS, TILT, type Act } from '../../data/gestures';
 import { clamp, damp, ease, lerp, rand, Spring } from '../../core/tween';
 import type { Ailment } from '../../pet/ailments';
 import type { Limb, Pet } from '../../pet/pet';
 import type { Care, Touch } from '../../tools/types';
-import type { HandKind } from '../../ui/hand';
 import { Glow } from './glow';
 import { makeHeap } from './heap';
 import type { Job } from './job';
@@ -15,7 +15,7 @@ const DEG = Math.PI / 180;
 const SAND = '#f0c988', SHADE = '#cf9c58';
 const GRAINS: [number, number, number][] = [[0.96, 0.79, 0.5], [0.88, 0.67, 0.38], [1, 0.88, 0.64]];
 /** Where the hand takes the ear, as a share of its length, and how far over the teaching hand brings it. */
-const GRIP = 0.62, SHOWN = 82;
+const GRIP = 0.62;
 /** How far a full ear hangs over by itself. */
 const HEAVY = { up: 26 * DEG, down: -4 * DEG };
 
@@ -209,16 +209,16 @@ export class SandEar implements Job {
     lug.lean = this.up && !this.a.done ? lerp(0.16, 0, clamp(this.turn.x / (60 * DEG))) : 0;
   }
 
-  show(c: Care, path: number[]): HandKind {
+  show(c: Care, path: number[]): Act {
     const p = c.px(this.at(V));
     path.push(p.x, p.y);
     // On around the root of the ear, as far as it has to go.
-    for (const deg of [SHOWN * 0.55, SHOWN]) {
+    for (const deg of [TILT * 0.55, TILT]) {
       V.copy(this.ear.axis).applyAxisAngle(Z, deg * DEG * this.out).multiplyScalar(this.ear.length * GRIP * 1.1).add(this.ear.from);
       const q = c.px(this.pet.toWorld('head', V, V));
       path.push(q.x, q.y);
     }
-    return 'tip';
+    return ACTS.tip;
   }
 
   missing(): string[] {
