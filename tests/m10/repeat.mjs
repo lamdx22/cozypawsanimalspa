@@ -11,6 +11,12 @@ export function repeat(table, bad, step, quiet) {
   window(3, 1, (w) => new Set(w.map((r) => r.main)).size === 3, 'the same main job twice in three levels');
   if (step === 6) window(2, 7, (w) => w.some((r) => r.fresh.length), 'nothing new in two levels');
   if (step === 6) window(3, 7, (w) => w.some((r) => r.puzzle), 'no puzzle in three levels');
+  if (step === 6) {
+    // The last lines of the quest list are what one remembers of a level.
+    const end = (r, n) => table[r.i].L.quests.slice(-n).map((q) => q.icon).join(', ');
+    window(2, 1, (w) => end(w[0], 1) !== end(w[1], 1), 'two levels in a row end with the same job');
+    rows.forEach((r) => rows.slice(0, r.i).filter((q) => end(q, 2) === end(r, 2)).forEach((q) => bad(r.i, `ends like level ${q.i + 1}: ${end(r, 2)}`)));
+  }
   window(2, 1, (w) => !w.every((r) => r.total >= 62), 'two long levels in a row');
   window(2, 1, (w) => !w.every((r) => r.kinds.has('shed') || r.kinds.has('dull_shell')), 'the two slowest jobs in a row');
   window(3, 1, (w) => w.some((r) => r.total <= 51), 'no short level in three');

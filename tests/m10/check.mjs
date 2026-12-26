@@ -25,7 +25,7 @@ const STEP = opt('--step') === 'now' ? 'now' : Number(opt('--step')), only = Num
 
 // ---- rules -------------------------------------------------------------------------------------------------------
 
-const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'rinse', 'fleece', 'stuck'];
+const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'rinse', 'fleece'];
 /** Heavier dirt: one or two of them in a visit with a bath; candy also without one, mud also in a visit that rinses. */
 const HEAVY = ['mud', 'grime', 'goo'];
 const CLINIC_ONLY = ['cut', 'sting', 'bump', 'rash', 'fracture', 'fever', 'tummy', 'red_eye', 'sand_ear', 'quill', 'shed', 'ice', 'cough', 'shell', 'locket', 'gash'];

@@ -302,8 +302,8 @@ export const FINAL: readonly LevelDef[] = [
     },
     quests: [
       { text: 'Clear leaves and thorns', icon: 'leaf', ids: [0, 1, 2] },
-      { text: 'Help his hurt paw', icon: 'fracture', ids: [3] },
       { text: 'Cover the scratches', icon: 'scratch', ids: [4, 5] },
+      { text: 'Help his hurt paw', icon: 'fracture', ids: [3] },
     ],
     visits: [
       {
@@ -315,7 +315,7 @@ export const FINAL: readonly LevelDef[] = [
         ],
       },
       {
-        station: 'clinic', tray: ['xray', 'wrap', 'bandage'],
+        station: 'clinic', tray: ['bandage', 'xray', 'wrap'],
         ailments: [
           { type: 'fracture', part: 'arm_R', dir: [0, 0.1, 1] }, // 3
           { type: 'scratch', part: 'body', dir: [0, 0, 1] }, // 4
@@ -748,27 +748,28 @@ export const FINAL: readonly LevelDef[] = [
       },
     ],
   },
-  // 24. Gỡ dây mức 3: dây đèn. Từ bước 3
+  // 24. Gỡ dây mức 3: dây đèn. Rồi ngòi ong, vẫn cái nhíp đang cầm. Từ bước 3
   {
-    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0082,
+    pet: 'puppy', name: 'Sunny', coat: 'cream', accessory: 'acc_crown', drain: 0.0089,
     story: {
       chapter: 3,
-      call: 'Sunny pulled the parade cart. Downhill. Very, very fast!',
+      call: 'Sunny pulled the parade cart. Downhill. Right into a beehive!',
       hello: 'Is that Sunny or a string of lights?',
       ending: 'The parade glows! And L. writes: "Look for my light!"',
     },
     quests: [
       { text: 'Untangle the lights', icon: 'vines', ids: [0] },
-      { text: 'Cool the sore bump', icon: 'bump', ids: [1] },
-      { text: 'Care for the scrape', icon: 'cut', ids: [2] },
+      { text: 'Soothe the bee stings', icon: 'sting', ids: [1, 2] },
+      { text: 'Cool the sore bump', icon: 'bump', ids: [3] },
     ],
     visits: [
       {
-        station: 'clinic', tray: ['tweezers', 'icepack', 'cotton', 'ointment', 'bandage'],
+        station: 'clinic', tray: ['tweezers', 'icepack'],
         ailments: [
           { type: 'vines', part: 'body', dir: [0, 0, 1], puzzle: { kind: 'vines', hard: 3 } }, // 0
-          { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 1
-          { type: 'cut', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 2
+          { type: 'sting', part: 'ear_L', dir: [0, 0.2, 0.98] }, // 1
+          { type: 'sting', part: 'ear_R', dir: [0, -0.3, 0.95] }, // 2
+          { type: 'bump', part: 'head', dir: [0, 0.8, 0.6] }, // 3
         ],
       },
     ],
@@ -859,9 +860,9 @@ export const FINAL: readonly LevelDef[] = [
       },
     ],
   },
-  // 28. Rửa bụi than trên mặt, rồi mới biết trong bụng toàn tuyết. Từ bước 2
+  // 28. Rửa bụi than trên mặt, rồi mới biết trong bụng toàn tuyết, mắt thì cay vì bụi. Từ bước 2
   {
-    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.0057,
+    pet: 'panda', name: 'Bamboo', coat: 'cocoa', accessory: 'acc_partyhat', drain: 0.005,
     story: {
       chapter: 4,
       call: 'Where did the snowman go? Bamboo ate it. Coal and all.',
@@ -873,7 +874,7 @@ export const FINAL: readonly LevelDef[] = [
       { text: 'Pull off the burrs', icon: 'burr', ids: [0, 1] },
       { text: 'Wash off the coal dust', icon: 'rinse', ids: [2] },
       { text: 'Help her sore tummy', icon: 'tummy', ids: [3] },
-      { text: 'Bring down her fever', icon: 'fever', ids: [4] },
+      { text: 'Soothe her dusty eyes', icon: 'red_eye', ids: [4, 5] },
     ],
     visits: [
       {
@@ -885,37 +886,37 @@ export const FINAL: readonly LevelDef[] = [
         ],
       },
       {
-        station: 'clinic', tray: ['stethoscope', 'thermometer', 'syrup'],
+        station: 'clinic', tray: ['stethoscope', 'syrup', 'eyedrops'],
         ailments: [
           { type: 'tummy', part: 'body', dir: [0.15, -0.1, 1], appears: 2 }, // 3
-          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 2 }, // 4
+          { type: 'red_eye', part: 'eye_L', dir: [0, 0, 1], appears: 2 }, // 4
+          { type: 'red_eye', part: 'eye_R', dir: [0, 0, 1], appears: 2 }, // 5
         ],
       },
     ],
   },
-  // 29. Mới: ho: giữ mặt nạ hơi ấm theo nhịp thở. Băng bột là món thừa. Từ bước 2
+  // 29. Cái xô đội làm mũ bảo hiểm: gỡ ra mới nghe bé ho và thấy cục u. Mới: ho: giữ mặt nạ hơi ấm theo nhịp thở. Băng bột là món thừa. Từ bước 2
   {
-    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0061,
+    pet: 'fox', name: 'Frost', coat: 'arctic', accessory: 'acc_flower', drain: 0.0066,
     story: {
       chapter: 4,
       call: 'Frost saw who holds the light! But first, a giant snowball fight.',
-      hello: 'Cough, cough! Frost played too long.',
-      twist: { at: 3, say: 'Her nose is cold, but her head is hot!' },
+      hello: 'Frost! A bucket is not a helmet!',
+      twist: { at: 1, say: 'Cough, cough! And look, a bump!' },
       ending: 'She says the light belongs to a small, happy dog!',
     },
     quests: [
-      { text: 'Help her breathe easy', icon: 'cough', ids: [0] },
-      { text: 'Cool the sore bumps', icon: 'bump', ids: [1, 2] },
-      { text: 'Bring down her fever', icon: 'fever', ids: [3] },
+      { text: 'Get the bucket off', icon: 'stuck', ids: [0] },
+      { text: 'Help her breathe easy', icon: 'cough', ids: [1] },
+      { text: 'Cool the sore bump', icon: 'bump', ids: [2] },
     ],
     visits: [
       {
-        station: 'clinic', tray: ['mist', 'icepack', 'wrap', 'thermometer', 'syrup'],
+        station: 'clinic', tray: ['glove', 'wrap', 'mist', 'icepack'],
         ailments: [
-          { type: 'cough', part: 'head', dir: [0, 0, 1] }, // 0
-          { type: 'bump', part: 'arm_R', dir: [0, 0.1, 1] }, // 1
-          { type: 'bump', part: 'leg_L', dir: [0.35, 0.4, 0.85] }, // 2
-          { type: 'fever', part: 'head', dir: [0, 0.8, 0.6], appears: 0 }, // 3
+          { type: 'stuck', part: 'head', dir: [0, 0.8, 0.6] }, // 0
+          { type: 'cough', part: 'head', dir: [0, 0, 1], appears: 0 }, // 1
+          { type: 'bump', part: 'head', dir: [0, 0.9, 0.44], appears: 0 }, // 2
         ],
       },
     ],
