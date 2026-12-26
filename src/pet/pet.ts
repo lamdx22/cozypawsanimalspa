@@ -85,6 +85,7 @@ const V2 = new Vector3();
 const Q = new Quaternion();
 const M = new Matrix4();
 const ZERO = new Matrix4().makeScale(0, 0, 0);
+const SMILES = [BONES.indexOf('eyeHappy_L'), BONES.indexOf('eyeHappy_R')];
 
 export class Pet {
   /** Place this in the scene. */
@@ -137,6 +138,10 @@ export class Pet {
   private eyeT = 0;
   /** How far the beat has closed the lids, 0..1. */
   private shut = 0;
+  /** An eye that is shut because it hurts: the smiling line of the other one, turned over. Left, right. */
+  private readonly droop: Matrix4[];
+  /** 1: the hair around its eyes is too light for the pale lashes of a black patch. */
+  private inkLash = 0;
   /** Wound round with vines: arms and feet cannot do much. */
   tied = false;
   /** A sore leg it keeps off the ground. */
@@ -218,6 +223,12 @@ export class Pet {
     this.skel = model.skeleton();
     this.group.add(this.skel.root);
     this.rest = model.invRest.map((m) => m.clone().invert());
+    this.droop = SMILES.map((i, side) => {
+      const at = new Vector3().setFromMatrixPosition(this.rest[i]), out = at.clone().sub(V.setFromMatrixPosition(this.rest[BONES.indexOf(side ? 'eye_R' : 'eye_L')])).normalize();
+      const right = new Vector3(0, 1, 0).cross(out).normalize(), frame = new Matrix4().makeBasis(right, out.clone().cross(right), out).setPosition(at);
+      const mirror = new Matrix4().makeScale(-1, 1, 1).setPosition(at.x + this.rest[SMILES[1 - side]].elements[12], 0, 0);
+      return frame.clone().multiply(new Matrix4().makeScale(1, -1, 1)).multiply(frame.invert()).multiply(mirror);
+    });
     this.bend = nature.sad ? nature.sad.brow / MOODS[0].brow : 1;
     this.slant = nature.sad ? this.bend : nature.brow;
     if (nature.sad) {
@@ -278,6 +289,8 @@ export class Pet {
     if (light < 0.22) iris.multiplyScalar(0.22 / light);
     this.faceU.uLid.value.set(c.base).multiplyScalar(0.92);
     this.faceU.uLid2.value.set(c.second).multiplyScalar(0.92);
+    const { r: r2, g: g2, b: b2 } = this.faceU.uLid2.value;
+    this.inkLash = r2 * 0.21 + g2 * 0.72 + b2 * 0.07 > 0.06 ? 1 : 0;
     // Brows: a dark take on the coat, always readable against it.
     const dark = new Color(c.second).lerp(new Color('#4a2c20'), 0.72);
     this.faceU.uBrow.value.copy(dark);
@@ -1268,9 +1281,11 @@ export class Pet {
       smileEyes = false;
       wink = 0;
     }
+    this.faceU.uLash.value.w = this.soreEyes ? this.inkLash : 0;
     // Face.
     this.happyL = approach(this.happyL, smileEyes || wink > 0 ? 1 : 0, dt * 9);
     this.happyR = approach(this.happyR, smileEyes || wink < 0 ? 1 : 0, dt * 9);
+    if (this.soreEyes) this.happyL = this.happyR = this.shut; // a line, not a bare lid: that one looks like a hole
     const kf = damp(14, dt);
     this.lidL += (lidL - this.lidL) * kf;
     this.lidR += (lidR - this.lidR) * kf;
@@ -1310,6 +1325,8 @@ export class Pet {
       else du[i].copy(ZERO);
       if (i < FUR_BONES) fu[i].copy(du[i]);
     }
+    this.faceU.uShut.value = this.soreEyes ? 0.04 : 0;
+    if (this.soreEyes) for (let side = 0; side < 2; side++) du[SMILES[1 - side]].multiplyMatrices(fu[SMILES[side]], this.droop[side]); // the hair of the lid stays as it is
     turnWounds(this.furU, fu, this.wounds.count);
     if (this.spines) {
       const up = this.spines.bristle;
@@ -1399,7 +1416,7 @@ export class Pet {
     this.pose(b[`eye_${side}`], -lookY * 0.13, lookX * 0.13, 0);
     this.pose(b[`lid_${side}`], this.lidAngle(lerp(lid, 76, clamp(happy * 2))) * DEG, 0, this.lidTilt(lid, happy) * (side === 'L' ? DEG : -DEG));
     if (closed) {
-      const s = clamp((happy - 0.5) * 2.4, 0.15, 1);
+      const s = this.soreEyes ? 1 : clamp((happy - 0.5) * 2.4, 0.15, 1);
       b[`eyeHappy_${side}`].scale.set(1, s, 1);
     }
   }

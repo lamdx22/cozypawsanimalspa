@@ -9,7 +9,7 @@ export const MAX_BONES = 21;
 const EYE_L = 14;
 
 /** What `aKind.y` says about a vertex. */
-export const Tint = { none: 0, iris: 1, lid: 2, brow: 3, glint: 4, lid2: 5, white: 6, coat: 7, skin: 8, tuft: 9 } as const;
+export const Tint = { none: 0, iris: 1, lid: 2, brow: 3, glint: 4, lid2: 5, white: 6, coat: 7, skin: 8, tuft: 9, lash: 10 } as const;
 
 const vertex = /* glsl */ `
 #define BONES ${MAX_BONES}
@@ -23,23 +23,27 @@ uniform vec2 uSoreEye;  // left, right
 uniform vec4 uLidCoat;  // dust and water in the hair around the left eye, around the right one
 uniform vec4 uLidDust;  // what the dust is, and how much of it a lid takes on
 uniform vec2 uEyeL;     // bone of the left eye; the middle between both
+uniform vec4 uLash;     // what a pale lash turns to, and how much of it
+uniform float uShut;    // the lines of the smiling eyes are drawn this much nearer: turned over they do not follow the lid
 varying vec3 vN, vV, vC;
 varying vec2 vKind;
 varying vec4 vLid;      // rest position on a lid with hair, how wet it is: 0 .. 1, none on all other parts: below 0
 void main() {
   mat4 bone = uBones[int(aBone + 0.5)];
   vec4 w = bone * vec4(position, 1.0);
+  if (uShut > 0.0 && aBone > uEyeL.x - 3.5 && aBone < uEyeL.x - 1.5) w.xyz += normalize(cameraPosition - w.xyz) * uShut;
   vN = mat3(bone) * normal;
   vV = cameraPosition - w.xyz;
   vC = aColor;
   if (aKind.y > 0.5 && aKind.y < 1.5) vC = uIris * aColor;
   else if (aKind.y > 1.5 && aKind.y < 2.5) vC = uLid * aColor;
   else if (aKind.y > 2.5 && aKind.y < 3.5) vC = uBrow;
+  else if (aKind.y > 9.5) vC = mix(aColor, uLash.rgb, uLash.a);
   else if (aKind.y > 8.5) vC = uBrow;
   else if (aKind.y > 6.5) vC = mix(mix(uBase, uSecond, aColor.r), uAccent, aColor.g) * aColor.b; // a chin or a lower lid: the coat next to it
   else if (aKind.y > 5.5) vC = mix(aColor, vec3(0.95, 0.30, 0.31), 0.85 * (aBone < uEyeL.x + 0.5 ? uSoreEye.x : uSoreEye.y));
   else if (aKind.y > 4.5) vC = uLid2 * aColor;
-  if ((aKind.y > 1.5 && aKind.y < 2.5) || (aKind.y > 4.5 && aKind.y < 5.5) || aKind.y > 7.5) {
+  if ((aKind.y > 1.5 && aKind.y < 2.5) || (aKind.y > 4.5 && aKind.y < 5.5) || (aKind.y > 7.5 && aKind.y < 9.5)) {
     // A lid has no hair, but it goes with the coat around it: the same dust and the same dark water as in fur.ts.
     vec2 c = position.x > uEyeL.y ? uLidCoat.xy : uLidCoat.zw;
     vC = mix(vC, uLidDust.rgb, c.x * uLidDust.a);
@@ -101,6 +105,8 @@ export interface DetailUniforms {
   uLidCoat: { value: Vector4 };
   uLidDust: { value: Vector4 };
   uEyeL: { value: Vector2 };
+  uLash: { value: Vector4 };
+  uShut: { value: number };
   /** 0 for a pet with bare skin. */
   uLidHair: { value: number };
 }
@@ -121,6 +127,8 @@ export function makeDetailMaterial(): ShaderMaterial & { uniforms: DetailUniform
       uLidCoat: { value: new Vector4(0, 0, 0, 0) },
       uLidDust: { value: new Vector4(0.215, 0.135, 0.075, 0.42) },
       uEyeL: { value: new Vector2(EYE_L, 0) },
+      uLash: { value: new Vector4(0.037, 0.019, 0.017, 0) },
+      uShut: { value: 0 },
       uLidHair: { value: 1 },
       uNoise: { value: furNoise() },
     },

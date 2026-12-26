@@ -292,7 +292,7 @@ chân có ngón. Vẫn phải đáng yêu và đọc được cảm xúc ở mà
 - Material mới: `eye_ball`, `eye_shine`, `jaw`, `mouth_in`, `tooth`, `lash`, `whisker`, `ear_skin`, `claw`.
 - `lid_*` và `eyeHappy_*` của bộ 2 là primitive `fur` lông ngắn (đường mi là `lash` riêng). Vì vậy `FUR_BONES` lên 13, thêm bốn xương này ngay sau `ear_R`; sửa chỗ chặn `Math.min(..., 8)` trong `mergeFur`; xương đang ẩn thì ma trận 0;
   bỏ bốn xương này khỏi phép tính độ phủ xà phòng và nước.
-- Góc buồn, bên trái (bên phải đổi dấu y và z), `rotation.order = 'YZX'`: mèo `lid` x 17° z -15°, `brow` z -32°, `ear` x 8° y 22° z -34°; cún `lid` x 20° z -6°, `brow` z -20°. Nhắm hẳn: `lid` x 75°. Mắt xếch như cáo: mí hạ thẳng xuống thì trông giận, nên từ nửa chừng nó nghiêng thêm ra ngoài `sad.shut` độ (`src/data/species.ts`). Đuôi vẫy tối đa: mèo 0,21 rad, cún 0,42 rad.
+- Góc buồn, bên trái (bên phải đổi dấu y và z), `rotation.order = 'YZX'`: mèo `lid` x 17° z -15°, `brow` z -32°, `ear` x 8° y 22° z -34°; cún `lid` x 20° z -6°, `brow` z -20°. Nhắm hẳn: `lid` x 75°. Nhắm vì đau mắt thì không dùng `lid`: đường mi của `eyeHappy` bên kia được lật lại (`droop` trong `src/pet/pet.ts`), lông mí vẫn của bên này, và đường mi được kéo về phía camera 0,04 (`uShut`) cho khỏi chìm vào lông. Mắt xếch như cáo: mí hạ thẳng xuống thì trông giận, nên từ nửa chừng nó nghiêng thêm ra ngoài `sad.shut` độ (`src/data/species.ts`). Đuôi vẫy tối đa: mèo 0,21 rad, cún 0,42 rad.
 
 ## 13. Mỗi level là một nhiệm vụ có chuyện (story quest)
 

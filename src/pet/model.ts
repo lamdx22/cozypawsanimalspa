@@ -353,7 +353,7 @@ function mergeDetails(meshes: Mesh[], index: Map<Object3D, number>, fur: BufferG
     const mat = firstMaterial(m) as Material & { color?: Color; roughness?: number };
     const name = mat.name.toLowerCase();
     const tint = name.includes('iris') ? Tint.iris : name.includes('eye_white') || name.includes('eye_ball') ? Tint.white : name.includes('glint') ? Tint.glint
-      : name.includes('lid') && BONES[bone] === 'head' ? Tint.skin : name.includes('lid_second') ? Tint.lid2 : name.includes('lid') ? Tint.lid : name.includes('brow') ? (hairy ? Tint.tuft : Tint.brow) : name.startsWith('jaw') ? Tint.coat : Tint.none;
+      : name.includes('lid') && BONES[bone] === 'head' ? Tint.skin : name.includes('lid_second') ? Tint.lid2 : name.includes('lid') ? Tint.lid : name.includes('brow') ? (hairy ? Tint.tuft : Tint.brow) : name.startsWith('jaw') ? Tint.coat : name === 'lash_light' ? Tint.lash : Tint.none;
     const gloss = /eye|glint/.test(name) ? (name.includes('happy') ? 0 : 0.85) : name.includes('nose') ? 0.6
       : /pad|brow|lid|lash|mouth|whisker|jaw|ear_skin/.test(name) ? 0.05 : name.includes('tongue') ? 0.4 : 1 - (mat.roughness ?? 0.7);
     // COLOR_0 on these parts is real light and dark; the iris keeps only that, its hue comes from the coat.

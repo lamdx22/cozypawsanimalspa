@@ -704,7 +704,7 @@ Nét mặt nền theo Comfort. Chuyển mức trong 0.4 s; muốn xuống mức 
 | 0.55 - 0.80 đỡ hơn | mí +8°, nhìn theo ngón tay | thẳng | `mouth_smile` | ngồi thẳng |
 | >= 0.80 vui | mở to, chớp mắt | nhướn 6° | `mouth_open` | lắc lư |
 
-Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy mắt mà nhỏ thuốc.
+Khi còn `red_eye` thì mí không quá +10° để người chơi còn thấy mắt mà nhỏ thuốc. Lúc mắt cay nhắm lại thì không vẽ mí phẳng (nhìn như hốc mắt trống) mà vẽ **một đường mí cong xuống**, đậm, hai đuôi mắt chếch lên: là đường của mắt cười lật ngược. Lông quanh mắt đen tuyền (gấu trúc đen) thì đường ấy màu sáng, lông nào khác cũng nâu đậm.
 
 **Còn vết đau chưa chữa thì mặt nền không cười**, dù Comfort cao tới đâu: Bobo không vào phòng khám với cánh tay gãy và nụ cười. Phản ứng ngắn khi một việc vừa xong, và phản ứng theo vùng khi được tắm, thì vẫn được vui.
 
