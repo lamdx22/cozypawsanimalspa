@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import { rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
+import { doJobs } from '../play/jobs/job';
 import { Pulse, resting } from './common';
 import type { Care, ToolAction, Touch } from './types';
 
@@ -17,13 +18,15 @@ export class Brush implements ToolAction {
 
   work(c: Care, t: Touch, reach: readonly Ailment[], dt: number): boolean {
     const slow = resting(c, t), step = (dt / B.BRUSH_SEC) * (slow ? B.STILL_RATE : 1);
-    if (t.hit && reach.length) c.pet.nap.brush(t.rest, B.BRUSH_RADIUS, (dt / B.BRUSH_SPOT_SEC) * (slow ? B.STILL_RATE : 1));
+    if (t.hit && reach.some((a) => !a.job)) c.pet.nap.brush(t.rest, B.BRUSH_RADIUS, (dt / B.BRUSH_SPOT_SEC) * (slow ? B.STILL_RATE : 1));
     for (const a of reach) {
+      if (a.job) continue;
       a.progress = Math.min(1, a.progress + step);
       a.redraw();
       if (a.progress >= 1) c.finish(a);
     }
     c.pet.hold = 'scrub';
+    doJobs(c, t, reach, dt);
     if (t.hit) this.effect(c, t, dt, slow ? 0.6 : 1);
     return true;
   }

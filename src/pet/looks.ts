@@ -1,5 +1,5 @@
 // How each ailment looks on the coat, from the first glance to the moment it is gone.
-import { BufferAttribute, BufferGeometry, type Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import type { AilmentType } from '../data/levels';
 import { makeProp, propGeometry, propMaterial } from '../core/props';
@@ -223,7 +223,7 @@ class TangleLook extends PropLook {
     a.prop.updateMatrix();
     const out = M.copy(pet.boneInverse(a.bone)).invert().multiply(a.prop.matrix);
     this.hairs = pet.nap.shareOut(a.point, a.radius * 1.5, this.bits.centres.map((c) => c.clone().applyMatrix4(out)));
-    const pos = pet.model.fur.getAttribute('position'), tag = pet.model.fur.getAttribute('aBone'), own = BONES.indexOf(a.bone);
+    const pos = pet.body.getAttribute('position'), tag = pet.body.getAttribute('aBone'), own = BONES.indexOf(a.bone);
     this.bed = this.hairs.flat().filter((v) => tag.getX(v) === own && V.fromBufferAttribute(pos, v).distanceTo(a.point) < a.radius * 1.15);
     this.loose = new Float32Array(this.hairs.length);
     this.free = this.hairs.map(() => false);
@@ -356,6 +356,7 @@ class Bits {
     const g = new BufferGeometry();
     for (const [name, attr] of Object.entries(source.attributes)) g.setAttribute(name, name === 'position' ? attr.clone().setUsage(DynamicDrawUsage) : attr);
     g.setIndex(source.index);
+    g.userData.own = true; // the pet throws it away with itself
     this.mesh = new Mesh(g, propMaterial);
     const pos = source.getAttribute('position'), n = pos.count, { of, centres } = pieces(source);
     this.of = of;
@@ -381,6 +382,8 @@ class Cream {
   private readonly marks: Mark[];
   private readonly pose: Matrix4[];
   private readonly size: number;
+  /** Its own shape, if it was dyed. */
+  private own: BufferGeometry | null = null;
   private melt = 0;
   melting = false;
 
@@ -400,6 +403,15 @@ class Cream {
     this.update(0);
   }
 
+  /** All of it in one colour, its tips paler. */
+  dye(color: string): void {
+    const g = this.mesh.geometry.clone(), col = g.getAttribute('color'), c = new Color(color), tip = c.clone().lerp(new Color('#fff'), 0.72);
+    c.lerp(tip, 0.25);
+    for (let i = 0; i < col.count; i++) (col.getX(i) > 0.5 ? tip : c).toArray(col.array, i * 3);
+    g.userData.own = true;
+    this.own = this.mesh.geometry = g;
+  }
+
   update(dt: number): void {
     if (this.melting) this.melt = Math.min(1, this.melt + dt / 0.4);
     this.mesh.visible = this.melt < 1;
@@ -415,6 +427,7 @@ class Cream {
   drop(): void {
     this.mesh.removeFromParent();
     this.mesh.dispose();
+    this.own?.dispose();
   }
 }
 
@@ -603,6 +616,7 @@ class LumpLook extends PropLook {
 class RashLook extends WoundLook {
   private readonly cream: Cream;
   private calmed = 0;
+  private dyed = false;
 
   constructor(a: Ailment, pet: Pet) {
     super(a, pet, a.spin);
@@ -615,6 +629,10 @@ class RashLook extends WoundLook {
 
   override update(dt: number): void {
     const { a } = this;
+    if (a.cream && !this.dyed) {
+      this.dyed = true;
+      this.cream.dye(a.cream);
+    }
     this.cream.melting = a.done;
     this.cream.update(dt);
     let calmed = 0;
@@ -720,7 +738,7 @@ class SplinterLook extends PropLook {
     if (!a.prop || a.done) return;
     this.up += ((a.stage === 'found' ? 1 : 0) - this.up) * Math.min(1, dt * 8);
     const u = pet.furU.uLens.value;
-    a.prop.visible = !a.hidden && (a.stage === 'found' || (u.w > 0 && Math.hypot(u.x - a.point.x, u.y - a.point.y, u.z - a.point.z) < u.w + 0.06));
+    a.prop.visible = !a.unseen && (a.stage === 'found' || (u.w > 0 && Math.hypot(u.x - a.point.x, u.y - a.point.y, u.z - a.point.z) < u.w + 0.06));
     N.copy(a.normal).transformDirection(pet.boneInverse(a.bone));
     a.prop.position.addScaledVector(N, -0.035 * (1 - this.up) + 0.012 * this.up);
   }
@@ -757,6 +775,24 @@ class LegLook implements Look {
   }
 }
 
+/** Vines draw themselves; they are only shown and moved here. */
+class VinesLook implements Look {
+  private readonly a: Ailment;
+
+  constructor(a: Ailment) {
+    this.a = a;
+  }
+
+  redraw(): void {
+    this.a.knot!.group.visible = !this.a.unseen;
+  }
+
+  update(dt: number): void {
+    this.redraw();
+    this.a.knot!.update(dt);
+  }
+}
+
 const NOTHING: Look = { redraw() {}, update() {} };
 
 export function makeLook(a: Ailment, pet: Pet): Look {
@@ -777,6 +813,10 @@ export function makeLook(a: Ailment, pet: Pet): Look {
     case 'red_eye': return new EyeLook(a, pet);
     case 'splinter': return new SplinterLook(a, pet, 'splinter');
     case 'fracture': return new LegLook(a, pet);
+    case 'vines': return new VinesLook(a);
+    case 'shell':
+    case 'locket': return NOTHING; // their pieces are play/jigsaw.ts
+    case 'fleece': return { redraw() {}, update: (dt) => a.fleece!.update(dt) };
     default: return new PropLook(a, pet, a.type);
   }
 }

@@ -6,7 +6,7 @@ COAT = dict(base='#FBF5EA', second='#E3BF9C', accent='#F6DECB', iris='#9A6630')
 
 
 def build():
-    pet = Pet('lamb', COAT, {'nose': '#B9776C', 'jaw': '#F3DAC4', 'brow': '#C79E78', 'lid': '#E3BF9C', 'lid_second': '#DDB793', 'mouth': '#5A3A33',
+    pet = Pet('lamb', COAT, {'nose': '#B9776C', 'jaw': '#F3DAC4', 'brow': '#9A6E4C', 'lid': '#E3BF9C', 'lid_second': '#DDB793', 'mouth': '#5A3A33',
                              'lash': '#33231F', 'eye_ball': '#2C1F19', 'eye_shine': '#D9BFA0'})
     pet.sad = dict(lid=19, tilt=11, brow=30, ear=(6, 26, 0))
     pet.head_k, pet.head_dz = 1.16, -0.115
@@ -29,7 +29,7 @@ def build():
     pet.eye['sx'] = sx * 1.16
     pet.happy_eyes(r=0.0040)
     pet.eye['sx'], L.LID_HAIR = sx, keep_hair
-    pet.brows(head, dz=0.026, w=0.020, n=5, length=0.030, r=0.0036)
+    pet.brows(head, dz=0.026, lift=0.0110, drop=0.003)
 
     nose_c = front(head, 0, 0.662)[0][0] + V3(0, 0.004, 0)
     f = Sdf().add2(ell(nose_c + V3(0.015, 0, 0.004), (0.019, 0.013, 0.012)), 0.012)

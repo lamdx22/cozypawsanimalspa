@@ -1,4 +1,4 @@
-import type { Vector3 } from 'three';
+import type { Box2, Vector3 } from 'three';
 import type { Stage } from '../core/stage';
 import type { GameAudio } from '../core/audio';
 import type { Water } from '../core/scenery';
@@ -14,6 +14,7 @@ import type { XRay } from '../fx/xray';
 import type { Ailment } from '../pet/ailments';
 import type { Pet, SkinHit } from '../pet/pet';
 import type { BathRun } from '../play/bath';
+import type { PuzzleRun } from '../play/puzzle';
 import type { Toolbox } from './toolbox';
 
 /** One finger on the screen, from down to up. */
@@ -63,12 +64,16 @@ export interface Care {
   all: readonly Ailment[];
   /** The bath of this visit until it is done. */
   bath: BathRun | null;
+  /** The puzzle of this visit until it is solved. */
+  puzzle: PuzzleRun | null;
   /** min(width, height) / 360. */
   k: number;
   /** One step of one ailment is finished. */
   finish(a: Ailment): void;
   /** A friendly reminder in the thought bubble: costs nothing. */
   remind(tool: RubberTool): void;
+  /** Quack is talking in this part of the screen, CSS pixels. */
+  talks(over: Box2): boolean;
   /** World point in CSS pixels; the same object is reused. */
   px(at: Vector3): Vector3;
 }
@@ -81,7 +86,7 @@ export interface ToolAction {
   idle(care: Care, touch: Touch, dt: number): void;
   /** Aimed at the air beside the pet: what comes out of the tool goes on, or it would look broken with the finger on the pet. */
   beside?(care: Care, at: Vector3, dt: number): void;
-  /** For a tool held by its handle: the finger itself is on what it should work on. */
+  /** For a tool held by its handle: the finger itself is on what it should work on. As `Job.help`. */
   help?(care: Care, touch: Touch, dt: number): boolean;
   release?(care: Care): void;
 }

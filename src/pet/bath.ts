@@ -4,7 +4,7 @@ import { BufferAttribute, DynamicDrawUsage, Vector3 } from 'three';
 import type { BufferGeometry, Matrix4 } from 'three';
 import { BALANCE as B } from '../data/balance';
 import { clamp } from '../core/tween';
-import { BONES, type BoneId } from './model';
+import { BONES, coated, type BoneId } from './model';
 import type { Nap } from './nap';
 import { EYE, seenNow, sightOf } from './sight';
 
@@ -55,6 +55,11 @@ const REACH: Record<BathStage, { radius: number; sec: number }> = {
 /** At a place on the coat foam hides everything from the first of these on and nothing under the second; hair looks soaked from
  * the first of the others on and dry under the second. In step with what pet/fur.ts draws. */
 const FOAM = { thick: 0.5, gone: 0.15 }, WATER = { soaked: 0.9, gone: 0.3 };
+
+/** The front of the tub hides a rest-pose point from the camera. */
+export function behindTub(p: Vector3): boolean {
+  return p.z < RIM.z && p.y + ((EYE.y - p.y) * (RIM.z - p.z)) / (EYE.z - p.z) < RIM.y;
+}
 
 /** The attribute the fur shader reads. Every pet has its own, all zero while it is clean and dry. */
 export function bathAttribute(fur: BufferGeometry): BufferAttribute {
@@ -397,14 +402,13 @@ function ease(out: Uint8Array, i: number, to: number, step: number): void {
 
 /** Hair the camera sees in the rest pose, thinned to an even spread. */
 function coverPoints(fur: BufferGeometry): Int32Array {
-  const pos = fur.getAttribute('position'), mask = fur.getAttribute('aMask'), sight = sightOf(fur), n = pos.count;
+  const pos = fur.getAttribute('position'), hair = coated(fur), sight = sightOf(fur), n = pos.count;
   const seen: number[] = [];
   const p = new Vector3();
   for (let i = 0; i < n; i++) {
-    if (mask.getW(i) < 0.25 || !sight.seen[i] || sight.facing[i] < B.BATH_FACING || pos.getY(i) < SHORE) continue;
+    if (!hair(i) || !sight.seen[i] || sight.facing[i] < B.BATH_FACING || pos.getY(i) < SHORE) continue;
     p.fromBufferAttribute(pos, i);
-    const over = p.y + ((EYE.y - p.y) * (RIM.z - p.z)) / (EYE.z - p.z);
-    if (p.z < RIM.z && over < RIM.y) continue;
+    if (behindTub(p)) continue;
     seen.push(i);
   }
   // Farthest-point picks give an even cover whatever the mesh density.

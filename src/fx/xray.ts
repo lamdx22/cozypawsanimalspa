@@ -85,6 +85,8 @@ export class XRay {
   private want = 0;
   private t = 0;
   private healed = 0;
+  /** The puzzle has the picture (play/film.ts). */
+  private lent = false;
 
   constructor() {
     this.ghostBone.renderOrder = 3;
@@ -132,6 +134,7 @@ export class XRay {
     this.ghostBone.removeFromParent();
     this.ghostBone.visible = false;
     this.broken = null;
+    this.lent = false;
     this.on = this.want = this.healed = 0;
   }
 
@@ -148,6 +151,19 @@ export class XRay {
   /** The crack is found: the screen and the bone flash twice. */
   found(): void {
     this.screen.uniforms.uFlash.value = 1;
+  }
+
+  /** The bone is put together on a picture of its own: until it comes back nothing shows through the coat. */
+  lend(): void {
+    this.lent = true;
+  }
+
+  /** It is whole again, and only needs the cast. */
+  takeBack(): void {
+    this.lent = false;
+    const cracked = propGeometry('bone_crack'), whole = propGeometry('bone_ok');
+    for (const m of [...this.bones, this.ghostBone]) if (m.geometry === cracked) m.geometry = whole;
+    this.healed = 1.4;
   }
 
   /** The cast is on: the bone shows itself whole for a moment. */
@@ -169,7 +185,8 @@ export class XRay {
     // A hint of the crack stays visible through the coat until the cast is on.
     this.healed = Math.max(0, this.healed - dt);
     const g = this.ghost.uniforms, pulse = 0.5 + 0.5 * Math.sin(this.t * 3.4);
-    const alpha = this.healed > 0 ? clamp(Math.sin((this.healed / 1.4) * Math.PI) * 1.3) * 0.9 : this.broken?.stage === 'cracked' && this.on < 0.1 ? 1.06 + 0.12 * pulse : 0; // any thinner and the dark fur behind turns it to stone
+    const alpha = this.lent ? 0 : this.broken?.stage === 'cracked' ? (this.on < 0.1 ? 1.06 + 0.12 * pulse : 0) // any thinner and the dark fur behind turns it to stone
+      : this.healed > 0 ? clamp(Math.sin((this.healed / 1.4) * Math.PI) * 1.3) * 0.9 : 0;
     g.uAlpha.value = alpha;
     g.uCrack.value = this.healed > 0 ? 0 : 0.55 + 0.45 * pulse;
     g.uGlow.value = this.healed > 0 ? 0.35 : 0.1 * pulse;

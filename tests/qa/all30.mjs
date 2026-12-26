@@ -1,10 +1,5 @@
-// A-03 (+ A-04, E-01, E-05): every level as it opens, checked against docs/LEVELS.md. Usage: all30.mjs [portrait|landscape] [shots]
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT } from './lib.mjs';
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8');
-const at = md.indexOf('export const LEVELS'), body = md.slice(md.indexOf('= [', at) + 2, md.indexOf('\n];', at) + 2);
-const LEVELS = new Function('return ' + body)();
+// A-03 (+ A-04, E-01, E-05): every level as it opens, checked against src/data/levels.ts. Usage: all30.mjs [portrait|landscape] [shots]
+import { connect, serve, sleep, Report, LEVELS } from './lib.mjs';
 const land = process.argv[2] === 'landscape', [w, h] = land ? [960, 540] : [540, 960];
 const c = await connect(), srv = await serve(), r = new Report('all30 ' + w + 'x' + h);
 const g = await c.page(srv.url + '?mock=1', w, h);

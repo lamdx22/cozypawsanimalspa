@@ -1,13 +1,10 @@
 // The tutorial hand: acts out the real gesture with a ghost of the tool. Never blocks a touch.
 import { ease } from '../core/tween';
+import { trace, type Act, type HandKind } from '../data/gestures';
 import { iconSrc } from './icons';
 
-export type HandKind =
-  | 'rub' | 'slow' | 'scrub' | 'pull' | 'tap' | 'taps' | 'carry' | 'spoon' | 'hold' | 'spiral' | 'search' | 'circle'
-  | 'sweep' | 'line' | 'zigzag';
-
 export interface HandPlan {
-  kind: HandKind;
+  act: Act;
   tool: string;
   /** Tray button to press first; null when the tool is already in hand. */
   from: [number, number] | null;
@@ -16,21 +13,17 @@ export interface HandPlan {
   aim?(x: number, y: number): [number, number];
   /** Pixels of one world unit: a tool that is held by its handle is drawn as big as the real one. */
   unit?: number;
-  /** Which way to pull, -1 or 1. */
-  out: number;
   k: number;
-  /** Pixels x, y, x, y... the hand goes along: `sweep`, `line` and `zigzag`. */
+  /** Pixels x, y, x, y... the hand goes along. */
   path?: readonly number[];
+  /** 0..1: the gesture keeps time with the pet. */
+  beat?: number;
 }
 
-/** Seconds one gesture takes. */
-const ACT: Record<HandKind, number> = {
-  rub: 2, slow: 3, scrub: 1.8, pull: 1.3, tap: 0.9, taps: 2.6, carry: 0.6, spoon: 1.3, hold: 2.4, spiral: 2.8, search: 3, circle: 3, sweep: 4.2, line: 2.6, zigzag: 2.8,
-};
 /** These go along `path`. */
-const WAYS: readonly HandKind[] = ['sweep', 'line', 'zigzag'];
-/** These stay on one spot: a ring lies on it and fills. The number is where in the gesture it starts. */
-const RING: Partial<Record<HandKind, number>> = { hold: 0, search: 0.6, circle: 0.6, spoon: 0.1 };
+const WAYS: readonly HandKind[] = ['sweep', 'line', 'zigzag', 'wiggle', 'tug', 'tip'];
+/** These stay on one spot, all the time or in the end: a ring lies on it and fills. */
+const RING: readonly HandKind[] = ['hold', 'search', 'circle', 'spoon', 'tip', 'breathe'];
 
 /** The icons of the tools in tools/aim.ts: the working end in parts of the picture (outside of it for water and air, which come
  * down away from the tool), the width of the picture in world units, and where the handle points, clockwise from up, for those
@@ -45,8 +38,11 @@ const HELD_ICON: Record<string, { x: number; y: number; size: number; handle?: n
   ointment: { x: 0.34, y: 0.93, size: 0.29 },
   eyedrops: { x: 0.3, y: 0.88, size: 0.3 },
   treat: { x: 0.47, y: 0.5, size: 0.24 },
+  mist: { x: 0.34, y: 0.37, size: 0.4 },
   shower: { x: 0.15, y: -0.17, size: 0.435, handle: 149 },
   dryer: { x: 0.6, y: 0.76, size: 0.38, grip: true },
+  ribbon: { x: 0.49, y: 0.93, size: 0.27, handle: 10 },
+  clipper: { x: 0.735, y: 0.18, size: 0.42, handle: 216 },
 };
 
 const HAND = `<svg viewBox="0 0 64 72"><path d="M23 6c4 0 6.500 3 6.500 7v15c1-2.300 3-3.300 5.300-3.300 2.600 0 4.700 1.600 5.200 4 1-1.300 2.500-2 4.300-2 2.800 0 5 2 5.200 4.800 1-.800 2.200-1.200 3.600-1.200 3.200 0 5.400 2.400 5.400 5.800V47c0 12.500-8 20-20 20-9.500 0-15-3.700-20-12L8.300 40.500c-1.700-3-.8-6.300 1.800-7.700 2.400-1.300 5.200-.5 7 1.900V13c0-4 2.200-7 5.900-7z" fill="#fff" stroke="#7a5244" stroke-width="3.200" stroke-linejoin="round"/><path d="M29.500 28v9M40 29.500v8M49.500 31.500v7" stroke="#e9cfc4" stroke-width="2.600" stroke-linecap="round" fill="none"/></svg>`;
@@ -58,8 +54,7 @@ export class Hand {
   private readonly ring: HTMLDivElement;
   private plan: HandPlan | null = null;
   private t = 0;
-  private x = 0;
-  private y = 0;
+  private readonly at = { x: 0, y: 0 };
 
   constructor(root: HTMLElement) {
     this.el = document.createElement('div');
@@ -84,7 +79,7 @@ export class Hand {
 
   /** Call every frame while it should show: the target may move. */
   show(plan: HandPlan): void {
-    if (!this.plan || this.plan.tool !== plan.tool || this.plan.kind !== plan.kind) {
+    if (!this.plan || this.plan.tool !== plan.tool || this.plan.act !== plan.act) {
       this.t = 0;
       this.ghost.hidden = !plan.tool;
       if (plan.tool) this.ghost.src = iconSrc(plan.tool);
@@ -119,30 +114,37 @@ export class Hand {
     const p = this.plan;
     if (!p) return;
     this.t += dt;
-    const lead = p.from ? 1.15 : 0.25, act = ACT[p.kind], len = lead + act + 0.75, t = this.t % len;
+    const { act, k } = p, { kind, sec } = act, { at } = this, beat = p.beat ?? 0;
+    const lead = p.from ? 1.15 : 0.25, len = lead + sec + 0.75, t = this.t % len;
     let press = 0, alpha = 1, tool = 1, ring = 0;
     if (p.from && t < lead) {
-      this.at(p, 0);
-      const go = ease.inOut(Math.max(0, Math.min(1, (t - 0.45) / 0.6))), x = this.x, y = this.y;
-      this.x = p.from[0] + (x - p.from[0]) * go;
-      this.y = p.from[1] + (y - p.from[1]) * go - Math.sin(go * Math.PI) * 26 * p.k;
-      press = t < 0.45 ? Math.sin(Math.min(1, t / 0.4) * Math.PI) : p.kind === 'carry' || p.kind === 'spoon' ? 1 : 0;
+      trace(act, 0, k, p.to, p.path, beat, at);
+      const go = ease.inOut(Math.max(0, Math.min(1, (t - 0.45) / 0.6)));
+      at.x = p.from[0] + (at.x - p.from[0]) * go;
+      at.y = p.from[1] + (at.y - p.from[1]) * go - Math.sin(go * Math.PI) * 26 * k;
+      press = t < 0.45 ? Math.sin(Math.min(1, t / 0.4) * Math.PI) : kind === 'carry' || kind === 'spoon' ? 1 : 0;
       alpha = Math.min(1, t * 5);
       tool = Math.min(1, Math.max(0, (t - 0.3) * 5));
     } else {
-      const a = Math.min(1, (t - lead) / act);
-      this.at(p, a);
-      press = p.kind === 'tap' ? Math.sin(a * Math.PI) : p.kind === 'taps' ? Math.max(0, Math.sin(a * Math.PI * 3)) : 1;
-      const start = RING[p.kind];
-      if (start !== undefined) ring = Math.max(0, (a - start) / (1 - start));
-      if (t > lead + act) {
-        alpha = Math.max(0, 1 - (t - lead - act) / 0.4);
+      const a = Math.min(1, (t - lead) / sec);
+      trace(act, a, k, p.to, p.path, beat, at);
+      press = kind === 'tap' ? Math.sin(a * Math.PI) : kind === 'taps' ? Math.max(0, Math.sin(a * act.times * Math.PI * 2)) : 1;
+      if (RING.includes(kind)) {
+        const start = act.rest ? 1 - act.rest / sec : 0;
+        ring = Math.max(0, (a - start) / (1 - start));
+      }
+      if (kind === 'breathe') { // down with the breath in, off with the breath out
+        press = beat < 0.5 ? 1 : 0;
+        ring = beat < 0.5 ? beat * 2 : 0;
+      }
+      if (t > lead + sec) {
+        alpha = Math.max(0, 1 - (t - lead - sec) / 0.4);
         press = 0;
       }
     }
     // A hand on a long way turns the handle as the real one does; in small strokes it stays as it is.
-    this.lay(p, WAYS.includes(p.kind) && t >= lead ? [this.x, this.y] : p.to);
-    this.el.style.transform = `translate3d(${this.x}px,${this.y}px,0) scale(${p.k})`;
+    this.lay(p, WAYS.includes(kind) && t >= lead ? [at.x, at.y] : p.to);
+    this.el.style.transform = `translate3d(${at.x}px,${at.y}px,0) scale(${k})`;
     this.el.style.opacity = String(alpha);
     this.glove.style.transform = `translate(-14px,-4px) scale(${1 - press * 0.12})`;
     this.ghost.style.opacity = String(tool * 0.8);
@@ -150,77 +152,8 @@ export class Hand {
     if (ring > 0) {
       // On the spot itself: the hand moves inside it.
       const spot = p.aim?.(...p.to) ?? p.to;
-      this.ring.style.transform = `translate(${(spot[0] - this.x) / p.k}px,${(spot[1] - this.y) / p.k}px)`;
+      this.ring.style.transform = `translate(${(spot[0] - at.x) / k}px,${(spot[1] - at.y) / k}px)`;
       this.ring.style.setProperty('--fill', `${(ring * 360).toFixed(0)}deg`);
     }
-  }
-
-  /** Where the gesture is at `a`, 0..1. */
-  private at(p: HandPlan, a: number): void {
-    const k = p.k;
-    let x = p.to[0], y = p.to[1];
-    switch (p.kind) {
-      case 'rub':
-        x += Math.sin(a * Math.PI * 4) * 27 * k;
-        y += Math.sin(a * Math.PI * 8) * 5 * k;
-        break;
-      case 'slow':
-        x += Math.sin(a * Math.PI * 3) * 17 * k;
-        break;
-      case 'scrub':
-        x += Math.sin(a * Math.PI * 12) * 24 * k;
-        y += Math.sin(a * Math.PI * 5) * 7 * k;
-        break;
-      case 'pull': {
-        const pull = ease.inOut(Math.max(0, (a - 0.3) / 0.7));
-        x += p.out * pull * 78 * k;
-        y -= pull * 14 * k;
-        break;
-      }
-      case 'spiral': {
-        const r = a * 24 * k;
-        x += Math.cos(a * Math.PI * 5) * r;
-        y += Math.sin(a * Math.PI * 5) * r;
-        break;
-      }
-      case 'search': {
-        const go = Math.max(0, 1 - a / 0.6);
-        x += Math.sin(go * 5) * go * 44 * k;
-        y += Math.cos(go * 4) * go * 30 * k;
-        break;
-      }
-      case 'circle': {
-        const go = Math.max(0, 1 - a / 0.6), r = Math.min(1, go * 3) * 26 * k;
-        x += Math.cos(go * Math.PI * 2) * r;
-        y += Math.sin(go * Math.PI * 2) * r;
-        break;
-      }
-      case 'sweep':
-      case 'line':
-      case 'zigzag':
-        this.along(p.path!, a);
-        x = this.x;
-        y = this.y;
-        if (p.kind === 'zigzag') {
-          const dx = p.path![2] - p.path![0], dy = p.path![3] - p.path![1], l = Math.hypot(dx, dy) || 1, s = Math.sin(a * Math.PI * 7) * 30 * k;
-          x += (-dy / l) * s;
-          y += (dx / l) * s;
-        }
-        break;
-    }
-    this.x = x;
-    this.y = y;
-  }
-
-  /** A soft curve through the points, at an even pace from one to the next. */
-  private along(pts: readonly number[], a: number): void {
-    const n = pts.length / 2, at = Math.min(0.9999, a) * (n - 1), i = Math.floor(at), f = at - i;
-    const g = (j: number, axis: number) => pts[Math.max(0, Math.min(n - 1, j)) * 2 + axis];
-    const curve = (axis: number) => {
-      const p0 = g(i - 1, axis), p1 = g(i, axis), p2 = g(i + 1, axis), p3 = g(i + 2, axis);
-      return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)));
-    };
-    this.x = curve(0);
-    this.y = curve(1);
   }
 }

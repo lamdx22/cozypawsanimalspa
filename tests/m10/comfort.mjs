@@ -1,7 +1,7 @@
 // Comfort against players of different kinds, on every level of every step, with the rule that it stops falling when nobody touches the screen
 // (M10_LEVELS.md section 3). Usage: node tests/m10/comfort.mjs [--levels docs/M10_LEVELS.md]
 import { timed } from './load.mjs';
-import { extraPuzzle, needsOf } from './rules.mjs';
+import { jobsOf } from './rules.mjs';
 
 const START = 0.5, GAIN = 0.6, WRONG = 0.05, LOSE_AT = 0.001, STAR3 = 0.7, STAR2 = 0.4;
 export const DRAIN_IDLE_SEC = 8;
@@ -13,7 +13,7 @@ const DT = 1 / 30;
  * `wrongEvery`: seconds between two mistakes. `mistakes`: how many at most; they come one second apart from the start when wrongEvery is 0.
  */
 export function play(t, { slow = 1, touchEvery = 0, wrongEvery = Infinity, mistakes = Infinity, idleStops = true, limit = 1800 }) {
-  const jobs = t.all.reduce((n, a) => n + needsOf(a, t.L.pet).length + (extraPuzzle(a) ? 1 : 0), 0), each = (t.care * slow) / jobs;
+  const jobs = t.all.reduce((n, a) => n + jobsOf(a, t.L.pet), 0), each = (t.care * slow) / jobs;
   let c = START, low = START, done = 0, wrong = 0, quiet = 0;
   for (let time = 0; time < limit; time += DT) {
     quiet = touchEvery === Infinity || time % touchEvery > 0.3 ? quiet + DT : 0;

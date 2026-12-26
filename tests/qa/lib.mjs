@@ -5,9 +5,12 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { run } from '../m10/load.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '../..');
+/** The levels as the game plays them today. */
+export const { LEVELS } = await run(fs.readFileSync(path.join(ROOT, 'src/data/levels.ts'), 'utf8'));
 export const SHOTS = process.env.QA_SHOTS ?? path.join(ROOT, '.qa-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,6 +26,8 @@ export async function serve(file = process.env.QA_FILE ?? path.join(ROOT, 'dist/
   return { url: `http://127.0.0.1:${srv.address().port}/`, close: () => srv.close() };
 }
 
+/** QA_FPS=20: a slow phone. Every page gets a frame that often at most; the browser goes on seeing the finger as often as ever. */
+const SLOW = process.env.QA_FPS ? `(() => { const R = window.requestAnimationFrame.bind(window), gap = 1000 / ${Number(process.env.QA_FPS)}; let last = 0, list = []; const tick = (t) => { if (t - last < gap - 4) return R(tick); last = t; const now = list; list = []; for (const f of now) f(t); }; window.requestAnimationFrame = (f) => { if (list.push(f) === 1) R(tick); return 0; }; })();` : '';
 const HOOK = `(() => {
   const log = (window.__qa = { ev: [], t0: performance.now() });
   let g;
@@ -65,7 +70,7 @@ export async function connect() {
       });
       await s('Page.enable'); await s('Runtime.enable'); await s('Log.enable'); await s('Network.enable');
       if (offline) await s('Network.setBlockedURLs', { urls: ['*://*.falcongames.com/*', 'https://*', 'wss://*'] });
-      await s('Page.addScriptToEvaluateOnNewDocument', { source: HOOK + init });
+      await s('Page.addScriptToEvaluateOnNewDocument', { source: SLOW + HOOK + init });
       const g = new Game(s, { errors, requests, w, h, scale });
       await g.size(w, h);
       await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -234,9 +239,15 @@ export class Game {
     await this.up();
   }
   /** Works on one ailment until it leaves its stage. */
-  async job(id, { tries = 6 } = {}) {
+  async job(id, { tries = 6, onBit } = {}) {
     let a = await this.a(id);
     if (!a || a.done) return true;
+    if (a.job) return this.chore(id, { onBit });
+    if (a.type === 'fleece') return this.shear(id, { onBit });
+    if (a.type === 'vines') return this.untangle(id, { onBit });
+    if (a.stage === 'germy') return this.hunt(id, { onBit });
+    if (a.stage === 'broken') return this.mend(id, { onBit });
+    if (a.stage === 'unmixed') return this.blend(id, { onBit });
     const was = a.stage, W = this.w, k = this.k, px = (n) => (n * k) / W, py = (n) => (n * k) / this.h;
     for (let i = 0; i < tries; i++) {
       a = await this.a(id);
@@ -288,6 +299,128 @@ export class Game {
       if (!n || n.stage !== was) { this.log.push(`${id} ${a.type}:${was} x${i + 1}`); return true; }
     }
     this.log.push(`${id} ${a.type}:${was} FAILED after ${tries}`);
+    return false;
+  }
+  /** One of the small jobs of src/play/jobs, done the way state().ailments[].job says: the gesture and its way, read again for every bit
+   * of it. `pace` 1 is an easy hand, `think` the milliseconds it waits before each; `onBit` is told before each one. Returns the seconds it took, or false. */
+  async chore(id, { pace = 1, limit = 40, onBit, think = 0 } = {}) {
+    const t0 = Date.now(), first = await this.a(id), TOOLS = { stuck: 'glove', sand_ear: 'glove', quill: 'tweezers', shed: 'brush', ice: 'dryer', cough: 'mist', dull_shell: 'polish', film: 'tweezers', gash: 'ribbon' };
+    const needs = (a) => (a.type === 'rinse' ? (a.stage === 'wet' ? 'dryer' : 'shower') : TOOLS[a.type]);
+    let bit = 0, now = null;
+    while (Date.now() - t0 < limit * 1000) {
+      const a = await this.a(id);
+      if (!a || a.done || !a.job) { if (this.touches.size) await this.up(); return (Date.now() - t0) / 1000; }
+      if (needs(a) !== now) await this.tool((now = needs(a)));
+      const { do: how, path } = a.job, end = path.at(-1);
+      if (think) await sleep(think);
+      await onBit?.(a, bit++);
+      switch (how) {
+        case 'wiggle': {
+          await this.down((path[0][0] + end[0]) / 2, path[0][1]);
+          for (let i = 0; i < 14; i++) { await this.go([i % 2 ? path[0] : end], 230 / pace); const n = await this.a(id); if (!n || n.stage !== a.stage) break; await onBit?.(n, bit++); }
+          await this.up();
+          break;
+        }
+        case 'tug': await this.down(...path[0]); await sleep(90); await this.go(path.slice(1), 420 / pace); await sleep(60); await this.up(); break;
+        case 'line': await this.down(...path[0]); await sleep(60); for (let i = 1; i < 5; i++) { const f = i / 4; await this.go([[path[0][0] + (end[0] - path[0][0]) * f, path[0][1] + (end[1] - path[0][1]) * f]], 130 / pace); const n = await this.a(id); if (n) await onBit?.(n, bit++); } await sleep(40); await this.up(); break;
+        case 'tip': await this.down(...path[0]); await this.go(path.slice(1), 450 / pace);
+          for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done) break; await onBit?.(n, bit++); }
+          await this.up(); break;
+        case 'hold': await this.down(...path[0]);
+          for (let i = 0; i < 40; i++) { await sleep(100); const n = await this.a(id); if (!n || n.done || n.job.path[0].some((v, j) => Math.abs(v - path[0][j]) > 0.04)) break; await onBit?.(n, bit++); }
+          await this.up(); break;
+        case 'sweep': await this.down(...path[0]); await sleep(80);
+          for (const p of path.slice(1)) { await this.go([p], 230 / pace); const n = await this.a(id); if (!n || n.stage !== a.stage) break; await onBit?.(n, bit++); }
+          await sleep(120); await this.up(); break;
+        case 'circle': { // round and round, two times and a bit
+          const r = 24 * Math.min(this.w, this.h) / 360, at = (n) => [path[0][0] + (Math.cos(n * 0.7) * r) / this.w, path[0][1] + (Math.sin(n * 0.7) * r) / this.h];
+          await this.down(...at(0));
+          for (let i = 1; i < 26; i++) { await this.go([at(i)], 48 / pace); if (i % 4) continue; const n = await this.a(id); if (!n || n.done || n.job.missing.length < a.job.missing.length) break; await onBit?.(n, bit++); }
+          await this.up(); break;
+        }
+        case 'breathe': await this.down(...path[0]); // on while it breathes in, off while it breathes out
+          for (let i = 0; i < 6; i++) { await sleep(215 / pace); const n = await this.a(id); if (!n || n.done || n.job.missing.length < a.job.missing.length) break; await onBit?.(n, bit++); }
+          await this.up(); await sleep(450 / pace); break;
+        default: throw new Error('no gesture ' + how);
+      }
+      await sleep(250);
+    }
+    if (this.touches.size) await this.up();
+    this.log.push(`${id} ${first.type} not done after ${limit} s: ${JSON.stringify((await this.a(id))?.job)}`);
+    return false;
+  }
+  /** Off with the wool, one lane after the other from its tuft to its end. */
+  async shear(id, { onBit, limit = 40 } = {}) {
+    await this.tool('clipper');
+    for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
+      const a = await this.a(id);
+      if (!a || a.done) return true;
+      const way = a.finger ?? a.limb;
+      if (!way) { await sleep(100); continue; }
+      await onBit?.(a);
+      await this.down(...way[0]); await sleep(60); await this.go(way.slice(1), 700); await sleep(40); await this.up(); await sleep(220);
+    }
+    this.log.push(`${id} fleece not done`);
+    return false;
+  }
+  /** Pulls the vines out in the right order; `wrong` pulls of a vine that is held down come first. */
+  async untangle(id, { onBit, wrong = 0, limit = 40 } = {}) {
+    await this.tool('tweezers');
+    for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
+      const s = await this.st(), a = s.ailments.find((x) => x.id === id), q = s.puzzle;
+      if (!a || a.done || !q || q.solved) return true;
+      const o = (wrong > 0 && q.options.find((x) => !x.ok)) || q.options.find((x) => x.id === q.next) || q.options.find((x) => x.ok);
+      if (!o) { await sleep(100); continue; }
+      if (!o.ok) wrong--;
+      await onBit?.(q, o);
+      const [x, y] = o.screen, k = this.k, out = x < 0.5 ? -1 : 1, on = (v) => Math.min(0.985, Math.max(0.015, v));
+      await this.drag(x, y, on(x + (out * 48 * k) / this.w), on(y + ((y > 0.62 ? -1 : 1) * 62 * k) / this.h), 420, 60); await sleep(500);
+    }
+    this.log.push(`${id} vines not done`);
+    return false;
+  }
+  /** Puts the pieces into their gaps; first `wrong` of them into the gap of another one. */
+  async mend(id, { onBit, wrong = 0, limit = 40 } = {}) {
+    for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
+      const s = await this.st(), a = s.ailments.find((x) => x.id === id), q = s.puzzle;
+      if (!a || a.stage !== 'broken' || !q || q.solved) return true;
+      const o = q.options.find((x) => x.id === q.next) ?? q.options[0], other = wrong > 0 && q.options.find((x) => x !== o);
+      if (!o) { await sleep(100); continue; }
+      if (!o.to) { await this.tap(...o.screen); await sleep(400); continue; } // it lies askew: a tap turns it
+      if (other) wrong--;
+      const to = (other || o).to, y = to[1] + (44 * this.k) / this.h; // the piece is held over the finger
+      await this.down(...o.screen); await sleep(120); await onBit?.(q, o); await this.go([[(o.screen[0] + to[0]) / 2, (o.screen[1] + y) / 2]], 300); await onBit?.(q, o); await this.go([[to[0], y]], 300); await sleep(80); await this.up(); await sleep(600);
+    }
+    this.log.push(`${id} pieces not in`);
+    return false;
+  }
+  /** Pours the bottles of the colour the pet thinks of; `wrong` times a pair that does not make it. */
+  async blend(id, { onBit, wrong = 0, limit = 40 } = {}) {
+    for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
+      const s = await this.st(), a = s.ailments.find((x) => x.id === id), q = s.puzzle;
+      if (!a || a.stage !== 'unmixed' || !q || q.solved) return true;
+      const no = wrong > 0 && q.options.find((x) => !x.ok), o = no || q.options.find((x) => x.id === q.next);
+      if (!o) { await sleep(120); continue; }
+      await onBit?.(q, o); await this.tap(...o.screen); await sleep(350);
+      if (no) { // and any other one with it: the bowl gives both back
+        const two = (await this.st()).puzzle?.options[0];
+        if (two) await this.tap(...two.screen);
+        await sleep(900); await onBit?.(q, o); await sleep(1500); wrong--;
+      } else await sleep(500);
+    }
+    this.log.push(`${id} not mixed`);
+    return false;
+  }
+  /** Finds the germ with the glass and takes the bottle with its portrait. */
+  async hunt(id, { onBit, wrong = 0, limit = 25 } = {}) {
+    for (const t0 = Date.now(); Date.now() - t0 < limit * 1000;) {
+      const s = await this.st(), a = s.ailments.find((x) => x.id === id), q = s.puzzle;
+      if (!a || a.stage !== 'germy') return true;
+      const o = (wrong > 0 && q?.options.find((x) => !x.ok)) || q?.options.find((x) => x.ok);
+      if (o) { if (!o.ok) wrong--; await sleep(500); await onBit?.(q, o); await this.tap(...o.screen); await sleep(700); continue; }
+      await this.tool('magnifier'); await this.hold(...touchAt(await this.seen(id)), 1000); await sleep(400);
+    }
+    this.log.push(`${id} germ not done`);
     return false;
   }
   /** The wound as soon as it can be seen; the pet moves and may hide it for a while. */

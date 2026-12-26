@@ -1,5 +1,6 @@
 // Quack, the spa's rubber duck: pops up in the corner, says one line and leaves. Nothing here takes a touch, and the
 // words stay off the pet: one line between its paws and the tray in portrait, beside it in landscape.
+import type { Box2 } from 'three';
 import type { GameAudio } from '../core/audio';
 import { BALANCE as B } from '../data/balance';
 import { replay } from '../ui/hud';
@@ -49,6 +50,12 @@ export class Quack {
     return this.on;
   }
 
+  /** He stands in this part of the screen, he and his bubble. */
+  talks({ min, max }: Box2): boolean {
+    const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.box;
+    return this.on && x < max.x && x + w > min.x && y < max.y && y + h > min.y;
+  }
+
   /** A new line replaces the old one. `title` is the small print above it: "Level 3 · Clover". */
   say(line: string, kind: QuackLine, title = ''): void {
     const was = this.on;
@@ -82,8 +89,14 @@ export class Quack {
     const u = parseFloat(getComputedStyle(this.words).fontSize) / 15;
     this.box.classList.toggle('row', !this.land);
     // Off the frame of the bubble: 12 inside and 6 outside, at each side.
-    const room = (this.land ? this.free : this.box.parentElement!.clientWidth) - this.box.offsetLeft - this.bubble.offsetLeft - 32 * u;
-    if (this.land) s.width = `${Math.max(120 * u, room)}px`;
+    this.box.classList.remove('stack');
+    let room = (this.land ? this.free : this.box.parentElement!.clientWidth) - this.box.offsetLeft - this.bubble.offsetLeft - 32 * u;
+    // Too narrow beside him: the bubble goes over his head.
+    if (this.land && room < 120 * u) {
+      this.box.classList.add('stack');
+      room = Math.max(96 * u, this.free - this.box.offsetLeft - 32 * u);
+    }
+    if (this.land) s.width = `${room}px`;
     const width = this.text.offsetWidth;
     // Balanced lines leave the box as wide as the room: close it around the words.
     if (this.land) s.width = `${width + 1}px`;

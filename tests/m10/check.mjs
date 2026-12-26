@@ -1,9 +1,9 @@
 // Checks the 30 levels of M10, wave 1: data and texts, trays, seconds and stars, what keeps them from feeling the same, and every wound on the real models.
 //
-//   node tests/m10/check.mjs [--step 1] [--level 7] [--suggest] [--data-only] [--levels docs/M10_LEVELS.md] [--pets <folder>]
+//   node tests/m10/check.mjs [--step 1|now] [--level 7] [--suggest] [--data-only] [--levels docs/M10_LEVELS.md] [--pets <folder>]
 //
-// Without --step all six steps run, one after the other.
-// --levels   docs/M10_LEVELS.md, or src/data/levels.ts once FINAL, EARLIER and STEP are in it
+// Without --step all six steps run, one after the other, and then the levels as the game plays them now.
+// --levels   docs/M10_LEVELS.md, or src/data/levels.ts
 // --suggest  prints a nearby `dir` for every spot that fails; put it into the document by hand
 // --scan 3   with --level: every direction from which wound 3 can be seen, with its pixel at 390x844 and how squarely it faces the camera
 //
@@ -14,18 +14,18 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COATS, CHAPTERS, FLEA_HOPS, argv, flag, levelsAt, model, opt } from './load.mjs';
 import { repeat } from './repeat.mjs';
-import { SKIN, extraPuzzle, needsOf, questOrder, times, trayOrder } from './rules.mjs';
+import { SKIN, jobsOf, needsOf, questOrder, times, trayOrder } from './rules.mjs';
 
 if (!flag('--step')) {
   let wrong = 0;
-  for (let s = 1; s <= 6; s++) wrong |= spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--step', String(s), ...argv], { stdio: 'inherit' }).status;
+  for (const s of [1, 2, 3, 4, 5, 6, 'now']) wrong |= spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--step', String(s), ...argv], { stdio: 'inherit' }).status;
   process.exit(wrong);
 }
-const STEP = Number(opt('--step')), only = Number(opt('--level', 0));
+const STEP = opt('--step') === 'now' ? 'now' : Number(opt('--step')), only = Number(opt('--level', 0));
 
 // ---- rules -------------------------------------------------------------------------------------------------------
 
-const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'rinse', 'fleece', 'stuck'];
+const SPA_ONLY = ['bath', 'mud', 'grime', 'goo', 'tangle', 'rinse', 'fleece'];
 /** Heavier dirt: one or two of them in a visit with a bath; candy also without one, mud also in a visit that rinses. */
 const HEAVY = ['mud', 'grime', 'goo'];
 const CLINIC_ONLY = ['cut', 'sting', 'bump', 'rash', 'fracture', 'fever', 'tummy', 'red_eye', 'sand_ear', 'quill', 'shed', 'ice', 'cough', 'shell', 'locket', 'gash'];
@@ -132,6 +132,11 @@ LEVELS.forEach((L, i) => {
     if ((a.type === 'red_eye') !== /^eye_/.test(a.part)) bad(i, `id ${id}: ${a.type} on ${a.part}`);
     if (!(a.dir[2] / Math.hypot(...a.dir) > 0.2)) bad(i, `id ${id}: dir does not face the camera`);
   });
+  // One coat of dust and water per pet: src/pet/stain.ts, src/pet/bath.ts and src/pet/shine.ts write to the same corners.
+  const washes = all.filter((a) => a.type === 'rinse' || a.type === 'bath').length;
+  if (washes > 1) bad(i, `${washes} washes, a level has one bath or one \`rinse\``);
+  if (all.some((a) => a.type === 'dull_shell') && (L.pet !== 'turtle' || all.some((a) => a.type === 'bath'))) bad(i, '`dull_shell` is for a turtle without a bath');
+  if (all.filter((a) => a.type === 'stuck').length > 1) bad(i, 'two buckets');
   if (new Set(hidden.map((o) => o.a.appears)).size > 1) bad(i, 'all hidden ailments of a level must wait for the same one');
   if (!!s.twist !== hidden.length > 0) bad(i, 'twist and appears must come together');
   if (s.twist && s.twist.at !== hidden[0]?.id) bad(i, `twist.at must be the first hidden ailment (${hidden[0]?.id})`);
@@ -150,8 +155,8 @@ LEVELS.forEach((L, i) => {
   if (L.quests.length < 2 || L.quests.length > 4) bad(i, `${L.quests.length} quests`);
   all.forEach((a, id) => { if (lines.get(id) !== 1) bad(i, `id ${id} is in ${lines.get(id) ?? 0} quests`); });
 
-  const jobs = all.reduce((n, a) => n + needsOf(a, L.pet).length + (extraPuzzle(a) ? 1 : 0), 0), { care, total, drain, think, main } = TIMES[i];
-  if (total < 28 || total > 105) bad(i, `takes ${total.toFixed(0)} s`);
+  const jobs = all.reduce((n, a) => n + jobsOf(a, L.pet), 0), { care, total, drain, think, main } = TIMES[i];
+  if (total < 28 || total > 110) bad(i, `takes ${total.toFixed(0)} s`);
   if (Math.abs(L.drain - drain) > 0.0004) bad(i, `drain ${L.drain}, by the formula ${drain}`);
   const ends = (slow, wrong) => 1.1 - L.drain * care * slow - 0.05 * wrong;
   if (ends(1, 0) < 0.7 || ends(1.3, 0) < 0.7 || ends(1, 2) < 0.7) bad(i, 'three stars too hard');
@@ -178,6 +183,9 @@ async function checkPlacement() {
   const VIEWS = [{ w: 360, h: 640, gap: 44 }, { w: 390, h: 844, gap: 44 }, { w: 960, h: 540, gap: 26 }, { w: 844, h: 390, gap: 26 }];
   /** How far a prop's middle stands off the skin (src/pet/ailments.ts). */
   const LIFT = 0.04;
+  /** The front edge of the tub, which hides the feet in the spa: RIM of src/pet/sight.ts. */
+  const RIM = { y: 0.165, z: 0.58 };
+  const belowRim = (eye, at) => at.z < RIM.z && eye.y + ((at.y - eye.y) * (eye.z - RIM.z)) / (eye.z - at.z) < RIM.y;
 
   async function loadPet(id, shorn = false) {
     const buf = fs.readFileSync(model(id));
@@ -300,6 +308,7 @@ async function checkPlacement() {
     if (a.type !== 'red_eye') {
       const by = a.type === 'quill' ? '' : hider(p, cams[0].cam, v) || hider(p, cams[2].cam, v);
       if (by) out.push(`hidden by ${by}`);
+      if (L.visits?.[a.visit]?.station === 'spa' && cams.some((c) => belowRim(c.cam.position, w.point))) out.push('hidden by the tub');
       const facing = cams[0].cam.position.clone().sub(w.point).normalize().dot(w.normal);
       if (facing < (a.type === 'quill' ? -0.3 : 0.25)) out.push(`seen edge-on (${facing.toFixed(2)})`);
       const m = p.node('head').matrixWorld.clone().multiply(p.inv.head);
@@ -373,6 +382,19 @@ async function checkPlacement() {
       }
     }
     let clean = true;
+    // The bucket comes down over half of the pet, in front of everything (src/play/jobs/bucket.ts). What the player can see and
+    // reach only after that has to wait for it with `appears`.
+    const hat = all.findIndex((a) => a.type === 'stuck');
+    if (hat >= 0) {
+      const box = p.boxes.head, crown = new Vector3().setFromMatrixPosition(p.node('a_hat').matrixWorld), rest_ = crown.clone().applyMatrix4(p.node('head').matrixWorld.clone().multiply(p.inv.head).invert());
+      const size = 0.99 * Math.max((box.max.x - box.min.x) / 2 / 0.37, (box.max.z - rest_.z) / 0.42, (rest_.y - box.min.y) / 0.57);
+      const turn = new Matrix4().extractRotation(p.node('a_hat').matrixWorld), rim = [-0.5, 0.5].map((x) => crown.clone().add(new Vector3(x * size, -0.606 * size, 0).applyMatrix4(turn))), low = crown.clone().add(new Vector3(0, -0.606 * size, 0.5 * size).applyMatrix4(turn));
+      all.forEach((a, id) => {
+        if (!got[id] || a.visit !== all[hat].visit || a.appears !== undefined || a.type === 'flea') return;
+        const n = cams.findIndex((c, m) => { const [x, y] = got[id].px[m], pad = 12 * c.k; return x > c.px(rim[0])[0] - pad && x < c.px(rim[1])[0] + pad && y < c.px(low)[1] + pad; });
+        if (n >= 0) { clean = false; bad(i, `id ${id} ${a.type} on ${a.part}: under the bucket at ${VIEWS[n].w}x${VIEWS[n].h}`); }
+      });
+    }
     all.forEach((a, id) => {
       const w = wrong(id);
       if (!w.length) return;

@@ -22,10 +22,11 @@ export class Journey {
     return level === 0 || this.chapters[level - 1] !== this.chapters[level];
   }
 
-  /** The chapter whose reunion page is due after winning `level`, or null when there is none or it was already seen. */
-  reunionAfter(level: number): number | null {
+  /** The chapter whose reunion page is due after winning `level`, or null when there is none or it was already seen. With a new pet in that level (`first`)
+   * it comes again: whoever saw it before M10 saw other friends on it. */
+  reunionAfter(level: number, first: boolean): number | null {
     const c = this.chapters[level];
-    return this.chapters[level + 1] !== c && !this.told.has(c) ? c : null;
+    return this.chapters[level + 1] !== c && (first || !this.told.has(c)) ? c : null;
   }
 
   /** The page (and its letter) is on screen: it will not come again. */

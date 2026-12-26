@@ -240,6 +240,7 @@
 .feeding .treat { transform: none; visibility: visible; transition: transform .45s cubic-bezier(.2, 1.5, .45, 1) .2s, visibility 0s; }
 .feeding .tray, .resting .tray, .ended .tray { transform: translate(-50%, 180%); }
 .ended .treat { transform: translateY(190%); visibility: hidden; }
+.resting [data-ui="pause"], .ended [data-ui="pause"] { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
 .ended .top { transform: translateY(-190%); transition: transform .4s ease-in; }
 
 /* The clinic: the same HUD with mint edges. */
@@ -257,6 +258,9 @@
   box-shadow: 0 0 0 calc(4 * var(--u)) var(--peach), 0 calc(7 * var(--u)) calc(16 * var(--u)) rgba(146, 72, 58, .32);
 }
 #ui .cloud img { padding: 13%; box-sizing: border-box; }
+.cloud.wish { width: calc(80 * var(--u)); height: calc(80 * var(--u)); margin: calc(-80 * var(--u)) 0 0 calc(-40 * var(--u)); }
+.cloud span { position: absolute; inset: 9%; }
+.cloud svg { display: block; width: 100%; height: 100%; }
 .cloud i { position: absolute; border-radius: 50%; background: #fffdfb; box-shadow: 0 0 0 calc(3 * var(--u)) var(--peach); }
 .cloud i:nth-of-type(1) { width: calc(15 * var(--u)); height: calc(15 * var(--u)); left: calc(-1 * var(--u)); bottom: calc(-7 * var(--u)); }
 .cloud i:nth-of-type(2) { width: calc(8 * var(--u)); height: calc(8 * var(--u)); left: calc(-13 * var(--u)); bottom: calc(-19 * var(--u)); }

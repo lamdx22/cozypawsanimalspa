@@ -3,9 +3,11 @@ export const BALANCE = {
   // Comfort
   COMFORT_START: 0.5,
   COMFORT_GAIN_TOTAL: 0.6, // chia đều cho số việc của cả level
+  COMFORT_PARTS: { bath: 4, fleece: 5, shed: 5, dull_shell: 5 } as { [type: string]: number | undefined }, // việc dài cộng dần theo từng phần bằng nhau: mỗi bước tắm 4 phần, mỗi luống len, mỗi hàng lông, mỗi ô mai. Tổng của một việc không đổi
   COMFORT_WRONG: 0.05,
   COMFORT_LOSE_AT: 0.001,
   DRAIN_SCALE: 1, // núm chỉnh độ khó cả game
+  DRAIN_IDLE_SEC: 8, // ngón cuối cùng rời màn hình chừng này thì Comfort ngừng tụt, chạm lại thì tụt tiếp
   STAR3: 0.7,
   STAR2: 0.4,
 
@@ -51,6 +53,8 @@ export const BALANCE = {
   // Vết lộ dần khi tắm (GDD mục 5): theo các điểm đếm nằm trong LIGHT_RADIUS quanh chính nó
   LIGHT_RADIUS: 0.1,
   LIGHT_WET: 0.5, // hết bọt mà lông còn ướt đẫm thì vết đậm chừng này; lông khô là 1
+  LIGHT_BARE: 0.85, // như trên, cho da trần (rùa): không có lông che, mà vết mờ trên da xanh thì thành màu bùn
+  LIGHT_HURTS: 0.6, // vết hiện rõ tới đây thì bé thấy đau, hết cười
   LIGHT_SEC: 0.5, // từ chưa thấy tới rõ hẳn không bao giờ nhanh hơn chừng này. Phần còn lại lúc tắm xong phải hiện hết trước REVEAL_DELAY_SEC
 
   // Chỗ bẩn hơn
@@ -68,18 +72,53 @@ export const BALANCE = {
   // Tầm với. Đơn vị 3D, hoặc px nhân k với k = min(rộng, cao) / 360
   REACH: 0.16,
   REACH_MIN_PX: 30,
+  TRACE_FROM_PX: 16, // nhân k; máy chậm: giữa hai khung ngón đi xa hơn chừng này thì khung đó được chơi thành từng bước 1/60 giây, theo đúng đường ngón đã đi
   RIM_PX: 8, // lúc tắm: ngón chạm chòm lông ngoài cùng (chóp tai), dưới đó không có da, thì tính là chạm vào trong chừng này
   PICK_PX: 34,
   FLEA_PX: 44,
   TREAT_STEP: false, // bước đút bánh cuối level (GDD mục 12). Tắt: việc cuối xong là `won` ngay, không có phase `treat`; bật lại thì chạy như cũ
   TREAT_PX: 60,
   TREAT_CALM_SEC: 0.9, // vừa xong vết cuối, tay còn đang vuốt dở thì chưa tính là đút bánh; cầm bánh từ nút thì được ngay
-  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 90, stinger: 40, splinter: 30 },
+  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 72, stinger: 40, splinter: 30 },
 
   // Kích thước vết, đơn vị 3D
   MUD_RADIUS: 0.13,
   GRIME_RADIUS: 0.11,
   TANGLE_RADIUS: 0.12,
+
+  // Câu đố nhẹ (M10_DESIGN mục 2)
+  PUZZLE_WRONG: 0.02, // Comfort mất mỗi lần sai
+  PUZZLE_WRONG_MAX: 0.06, // cả câu đố không mất quá chừng này
+  PUZZLE_DROP_AFTER: 2, // sai tới lần này thì lựa chọn sai vừa thử tự biến mất
+  PUZZLE_NUDGE_SEC: 6, // chừng này không tiến triển thì thứ đúng nhúc nhích, bé liếc về đó
+  PUZZLE_NUDGE_AGAIN_SEC: 3,
+  PUZZLE_HAND_SEC: 12, // bàn tay làm mẫu một bước
+  BOARD_EDGE_PX: 32, // chỗ chạm được của mảnh và lọ trên kệ cách mép dưới màn hình ít nhất chừng này: vuốt lên từ mép là về màn hình chính
+  // Ghép mảnh: khoảng cách tới giữa chỗ trống
+  FIT_ROOM_PX: 10, // chạm hụt ra ngoài mảnh chừng này vẫn nắm được
+  FIT_PX: 28, // gần tới mức này thì mảnh tự hút vào
+  FIT_LOOSE_PX: 46, // buông tay gần chỗ của nó tới mức này cũng tính là đúng
+  FIT_WRONG_PX: 40, // buông tay ở chỗ trống khác gần tới mức này là sai, xa hơn thì chỉ trượt về
+  FIT_LIFT_PX: 44, // mảnh nằm trên ngón tay chừng này để không bị che
+  FIT_TAP_PX: 16, // ấn vào mảnh nằm nghiêng mà ngón không rời xa hơn mức này: nhấc lên là mảnh xoay 90°, ấn bao lâu cũng được
+
+  // Gỡ dây. Mọi *_PX nhân k
+  VINE_PULL_PX: 60,
+  VINE_LEAST_PX: 20, // đầu dây nằm sát mép màn hình thì kéo ra tới mép là đủ, nhưng không ít hơn chừng này
+  VINE_TIGHT_PX: 26, // kéo sợi bị đè tới đây thì tính là sai một lần
+  VINE_GIVE: 0.035, // đơn vị 3D: sợi bị đè chỉ nhích được chừng này
+  VINE_END_PX: 40, // chạm cách đầu dây chừng này thì nắm được
+  VINE_BODY_PX: 15, // chạm vào thân dây thì cả sợi sáng lên
+
+  // Cắt len (M10_DESIGN mục 1). Các luống ở data/fleece.ts
+  SHEAR_OFF_PX: 40, // nhân k; lệch khỏi luống hơn chừng này thì tông đơ chạy không
+  SHEAR_STEPS: 28, // một luống chia chừng này khúc
+  SHEAR_BLADE: 0.045, // đơn vị 3D: lưỡi cắt tới chừng này trước và sau chỗ nó đứng
+  SHEAR_ENOUGH: 0.86, // cắt chừng này của một luống thì phần còn lại tự đi nốt
+  SHEAR_BITE_SEC: 0.09, // len dưới lưỡi ngắn hẳn lại sau chừng này
+  SHEAR_REST_SEC: 0.35, // phần tự đi nốt chạy từ lưỡi ra tới đầu luống trong chừng này
+  SHEAR_LEFT_SEC: 0.35, // rời một luống dở dang chừng này thì chỗ sót sáng lên
+  SHEAR_QUIET_SEC: 3, // đã bắt đầu cắt mà chừng này không cắt thêm được gì thì mọi luống còn lại sáng lên
 
   // Phòng khám. Mọi *_PX nhân k
   COTTON_PATH_PX: 200,
@@ -128,12 +167,50 @@ export const BALANCE = {
   LENS_RADIUS: 0.1,
   LENS_SEC: 0.7,
 
+  // Việc chăm sóc nhỏ (M10_DESIGN mục 1), mã ở src/play/jobs. Mọi *_PX nhân k
+  WIGGLE_COUNT: 6, // stuck: đổi bên chừng này lần thì xô lỏng
+  WIGGLE_PX: 36, // mỗi lần sang bên ít nhất chừng này
+  BUCKET_SLIP_PX: 50, // xô còn chặt mà nhấc quá chừng này thì tuột tay, rơi lại
+  BUCKET_LIFT_PX: 80,
+  EAR_TILT_DEG: 70, // sand_ear: nghiêng tai khỏi đầu chừng này thì cát chảy hết cỡ
+  EAR_SOFT_DEG: 45, // từ đây cát đã rỉ, chảy chậm
+  EAR_POUR_SEC: 1.8, // giữ cộng dồn cho mỗi tai
+  BREATHS: 3, // cough: số nhịp thở qua mặt nạ
+  BREATH_IN_SEC: 1.4,
+  BREATH_OUT_SEC: 1.4,
+  BREATH_HELD: 0.7, // áp mặt nạ chừng này phần của một lần hít thì tính
+  BREATH_LET_SEC: 0.45, // hít xong mà chưa nhấc ra trong chừng này thì mặt nạ bắt đầu mờ
+  MASK_PX: 62, // mặt nạ (hoặc ngón) cách miệng chừng này thì áp vào
+  POLISH_TURNS: 1.3, // dull_shell: số vòng cho một ô mai; một lần xoay tay đi được chừng 1,25 vòng vì quãng đường cũng tính
+  POLISH_PX: 600, // chà thẳng từng này px cũng bằng một vòng
+  POLISH_RADIUS: 0.15, // miếng đánh bóng làm sáng rộng chừng này, đơn vị 3D
+  STAIN_RADIUS: 0.16, // rinse: vòi và máy sấy rửa rộng chừng này trên bộ phận đang bẩn, đơn vị 3D
+  STAIN_RINSE_SEC: 0.7, // để một điểm ngay dưới vòi sạch hẳn
+  STAIN_DRY_SEC: 0.5,
+  STAIN_ENOUGH: 0.9, // sạch (hoặc khô) chừng này phần thấy được thì phần còn lại tự xong
+  STAIN_ENOUGH_LEAST: 0.72, // làm quá STAIN_SURE_SEC giây thì chừng này là đủ: không ai bị kẹt
+  STAIN_SURE_SEC: 7,
+  STAIN_MISSED: 0.1, // nhưng còn quá chừng này chưa hề được chạm tới (BATH_TOUCHED) thì vẫn đòi STAIN_ENOUGH: mảng bỏ sót không tự sạch
+  QUILL_PX: 44, // quill: kéo dọc theo gai chừng này thì tuột ra
+  QUILL_OFF_DEG: 35, // lệch khỏi chiều gai quá chừng này thì gai xù lên, không ra
+  QUILL_SHOW_AFTER: 2, // sau chừng này lần kéo lệch thì món đồ tự rướn dọc theo gai, chấm sáng chạy nhanh
+  SHED_STROKES: 5, // shed: số nhát chải
+  SHED_PX: 150, // mỗi hàng lông cần chừng này px chải xuống, nhát ngắn thì cộng dồn; không quá chiều cao thân bé trên màn hình
+  SHED_BACK_PX: 60, // không nhấc tay: đưa lược ngược lên chừng này thì được nhát kế
+  MELT_SEC: 1.0, // ice: gió ấm trên mỗi mặt băng, cộng dồn
+  LACE_HIT_PX: 22, // gash: đầu ruy băng cách lỗ dưới chừng này thì xỏ qua
+  LACE_PULL_PX: 50, // xỏ đủ lỗ rồi thì rút dây chừng này, hai mép khép lại
+  PEEL_WIDE: 0.3, // film: bề ngang miếng khô trên da, đơn vị thế giới; trên màn dọc 360 px là khoảng 70 px
+  PEEL_GRAB_PX: 26, // nắm được khi cách góc vênh dưới chừng này
+  PEEL_OFF_DEG: 60, // kéo lệch quá chừng này thì miếng chỉ căng ra
+  PEEL_TEAR_PX_PER_SEC: 900, // nhanh hơn thế thì rách, phần chưa bóc vẫn còn đó
+
   // Ngón cầm cán, không che đầu dụng cụ (tools/aim.ts)
   HOLD_FINGER_PX: 34, // từ mép đầu dụng cụ tới tâm ngón, ít nhất chừng này
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ; vòi sen, máy sấy: cách mép phải chừng này thì chỗ nước, gió đã tới tận mép
 
   // Sai dụng cụ
-  WRONG_DWELL_SEC: 0.4,
+  WRONG_DWELL_SEC: 0.8, // ấn thử rồi nhấc sớm hơn thế thì chỉ ngơ ngác, không trừ: trẻ nhỏ ấn 0,5 tới 1 giây
   WRONG_BUBBLE_SEC: 1.6,
 
   // Bọ
@@ -156,16 +233,21 @@ export const BALANCE = {
   QUEST_NEWS_SEC: 2.6, // tự mở khi có dòng mới
   QUEST_DONE_SEC: 1.7, // dòng vừa xong còn hiện chữ
   REVEAL_DELAY_SEC: 0.3,
-  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống. Trước đó bé nhai bánh; TREAT_STEP tắt thì bé nhìn người chơi và vui lên, chạm vào không bỏ qua được
+  WIN_PRESENT_SEC: 0.9, // phụ kiện rơi xuống. Trước đó bé nhai bánh; TREAT_STEP tắt thì bé nhìn người chơi và vui lên
+  WIN_SKIP_SEC: 1.6, // từ đây chạm vào thì ra thẻ thắng ngay. Trước đó tay có khi còn đang làm dở việc cuối
   AFTER_PRINT_SEC: 0.7, // ảnh "After" chụp sau khi phụ kiện bắt đầu rơi chừng này
   WIN_CARD_DELAY_SEC: 2.4,
   LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống
   LOSE_CARD_DELAY_SEC: 1.6,
 
-  // Gợi ý khi người chơi không làm được việc gì
+  // Gợi ý khi người chơi không làm được việc gì. Tính từ lần cuối có việc nhích lên, dù ngón có đang chạm hay không
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HINT_HAND_SEC: 20, // level nào cũng vậy: tới đây thì bàn tay làm mẫu, không ai phải ngồi mãi mà không biết làm gì
+  HINT_CALM_SEC: 0.4, // ngón vừa rời màn hình chừng này thì bàn tay mới hiện, để không chớp giữa hai cái chạm
+  HAND_MORE: 1.3, // bàn tay làm mẫu luôn làm quá mức game đòi chừng này lần (quãng đường, thời gian giữ, số vòng, số lần): chép hụt một chút vẫn xong
+  HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước: bước này nó tới sớm chừng này, ở level nào và câu đố nào cũng vậy
 
   GARDEN_SLOTS: 12,
 } as const;

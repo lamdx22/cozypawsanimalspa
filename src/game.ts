@@ -5,6 +5,7 @@ import type { Group, Object3D } from 'three';
 import './ui/style.css';
 import './ui/story.css';
 import { createFalconEvents, type FalconGame } from './falcon-game';
+import { BALANCE as B } from './data/balance';
 import { LEVELS, type StationId, type ToolId } from './data/levels';
 import { GameAudio } from './core/audio';
 import { loadProps, makeProp } from './core/props';
@@ -22,13 +23,17 @@ import { XRay } from './fx/xray';
 import { Garden } from './garden/garden';
 import { Level, type World } from './level';
 import { loadPet } from './pet/model';
+import { loadShards } from './pet/shards';
 import { prepareQuack } from './story/photo';
+import { FRONT } from './play/shelf';
 import { Story } from './story/story';
 import { Toolbox } from './tools/toolbox';
 import { Cards } from './ui/cards';
+import { ACTS } from './data/gestures';
 import { Hand } from './ui/hand';
 import { Hud } from './ui/hud';
 import { prepareIcons } from './ui/icons';
+import { Meter } from './ui/meter';
 import { Wipe } from './ui/wipe';
 
 const events = createFalconEvents();
@@ -58,6 +63,7 @@ const dim = layer('dim');
 const curtain = layer('curtain');
 root.append(dim);
 const cards = new Cards(root, () => audio.ui());
+const meter = Meter.wanted() ? new Meter(document.body, stage, () => ({ level: level && level.index + 1, layers: level && level.pet.furU.uShells.value })) : null;
 
 let hud: Hud;
 let hand: Hand;
@@ -69,6 +75,9 @@ const held = { menu: false, shell: false }; // who stops the game: the pause car
 let paused = false;
 let place = 0; // every change of place cancels loads still on the way
 let stale = false; // the tray or the room changed: frame the pet again
+const framed: { lo: number; hi: number; board: number | null } = { lo: 0, hi: 0, board: null }; // the heights the camera shows, as the level asked last time
+/** From the middle to the tips of the vines round a pet, or to the last bottle, world units. */
+const PUZZLE_HALF = 0.68;
 let firstTime = false; // the pet just won was never saved before
 let leading = false; // the first level of a new player: the tray shows whose turn it is
 let fresh: number | null = null; // the pet just won, until the garden has shown it arriving
@@ -79,7 +88,7 @@ const fixtures = new Set<Object3D>(); // what stays in the scene from one place 
 const TOOL_IDS = [...new Set<ToolId>(LEVELS.flatMap((l) => l.visits.flatMap((v) => v.tray)))];
 
 const ready: Promise<Record<StationId, Group>> = (async () => {
-  const [spa, clinic] = await Promise.all([buildRoom('spa'), buildRoom('clinic'), loadProps(), document.fonts?.load('700 20px Fredoka').catch(() => undefined)]);
+  const [spa, clinic] = await Promise.all([buildRoom('spa'), buildRoom('clinic'), loadProps(), loadShards(), document.fonts?.load('700 20px Fredoka').catch(() => undefined)]);
   const rooms: Record<StationId, Group> = { spa, clinic };
   const chips = new Chips();
   spa.add(water.mesh);
@@ -107,6 +116,7 @@ const ready: Promise<Record<StationId, Group>> = (async () => {
   story = new Story({ root, hud, stage, audio, save, box, level: () => level });
   world = {
     stage, foam, drops, sprites, chips, strands, xray, glass, water, audio, tweens, box, hud, hand, wipe, save,
+    talks: (over) => story.talks(over),
     showRoom: (station) => {
       spa.visible = station === 'spa';
       clinic.visible = station === 'clinic';
@@ -155,6 +165,8 @@ async function enterLevel(index: number): Promise<void> {
   leave();
   save.load();
   story.load();
+  const back = save.restart();
+  if (back !== null && back !== i) return enterLevel(back);
   audio.setSound(save.sound);
   audio.setMusic(save.music);
   leading = i === 0 && !save.stars[0];
@@ -194,7 +206,7 @@ function goOn(won: number): void {
   hud.hide();
   audio.setSong('garden');
   const on = () => call(save.after(won), () => void openGarden());
-  if (!story.meet(won, on)) on();
+  if (!story.meet(won, firstTime, on)) on();
 }
 
 /** A postcard: the level starts when the player answers it. */
@@ -237,6 +249,7 @@ function hold(who: keyof typeof held, on: boolean): void {
     for (const a of frozen) if (on) a.pause(); else if (a.playState === 'paused') a.play();
   }
   paused = held.menu || held.shell;
+  level?.stir();
   audio.halt(paused || document.hidden);
   FalconSDK.pause.setOverlay(paused);
 }
@@ -267,11 +280,24 @@ async function openGarden(): Promise<void> {
   // Nobody home yet: the hand shows where friends come from.
   if (!garden.count) tweens.after(0.8, () => {
     const at = cards.playPx();
-    if (at) hand.show({ kind: 'tap', tool: '', from: null, to: at, out: 1, k: Math.min(stage.width, stage.height) / 360 });
+    if (at) hand.show({ act: ACTS.tap, tool: '', from: null, to: at, k: Math.min(stage.width, stage.height) / 360 });
   });
 }
 
 // ---- layout ------------------------------------------------------------------------------------------------------
+
+/** From here a level is seen. */
+const EYE = new Vector3(0, 1.22, 4.6);
+
+/** How low the picture has to begin for the foot of a board `y` high, in front of the pet, to be on its lower edge. */
+function under(y: number, hi: number): number {
+  let lo = y;
+  for (let i = 0; i < 6; i++) {
+    const m = (lo + hi) / 2, dy = EYE.y - m, vy = y - EYE.y, vz = FRONT - EYE.z;
+    lo = m - (Math.hypot(dy, EYE.z) * (vy * EYE.z - vz * dy)) / (vy * dy + vz * EYE.z);
+  }
+  return lo;
+}
 
 function relayout(snap: boolean): void {
   if (!hud) return;
@@ -291,13 +317,20 @@ function relayout(snap: boolean): void {
       snap,
     );
   } else if (level) {
-    const clear = hud.insets(), { top, half } = level.pet.model;
+    const clear = hud.insets(), { half } = level.pet.model;
+    level.look();
+    Object.assign(framed, level.view);
+    const { hi, close, board } = level.view, boxW = Math.max(1.34, half * 2 + 0.2);
+    let { lo } = level.view;
+    if (board !== null) {
+      // Nothing to touch where the phone takes the finger for itself. The tray leaves that room anyway.
+      if (landscape) clear.bottom += B.BOARD_EDGE_PX + 7 * u;
+      lo = Math.min(lo, under(board, hi));
+    }
     stage.setInsets(clear, snap);
-    // Everything from the front edge of the tub to the tips of the ears, on any screen.
-    const lo = -0.12, hi = top + 0.06, boxW = Math.max(1.34, half * 2 + 0.2);
-    stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: new Vector3(0, 1.22, 4.6), boxW, boxH: hi - lo }, snap ? 0 : 3);
+    stage.frame({ look: new Vector3(0, (lo + hi) / 2, 0), from: EYE.clone(), boxW, boxH: hi - lo }, snap ? 0 : 3);
     const px = Math.min((width - clear.left - clear.right) / boxW, (height - clear.top - clear.bottom) / (hi - lo));
-    story.resize(landscape, width / 2 - half * px);
+    story.resize(landscape, width / 2 - half * px, width / 2 - (close ? Math.max(half, PUZZLE_HALF) : half) * px);
   }
 }
 
@@ -318,10 +351,11 @@ function grab(e: PointerEvent): void {
   level?.down(e.clientX, e.clientY);
 }
 
-function release(): void {
+/** `lifted`: by the player. A pause or a phone call takes the finger away as well. */
+function release(lifted = false): void {
   if (pointer === null) return;
   pointer = null;
-  level?.up();
+  level?.up(lifted);
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -331,12 +365,14 @@ canvas.addEventListener('pointerdown', (e) => {
   if (inGarden) {
     if (e.isPrimary && !story.open) tapGarden(e.clientX, e.clientY);
   } else if (level && !covered() && pointer === null) {
-    if (e.isPrimary && story.quests.press(e.clientX, e.clientY)) onQuest = e.pointerId;
-    else grab(e);
+    if (e.isPrimary && story.quests.press(e.clientX, e.clientY)) {
+      onQuest = e.pointerId;
+      level.stir();
+    } else grab(e);
   }
 });
 window.addEventListener('pointermove', (e) => {
-  if (e.pointerId === pointer) level?.move(e.clientX, e.clientY);
+  if (e.pointerId === pointer) level?.move(e.clientX, e.clientY, e.getCoalescedEvents?.().slice(0, -1)); // the last one is `e` itself
   // A stroke that begins on a quest line belongs to the pet from where it leaves the line.
   else if (e.pointerId === onQuest && !story.quests.over(e.clientX, e.clientY)) {
     onQuest = null;
@@ -345,9 +381,9 @@ window.addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => {
   if (e.pointerId === onQuest) onQuest = null;
-  if (e.pointerId === pointer) release();
+  if (e.pointerId === pointer) release(type === 'pointerup');
 });
-window.addEventListener('blur', release);
+window.addEventListener('blur', () => release());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) release();
@@ -367,7 +403,7 @@ let last = 0;
 let leadIn = 0;
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  const real = (now - last) / 1000;
+  const real = (now - last) / 1000, began = meter ? performance.now() : 0;
   last = now;
   const dt = Math.min(Math.max(real, 0), 1 / 20);
   stage.measure(real);
@@ -381,6 +417,7 @@ function frame(now: number): void {
     }
     world.wipe.update(dt);
     if (stale) relayout(true);
+    else if (level && (level.view.lo !== framed.lo || level.view.hi !== framed.hi || level.view.board !== framed.board)) relayout(false);
     if (inGarden) garden.update(dt);
     ambience(dt);
     foam.update(dt, level?.pet ?? null);
@@ -393,6 +430,7 @@ function frame(now: number): void {
     audio.update();
   }
   stage.render();
+  meter?.frame(real, performance.now() - began);
 }
 
 let drift = 0;
@@ -433,6 +471,11 @@ declare global {
   interface Window { __COZY__?: { state(): unknown; finger(at: [number, number][]): [number, number][] } }
 }
 
+const puzzle = () => {
+  const p = level?.puzzle();
+  return p ? { ...p, options: p.options.map(({ at, to, area, ...o }) => ({ ...o, screen: share(at), ...(to && { to: share(to) }), ...(area && { area: area.map(share) }) })) } : null;
+};
+
 window.__COZY__ = {
   /** Where to touch so that the tool in hand works at these places, both in shares of the screen. */
   finger: (at) => at.map(([x, y]) => (level ? share(level.fingerAt(x * stage.width, y * stage.height)) : [x, y])),
@@ -445,8 +488,9 @@ window.__COZY__ = {
     tool: level?.tool ?? null,
     visit: level?.visit ?? 0,
     station: level?.station ?? null,
-    ailments: (level?.inspect() ?? []).map(({ at, todo, limb, finger, ...a }) => ({ ...a, screen: at && share(at), ...(todo && { todo: todo.map(share) }), ...(limb && { limb: limb.map(share) }), ...(finger && { finger: finger.map(share) }) })),
+    ailments: (level?.inspect() ?? []).map(({ at, todo, limb, finger, job, ...a }) => ({ ...a, screen: at && share(at), ...(todo && { todo: todo.map(share) }), ...(limb && { limb: limb.map(share) }), ...(finger && { finger: finger.map(share) }), ...(job && { job: { ...job, path: job.path.map(share) } }) })),
     peek: level?.peek() ?? [],
+    puzzle: puzzle(),
     quests: story?.lines() ?? [],
     tools: level ? hud.tools().map((t) => ({ id: t.id, screen: share(t.at) })) : [],
     petMouth: level ? share(level.mouthPx()) : [0, 0],

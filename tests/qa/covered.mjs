@@ -1,9 +1,5 @@
 // Which wounds hide behind the open quest list or Quack's bubble, at the start and at the twist, and for how long. Usage: covered.mjs [P|L] [levels ...]
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT } from './lib.mjs';
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8'), from = md.indexOf('export const LEVELS');
-const LEVELS = new Function('return ' + md.slice(md.indexOf('= [', from) + 2, md.indexOf('\n];', from) + 2))();
+import { connect, serve, sleep, Report, LEVELS } from './lib.mjs';
 const c = await connect(), srv = await serve(), r = new Report('covered');
 const [way = 'P', ...nums] = process.argv.slice(2), [w, h] = way === 'L' ? [960, 540] : [540, 960];
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];

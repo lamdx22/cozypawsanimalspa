@@ -5,7 +5,7 @@ COAT = dict(base='#B9A084', second='#F6ECDD', accent='#4A392E', iris='#A8A64E')
 
 
 def build():
-    pet = Pet('kitten', COAT, {'nose': '#C4796F', 'jaw': '#F3E7D6', 'brow': '#C8B297', 'lid': '#B39A7E', 'lid_second': '#EADCC8', 'eye_shine': '#C9CC9A',
+    pet = Pet('kitten', COAT, {'nose': '#C4796F', 'jaw': '#F3E7D6', 'brow': '#5E4A38', 'lid': '#B39A7E', 'lid_second': '#EADCC8', 'eye_shine': '#C9CC9A',
                                'lash': '#2B1F1B', 'mouth': '#4A302B', 'claw': '#E9DCCB', 'eye_ball': '#2B2A1C'})
     pet.head_dz, pet.head_k, pet.size = -0.226, 1.34, 1.19
     pet.sad = dict(lid=17, tilt=15, brow=32, ear=(8, 34, 22))
@@ -22,7 +22,7 @@ def build():
     head = pet.eyes(base, 0.086, 0.775, r=0.070, a=0.0535, w=0.0428, up=36, down=32, cant=5, yaw=0.80, pitch=0.12, tear=4, rnd=2.5, skew=8, k=0.02)
     pet.build_eyes(iris=43, pupil=30, slit=0.70, seg=24, liner=0.0030, gsize=8.0, corner=0.2, lid_mat='lid_second')
     pet.happy_eyes(r=0.0030)
-    pet.brows(head, dz=0.020, w=0.017, n=5, length=0.026, r=0.0030)
+    pet.brows(head, dz=0.020, wide=0.64, thick=0.0068, arch=0.0100, slope=-0.20, drop=0.004)
 
     nose_c = V3(0, -0.208, 0.741)
     f = Sdf().add2(ell(nose_c + V3(0.0085, 0, 0.003), (0.0125, 0.011, 0.0085)), 0.008)

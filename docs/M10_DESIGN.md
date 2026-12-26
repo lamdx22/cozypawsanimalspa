@@ -80,14 +80,14 @@ Bốn kiểu, mỗi kiểu ba mức. Tất cả diễn ra trên người bé ho�
 **Luật chung**
 - Từ cú chạm đầu tiên tới khi giải xong, Comfort **không tụt theo thời gian**: được nghĩ thoải mái.
 - Sai trừ 0.02 (`PUZZLE_WRONG`), mỗi câu đố tối đa 0.06 (`PUZZLE_WRONG_MAX`). Sai hai lần thì một lựa chọn sai tự biến mất.
-- 6 s không tiến triển: thứ đúng nhúc nhích và bé liếc về phía đó. 12 s: bàn tay làm mẫu **một** bước. Lần đầu gặp mỗi kiểu, bàn tay làm mẫu ngay một bước.
+- 6 s không tiến triển: thứ đúng nhúc nhích và bé liếc về phía đó. 12 s: bàn tay làm mẫu **một** bước; vừa phải nhờ nó ở bước trước thì 4 s (GDD mục 11). Lần đầu gặp mỗi kiểu, bàn tay làm mẫu ngay một bước.
 - Không bao giờ chỉ phân biệt bằng màu: luôn kèm hình, vì có người mù màu.
 - Dữ liệu cố định, không ngẫu nhiên, để QA lặp lại được.
 
 | Kiểu | Phải nghĩ gì | Làm bằng tay | Mức 1 | Mức 2 | Mức 3 | Công |
 |---|---|---|---|---|---|---|
 | **Gỡ dây** `vines` | Sợi nào nằm trên cùng? | `tweezers` kéo đầu dây ra 60 px, sợi tuột ra. Kéo sợi bị đè: dây siết lại, chỗ bị đè loé sáng | 3 sợi khác màu, chồng thẳng hàng. 12 s | 5 sợi, hai sợi cùng màu, có lúc hai sợi cùng rút được. 17 s | 7 sợi, vài sợi quấn hai vòng nên đè ở hai chỗ khác nhau. 22 s | vừa |
-| **Ghép mảnh** `shell`, `bones`, `locket` | Mảnh nào vừa chỗ nào? | `glove` kéo mảnh vào chỗ trống, cách dưới 28 px thì hút vào. Sai chỗ thì trượt về | 3 mảnh to, hình khác hẳn. 12 s | 4 mảnh, hai mảnh gần giống, phải nhìn vân nối qua mép. 17 s | 5 mảnh cộng một mảnh thừa, có mảnh nằm nghiêng, chạm để xoay. 22 s | vừa; xương và mặt dây thêm 1 mỗi thứ |
+| **Ghép mảnh** `shell`, `bones`, `locket` | Mảnh nào vừa chỗ nào? | `glove` kéo mảnh vào chỗ trống, cách dưới 28 px thì hút vào. Sai chỗ thì trượt về | 3 mảnh to, hình khác hẳn. 12 s | 4 mảnh, hai mảnh gần giống, phải nhìn vân nối qua mép. 17 s | 5 mảnh cộng một mảnh thừa, có mảnh nằm nghiêng, chạm để xoay, kéo thẳng vào đúng chỗ thì nó tự xoay (GDD mục 4). 22 s | vừa; xương và mặt dây thêm 1 mỗi thứ |
 | **Tìm bệnh** `germ` | Con vi trùng này trông thế nào? | `magnifier` soi chỗ đau, thấy vi trùng; chạm lọ có đúng hình đó. Lọ rót vào `syrup` hoặc `ointment` | 3 lọ: sao, tròn, trăng. 10 s | 4 lọ, cùng là sao nhưng khác số chấm. 15 s | Hai con khác nhau, chọn lọ có cả hai hình; rời kính là chúng trốn, phải nhớ. 20 s | nhỏ |
 | **Pha thuốc** `mix` | Màu này do hai màu nào? | Chạm lọ để rót vào bát. Đúng màu thì đổ sang `syrup` hoặc `ointment`. Sai thì bát ợ một bong bóng rồi cạn | 3 lọ đỏ, vàng, xanh; rót 2. Cam, tím hoặc xanh lá. 12 s | Thêm lọ trắng; rót 2. Có cả màu nhạt. 16 s | 4 lọ, rót 3. Màu đào, tím nhạt hoặc xanh mạ. 22 s | vừa |
 
@@ -98,7 +98,7 @@ Phần dùng chung (gợi ý, luật sai, `state()`) thêm 1 điểm. Mức 3 c�
 1. **Gỡ dây, mức 2, level 18.** Năm sợi cỏ biển A tới E. A đè B và C; B và C cùng đè D; D đè E.
    Nhìn: chỉ A không bị gì đè. Kéo A. Giờ B và C đều tự do: kéo cái nào trước cũng được. Rồi D, rồi E. Nếu kéo D ngay từ đầu: dây siết, chỗ B và C đè lên D loé sáng, trừ 0.02, người chơi thấy ngay phải gỡ B và C trước.
 2. **Ghép mảnh, mức 3, level 30.** Mặt dây trái tim vỡ năm mảnh, trên bàn có sáu.
-   Hai mảnh có mép cong tròn là hai vai trái tim: đặt trước. Mảnh nhọn là đáy. Còn hai mảnh giữa mang hai nửa chữ L: chạm một mảnh để xoay cho nét chữ liền nhau rồi đặt vào. Mảnh thứ sáu không có nét chữ, không khớp mép nào: đó là mảnh thừa. Ghép xong, trái tim mở ra, trong có hình Quack.
+   Hai mảnh có mép cong tròn là hai vai trái tim: đặt trước. Mảnh nhọn là đáy. Còn hai mảnh giữa mang hai nửa chữ L: chạm một mảnh để xoay cho nét chữ liền nhau rồi đặt vào, hoặc đặt luôn vào đúng chỗ cho nó tự xoay. Mảnh thứ sáu không có nét chữ, không khớp mép nào: đó là mảnh thừa. Ghép xong, trái tim mở ra, trong có hình Quack.
 3. **Tìm bệnh, mức 2, level 27.** Soi trán bé thấy vi trùng hình sao có ba chấm.
    Trên bàn có bốn lọ: sao ba chấm, sao năm chấm, tròn ba chấm, trăng. Loại tròn và trăng vì sai hình, đếm chấm để bỏ sao năm. Chạm sao ba chấm, thuốc rót đầy thìa siro.
 4. **Pha thuốc, mức 2, level 29.** Bong bóng nghĩ hiện thìa thuốc màu hồng. Trên bàn có đỏ, vàng, xanh, trắng.

@@ -385,6 +385,11 @@
   .quack { bottom: calc(var(--low-safe) + 6 * var(--u)); }
   .q-bubble { max-width: calc(206 * var(--u)); padding-inline: calc(12 * var(--u)); }
   .q-bubble p { font-size: calc(14.5 * var(--u)); }
+  .quack.stack { flex-direction: column-reverse; align-items: flex-start; }
+  .quack.stack .q-duck { width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
+  .quack.stack .q-bubble { margin: 0 0 calc(9 * var(--u)) calc(4 * var(--u)); transform-origin: calc(24 * var(--u)) calc(100% + 12 * var(--u)); }
+  .quack.stack .q-bubble::before { left: calc(16 * var(--u)); bottom: calc(-9 * var(--u)); transform: rotate(-52deg) skewX(16deg); }
+  .quack.stack p { font-size: calc(13.5 * var(--u)); }
 
   .page-veil { --u: min(100vh / 360, 100vw / 640, 1.5px); }
   .postcard { display: grid; grid-template-columns: auto 1fr; align-items: center; width: calc(560 * var(--u)); }

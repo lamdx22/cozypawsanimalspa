@@ -13,13 +13,15 @@ import type { XRay } from '../fx/xray';
  * How a tool is held: its place relative to the touched point (x right, y up, z to the camera), what it faces, and how
  * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts.
  * `spot` is for tools that work from afar: the finger holds the point `by` of the model at FRONT, and what comes out, `dip`
- * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line.
+ * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line. `front` brings a tool that
+ * share of the way to the eye and makes it as much smaller: it looks the same, but the rim of the tub is behind it.
  */
 interface Grip {
   at: [number, number, number];
   face: 'skin' | 'spot' | 'camera' | 'lens';
   scale: number;
   turn?: number;
+  front?: number;
   by?: [number, number, number];
   dip?: number;
   hang?: boolean;
@@ -44,6 +46,11 @@ const HOLD: Record<ToolId, Grip> = {
   stethoscope: { at: [0, 0, 0.045], face: 'skin', scale: 0.82 },
   eyedrops: { at: [0, 0.1, 0.12], face: 'camera', scale: 0.8 },
   magnifier: { at: [0, 0, 0.2], face: 'lens', scale: 0.85, turn: -Math.PI * (140 / 180) },
+  glove: { at: [0, 0, 0.06], face: 'camera', scale: 0.85 },
+  polish: { at: [0, 0, 0.05], face: 'skin', scale: 0.8 },
+  mist: { at: [0, 0, 0.03], face: 'camera', scale: 0.85 },
+  ribbon: { at: [0, 0, 0.05], face: 'camera', scale: 0.65, turn: Math.PI },
+  clipper: { at: [0, 0, 0.035], face: 'skin', scale: 0.85, turn: 0, front: 0.13 },
 };
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** World z where a tool that works from afar is held: every pet in the tub ends at 0.51, so it never runs into one. */
@@ -66,6 +73,8 @@ export class Toolbox {
   private mercury: Mesh | null = null;
   private liquid: Mesh | null = null;
   private readonly bud = makePropMaterial();
+  private bag: Mesh | null = null;
+  private readonly film = makePropMaterial();
   private id: ToolId | null = null;
   private vis = 0;
   private readonly pos = new Vector3(0.3, 0.3, 0.9);
@@ -90,6 +99,11 @@ export class Toolbox {
   syrup = 1;
   /** 0..1 how dirty the cotton is. */
   stain = 0;
+  /** World point it is drawn to this frame: the mask sits on the mouth, wherever exactly the finger is. */
+  cling: Vector3 | null = null;
+  /** 0..1 how full the bag of the mask is, and how fogged up it is. */
+  air = 0.4;
+  fog = 0;
   /** 0..1 the ice pack does not like to be waved about. */
   shake = 0;
 
@@ -130,6 +144,13 @@ export class Toolbox {
     });
     part('syrup', 'syrup', (m) => { this.liquid = m; });
     part('cotton', 'tip', (m) => { m.material = this.bud; });
+    part('mist', 'bubble', (m) => {
+      this.film.transparent = true;
+      this.film.opacity = 0.8;
+      m.material = this.film;
+      m.renderOrder = 3;
+      this.bag = m;
+    });
     this.glasses.stethoscope = new Vector3(0, 0, 0.02);
     this.nozzles.shower = propAnchor('tool_shower', 'a_shower_nozzle', [0, 0.06, 0.08]);
     this.nozzles.dryer = propAnchor('tool_dryer', 'a_dryer_nozzle', [0, 0.03, 0.09]);
@@ -193,6 +214,7 @@ export class Toolbox {
         if (far) this.point(h, s, this.nozzles[this.id]!);
         else P.copy(TOUCH).addScaledVector(N, h.at[2]);
       }
+      if (this.cling) P.lerp(this.cling, 0.92);
       if (fresh) {
         this.pos.copy(P);
         this.last.copy(P);
@@ -227,15 +249,19 @@ export class Toolbox {
     if (this.id === 'shower' || this.id === 'dryer') m.rotation.z = Math.sin(this.t * 34) * 0.012 * rub;
     if (this.id === 'icepack') m.rotation.z = Math.sin(this.t * 31) * 0.14 * this.shake;
     this.shake = 0;
+    if (this.id === 'clipper') m.position.set(Math.sin(this.t * 173) * 0.003 * rub, Math.sin(this.t * 211) * 0.0025 * rub, 0);
     if (h.turn !== undefined) m.rotation.z = h.turn + this.swing;
     this.parts();
-    g.scale.setScalar(s);
+    g.position.lerp(eye, h.front ?? 0);
+    g.scale.setScalar(s * (1 - (h.front ?? 0)));
     g.updateMatrixWorld(true);
     const nz = this.nozzles[this.id];
     if (nz) this.nozzle.copy(nz).applyMatrix4(m.matrixWorld);
     else this.nozzle.copy(this.pos);
     const glass = this.glasses[this.id];
     if (glass) this.lens.copy(glass).applyMatrix4(m.matrixWorld);
+    this.cling = null;
+    this.fog = 0;
   }
 
   /**
@@ -268,6 +294,10 @@ export class Toolbox {
     else if (this.id === 'syrup' && this.liquid) {
       this.liquid.visible = this.syrup > 0.03;
       this.liquid.scale.setScalar(0.4 + 0.6 * this.syrup);
+    } else if (this.id === 'mist' && this.bag) {
+      this.bag.scale.setScalar(0.75 + this.air * 0.85);
+      this.film.color.setRGB(0.36 + this.fog * 0.64, 0.8 + this.fog * 0.2, 1);
+      this.film.opacity = 0.8 + this.fog * 0.2;
     } else if (this.id === 'cotton') this.bud.color.setRGB(1 - this.stain * 0.3, 1 - this.stain * 0.42, 1 - this.stain * 0.52);
   }
 }

@@ -64,7 +64,7 @@ if (want('C-07')) {
 if (want('C-09')) {
   const g = await open(10); await sleep(3200); await g.shot('C09_hidden');
   let a = await g.a(0); const c0 = (await g.st()).comfort, t0 = Date.now(), p = a.screen;
-  await g.tool('tweezers'); await g.hold(...p, 700); let s = await g.st();
+  await g.tool('tweezers'); await g.hold(...p, 1000); let s = await g.st();
   r.ok('C-09 hidden: tweezers do nothing, no punishment', a.stage === 'hidden' && s.ailments[0].stage === 'hidden' && near(s.comfort, c0 - (0.0038 * (Date.now() - t0)) / 1000), { stage: s.ailments[0].stage, from: c0, to: s.comfort });
   await g.tool('magnifier'); await g.down(...(await at(g, 0))); await sleep(450); await g.shot('C09_glass'); await sleep(550); await g.shot('C09_glass_found'); await g.up(); await sleep(400);
   a = await g.a(0); r.ok('C-09 1 s of magnifier: found', a.stage === 'found', a.stage); await g.shot('C09_found');
@@ -110,7 +110,7 @@ if (want('C-12')) {
 }
 if (want('C-16')) {
   const g = await open(15); let p = await at(g, 0), s = await g.st(); const c0 = s.comfort;
-  await g.tool('wrap'); await g.hold(...p, 700); await sleep(80); s = await g.st();
+  await g.tool('wrap'); await g.hold(...p, 1000); await sleep(80); s = await g.st();
   r.ok('C-16 wrap on a bump: -0.05, icepack', near(s.comfort, c0 - 0.05, 0.012) && (await thought(g)) === 'icepack', { from: c0, to: s.comfort, thought: await thought(g) });
   await g.shot('C16_wrong'); await sleep(900);
   await g.tool('icepack'); p = await at(g, 0); await g.down(...p); await sleep(1500); const half = await g.a(0); await g.shot('C16_half'); await sleep(1500); await g.up(); await sleep(300);

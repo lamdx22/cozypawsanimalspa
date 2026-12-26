@@ -2,7 +2,8 @@
 // is combed out there, whether soap may cover the spot, and how high the foam may stand on it.
 import { Box3, BufferAttribute, DynamicDrawUsage, Sphere, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
-import { BONES, type BoneId, type PetModel } from './model';
+import { makeOf } from './hide';
+import { BONES, LIDS, type BoneId, type PetModel } from './model';
 
 const PRESS = 0, COMBED = 1, SOAPED = 2, HIGH = 3;
 /** Hair lies flat this far around a prop, and stands again a little further out. */
@@ -31,8 +32,9 @@ export class Nap {
   /** Strokes of the brush so far, per hair. */
   private readonly work: Float32Array;
 
-  constructor(model: PetModel) {
-    this.fur = model.fur;
+  /** `body` is where things will lie on the pet: its coat, or what is under its wool. */
+  constructor(model: PetModel, body: BufferGeometry) {
+    this.fur = body;
     this.still = models.get(model.fur) ?? study(model);
     models.set(model.fur, this.still);
     const n = model.fur.getAttribute('position').count;
@@ -57,11 +59,16 @@ export class Nap {
 
   /** Something lies on these rest-pose points of one part and flattens the hair; returns the setter, 0..1. */
   press(bone: BoneId, points: Float32Array): (amount: number) => void {
+    return this.pressAt(bone, (p) => 1 - smooth(FLAT, STANDS, nearest(points, p.x, p.y, p.z)));
+  }
+
+  /** The same by a rule: how flat the hair at a rest-pose point of that part lies, 0..1. */
+  pressAt(bone: BoneId, share: (at: Vector3) => number): (amount: number) => void {
     const pos = this.fur.getAttribute('position'), tag = this.fur.getAttribute('aBone'), b = BONES.indexOf(bone);
     const at: number[] = [], weight: number[] = [];
     for (let i = 0; i < pos.count; i++) {
       if (tag.getX(i) !== b) continue;
-      const w = 1 - smooth(FLAT, STANDS, nearest(points, pos.getX(i), pos.getY(i), pos.getZ(i)));
+      const w = share(P.fromBufferAttribute(pos, i));
       if (w <= 0) continue;
       at.push(i);
       weight.push(w);
@@ -153,19 +160,21 @@ function study(model: PetModel): Still {
   // Of the cube around a ball the sphere is too wide by the root of three.
   for (const b of balls) b.radius /= Math.sqrt(3);
   const faces = Float32Array.from(face), paws = Float32Array.from(pads), n = pos.count;
+  const inner = makeOf(fur).bare;
   const out: Still = { soaped: new Float32Array(n).fill(1), high: new Float32Array(n).fill(1), padded: new Uint8Array(n) };
   for (let i = 0; i < n; i++) {
     const name = BONES[tag.getX(i)];
-    if (name === 'head') {
+    if (tag.getX(i) >= LIDS) out.soaped[i] = out.high[i] = 0;
+    else if (name === 'head') {
       let d = nearest(faces, pos.getX(i), pos.getY(i), pos.getZ(i));
       // The skin behind an eyeball shows when the eye smiles.
       for (const b of balls) d = Math.min(d, Math.max(0, b.distanceToPoint(P.fromBufferAttribute(pos, i))));
       out.soaped[i] = smooth(FACE.bare, FACE.soaped, d);
       out.high[i] = smooth(FACE.bare, FACE.high, d);
-    } else if (name.startsWith('ear')) {
+    } else if (name.startsWith('ear') && inner > 0) {
       // The inside of an ear is told by its short hair.
-      out.soaped[i] = smooth(0.04, 0.3, mask.getW(i));
-      out.high[i] = smooth(0.1, 0.6, mask.getW(i));
+      out.soaped[i] = smooth(0.16 * inner, 1.2 * inner, mask.getW(i));
+      out.high[i] = smooth(0.4 * inner, 2.4 * inner, mask.getW(i));
     } else if (paws.length && /^(arm|leg)_/.test(name)) {
       const d = nearest(paws, pos.getX(i), pos.getY(i), pos.getZ(i));
       out.high[i] = smooth(PADS.low, PADS.high, d);

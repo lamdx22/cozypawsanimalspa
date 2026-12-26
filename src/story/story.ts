@@ -1,5 +1,6 @@
 // The storyteller: listens to the level and runs everything the story shows, from Quack's first line to the letter.
 // The level knows nothing of it; game.ts only asks for a page and says where its buttons lead.
+import type { Box2 } from 'three';
 import { levelBus } from '../data/events';
 import { CHAPTERS, LEVELS } from '../data/levels';
 import type { GameAudio } from '../core/audio';
@@ -95,10 +96,14 @@ export class Story {
     this.reunion.leave();
   }
 
-  /** `free` is the width left of the pet. */
-  resize(land: boolean, free: number): void {
+  talks(over: Box2): boolean {
+    return this.quack.talks(over);
+  }
+
+  /** `free` is the width left of the pet, `low` of what lies at its sides down where Quack speaks. */
+  resize(land: boolean, free: number, low = free): void {
     this.quests.resize(land, free);
-    this.quack.resize(land, free);
+    this.quack.resize(land, low);
   }
 
   update(dt: number): void {
@@ -138,7 +143,7 @@ export class Story {
     this.soon = {
       left: 1.8,
       take: () => {
-        const chapter = this.journey.reunionAfter(index);
+        const chapter = this.journey.reunionAfter(index, first);
         if (chapter !== null) for (const i of this.journey.friends(chapter)) void this.studio.picture(i, 'happy');
         void this.studio.picture(this.w.save.after(index), 'sad');
       },
@@ -165,9 +170,9 @@ export class Story {
     this.soon = { left: 1.2, take: () => void this.studio.picture(index, 'sad') };
   }
 
-  /** The chapter that ends with level `won` gets its page, once ever. True when there is one to show. */
-  meet(won: number, next: () => void): boolean {
-    const chapter = this.journey.reunionAfter(won);
+  /** The chapter that ends with level `won` gets its page, once ever. `first`: that pet was saved for the first time. True when there is one to show. */
+  meet(won: number, first: boolean, next: () => void): boolean {
+    const chapter = this.journey.reunionAfter(won, first);
     if (chapter === null) return false;
     const { title, reunion: line, letter } = CHAPTERS[chapter], ids = this.journey.friends(chapter);
     this.reunion.show({ chapter, title, line, letter, pets: ids.map((i) => this.studio.picture(i, 'happy')), star: letter ? undefined : ids.length - 1 }, next);

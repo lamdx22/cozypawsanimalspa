@@ -87,6 +87,8 @@ mở lại sẽ gặp lại đúng bé vừa cứu; bấm `Next` thì đi tiếp
   Ngón xuống gần mép dưới thì chuyển dần sang bên phải dụng cụ, nên chỗ thấp nhất vẫn tới được. Bàn tay gợi ý cũng cầm đúng như vậy. Trong tài liệu này, **"điểm chạm" là chỗ đầu dụng cụ làm việc**, với món cầm ở cán thì không phải chỗ ngón. Chi tiết: TECH_DESIGN mục 20.
 - Dụng cụ đã chọn giữ nguyên tới khi chọn món khác. Đầu mỗi lượt chưa chọn món nào.
 - Chưa chọn dụng cụ mà vuốt lên thú: bé được vuốt ve, một tim nhỏ, không đổi Comfort. Nút khay nhún một lượt để nhắc.
+- **Chạm không tính giờ.** Trẻ nhỏ ấn 0.5 tới 1 giây, bàn tay gợi ý cũng ấn chừng 0.6 giây. Thứ gì chỉ cần chạm (lọ thuốc, mảnh ghép nằm nghiêng, bọ, nút) thì ấn bao lâu cũng được; chỉ xét ngón có rời chỗ hay không.
+- **Mảnh ghép nằm nghiêng** (level 30): ấn rồi nhấc mà ngón không đi quá 16·k px (`FIT_TAP_PX`) thì mảnh xoay 90°. Thả thẳng nó vào đúng chỗ trống của nó cũng được: nó tự xoay rồi vào khớp, không trừ gì. Thả vào chỗ trống khác thì sai như mọi mảnh, về kệ lắc đầu rồi nhúc nhích như muốn xoay; thả ra ngoài thì chỉ về kệ và nhúc nhích.
 - Chỉ nhận một ngón, ngón đầu tiên. `pointercancel`, cửa sổ mất focus hoặc `pause()` coi như nhấc tay.
 - Đầu dụng cụ ra ngoài thú: dụng cụ vẫn theo ngón, không tác dụng, không bị phạt. Vào lại thì làm tiếp. Ngón ở ngoài thú mà nước hay gió vẫn trúng bé thì vẫn tính. Vòi sen và máy sấy vẫn phun, vẫn thổi khi nhắm ra ngoài thú, để người chơi thấy nước và gió đang tới đâu.
 - Tiến độ của mỗi vết được giữ khi nhấc tay, trừ nhiệt kế (mục 6).
@@ -146,7 +148,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 
 - **Điểm phủ.** Lúc dựng level, rải `BATH_POINTS` (300) điểm đều theo diện tích trên lông, **chỉ ở chỗ người chơi thấy và chạm được**. Bỏ điểm ở rìa bóng dáng (mặt da nhìn về camera dưới `BATH_FACING`), điểm sát hoặc dưới mặt nước, điểm khuất sau thành bồn, điểm bị phần khác che. Bé cúi đầu hay cụp tai thì chỗ khuất đổi theo, nên đầu mỗi bước, và mỗi lần dải vàng nhắc chỗ sót bật lên, game lọc lại theo dáng ngồi lúc đó. Chỗ không thấy thì không bao giờ đòi. Mỗi điểm có một giá trị 0..1, về 0 ở đầu mỗi bước.
 - **Quét.** Mỗi khung hình điểm chạm (với `shower`, `dryer` là chỗ nước, gió trúng) ở trên lông, điểm phủ cách nó `d` (3D) nhận thêm `w * dt / SEC`, với `w` = 1 khi `d` < 0.6 bán kính, giảm thẳng về 0 ở mép bán kính.
-  Ngón đi nhanh thì nội suy: chia đường đi giữa hai khung hình thành các bước không quá nửa bán kính, chia đều `dt`. Ngón chạm vào chòm lông ngoài cùng, như chóp tai, thì tính là chạm chỗ ngay bên trong (`RIM_PX`).
+  Ngón đi nhanh thì nội suy: chia đường đi giữa hai khung hình thành các bước không quá nửa bán kính, chia đều `dt`. Máy chậm (dưới 40 fps) mà ngón đi nhanh, hơn `TRACE_FROM_PX` giữa hai khung, thì khung đó được chơi thành từng bước 1/60 giây theo đúng đường ngón đã đi, kể cả chỗ quay đầu ở giữa; mọi dụng cụ đều vậy. Tổng thời gian không đổi nên nhát chà không mạnh hơn. Ngón chạm vào chòm lông ngoài cùng, như chóp tai, thì tính là chạm chỗ ngay bên trong (`RIM_PX`).
 
 | Bước | Dụng cụ | Bán kính | `SEC` | Cả người, đo ở bản 07 | Riêng |
 |---|---|---|---|---|---|
@@ -217,7 +219,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 - **`grime`, bẩn khô cứng**, nứt nẻ, màu gốc nâu xám `#635546`. Khác bùn ở hai điểm: phải có xà phòng trước, và phải chải nhanh. `sponge` trượt qua, chỉ để lại bọt trên mặt. `scrubber` chỉ ăn khi chỗ đó **đã có xà phòng**: giá trị trung bình của các điểm phủ trong 0.12 đơn vị từ 0.5 trở lên, hoặc `bath` đã đủ xà phòng.
   Đo bằng quãng đường trong tầm, đủ 480·k px là xong; chậm hơn 150·k px/s thì chỉ tính 40%. Ngược hẳn với `cotton`: ở đây phải chà **mạnh và nhanh**. Cứ mỗi 1/5 quãng đường, một mảnh `grime_chip` bong ra bay đi kèm tiếng "rắc".
   Chà khi chưa có xà phòng: tiếng khô "kít", bong bóng nghĩ hiện `sponge`, **không trừ** Comfort.
-- **`goo`, kẹo nhầy.** Màu gốc là hồng kẹo. `shower` trong tầm 1.2 s, rê hay giữ yên đều được: mảng kẹo bóng lên, chảy xệ, rung như thạch. Rồi `tweezers` kéo xa 90·k px: kẹo dãn thành dải mỏng dần theo ngón, lông bên dưới bị kéo theo, đứt "bụp", hai đầu co lại. Thả giữa chừng: kẹo co về, không mất gì.
+- **`goo`, kẹo nhầy.** Màu gốc là hồng kẹo. `shower` trong tầm 1.2 s, rê hay giữ yên đều được: mảng kẹo bóng lên, chảy xệ, rung như thạch. Rồi `tweezers` kéo xa 72·k px: kẹo dãn thành dải mỏng dần theo ngón, lông bên dưới bị kéo theo, đứt "bụp", hai đầu co lại. Thả giữa chừng: kẹo co về, không mất gì.
   Kéo khi còn `sticky` là sai: kẹo dính chặt, bong bóng nghĩ hiện `shower`. Sau khi `bath` xong mới gỡ kẹo vẫn được; chỗ ướt do xối tự khô.
 
 **Dụng cụ spa:**
@@ -230,7 +232,7 @@ Hình ảnh (trường theo đỉnh, bọt, nước trong bồn) ở TECH_DESIGN
 | `dryer` | Cầm ở cán, rê cho gió đi khắp người | bảng trên | Luồng gió, lông rạp theo hướng thổi, sáng và bông trở lại |
 | `brush` | Chải lên lông rối | 2.4 s khi di chuyển, giữ yên thì chậm một nửa | Lông vào nếp theo ngón, sợi lông nhỏ bay |
 | `bandage` | Chạm vào vết | Dán ngay khi chạm, diễn 0.35 s | Băng ép xuống, một nhịp nảy, `plaster` thay vết |
-| `tweezers` | Chạm vào vật rồi kéo ra xa điểm bắt đầu, hướng nào cũng được | `leaf` 36, `thorn` 52, `burr` 72, `goo` 90, `stinger` 40, `splinter` 30, đều nhân k px | Vật căng theo ngón, da nhô nhẹ; đủ xa thì "póc" ra |
+| `tweezers` | Chạm vào vật rồi kéo ra xa điểm bắt đầu, hướng nào cũng được | `leaf` 36, `thorn` 52, `burr` 72, `goo` 72, `stinger` 40, `splinter` 30, đều nhân k px | Vật căng theo ngón, da nhô nhẹ; đủ xa thì "póc" ra |
 | `treat` | Kéo bánh tới miệng | Trong 60·k px quanh `a_mouth` | Mục 12 |
 
 - Nhiều vết đúng loại cùng nằm trong tầm: tất cả cùng tiến một lúc.
@@ -364,7 +366,7 @@ Khi ngón đang ở trên thú, chia làm hai nhóm: **vết điểm** (chưa xo
 1. Vết điểm nào hoặc `bath` có `V` với dụng cụ: làm việc trên **mọi** `V` cùng lúc (một nhát bàn chải ngang qua hai đốm bùn làm cả hai cùng nhỏ đi). Không phạt.
 2. Chọn nhóm để xét sai: dụng cụ thuộc `WASH` và `bath` chưa xong thì **chỉ xét `bath`**; mọi trường hợp khác **chỉ xét vết điểm**.
 3. Nhóm đó rỗng, hoặc có ít nhất một `-`: chỉ có hiệu ứng vui. Không phạt, không thưởng.
-4. Toàn `X`: **sai**, khi ngón đã ở đó liên tục 0.4 s.
+4. Toàn `X`: **sai**, khi ngón đã ở đó liên tục 0.8 s (`WRONG_DWELL_SEC`).
 
 Nghĩa là: nhíp, lược, băng chạm trượt ra lông trống không bao giờ bị phạt. Vòi sen và máy sấy dùng sớm thì sai ở bất kỳ đâu trên người, trừ khi vòi sen đang ở trên `goo` còn dính. Bọt biển lướt qua lá hay gai lúc đang tắm không bao giờ sai; bọt biển lên bùn cũng vậy, chà bao lâu cũng chỉ là chưa ăn thua.
 
@@ -414,7 +416,7 @@ Khi sai: Comfort -0.05, bé lắc đầu và rụt lại, dụng cụ nảy ra, 
 Không phạt oan:
 - Mỗi lần chạm (từ lúc đặt tới lúc nhấc ngón) bị phạt nhiều nhất **một** lần.
 - Lần chạm đã làm được việc đúng thì không bị phạt nữa cho tới khi nhấc tay.
-- Chạm sai dưới 0.4 s rồi nhấc: bé nghiêng đầu, tiếng "bụp" nhỏ, không trừ.
+- Chạm sai dưới 0.8 s rồi nhấc: bé nghiêng đầu, tiếng "bụp" nhỏ, không trừ. Ấn thử rồi nhấc là cách trẻ nhỏ tìm hiểu (0.5 tới 1 s một lần), không phải lỗi.
 
 ## 6. Phòng khám: chín vết, mười dụng cụ
 
@@ -502,8 +504,9 @@ Dụng cụ khám dùng ở chỗ không có gì vẫn vui: X-quang thấy xươ
 
 ## 7. Comfort, thua, sao
 
-- Bắt đầu 0.50. Mỗi việc xong cộng `0.60 / tổng số việc của cả level` (mọi lượt, cả vết còn ẩn). `bath` là ba việc, cộng ở cuối mỗi bước chứ không cộng dần. Kẹp trong 0..1.
-- Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`. Level 1-3 có `drain` = 0.
+- Bắt đầu 0.50. Mỗi việc xong cộng `0.60 / tổng số việc của cả level` (mọi lượt, cả vết còn ẩn). `bath` là ba việc. Kẹp trong 0..1.
+- **Việc dài cộng dần theo phần đã làm** (`COMFORT_PARTS`): mỗi bước tắm chia 4 phần, `fleece` theo từng luống, `shed` theo từng hàng, `dull_shell` theo từng ô. Xong phần nào thì một tim bay lên từ chỗ ngón tay. Tổng của cả việc vẫn như trên, nên Comfort lúc xong không đổi; người làm chậm mà đúng thì không thua giữa chừng.
+- Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`, và khi không ngón nào chạm màn hình quá `DRAIN_IDLE_SEC` (M10_LEVELS mục 3), và **khi bàn tay làm mẫu đang hiện**: người đang xem cách làm không phải là người bỏ mặc bé. Level 1-3 có `drain` = 0.
 - Không mốc nào khác làm đổi Comfort.
 - **Thua** khi Comfort <= 0.001 trong `care`. So với 0.001 chứ không phải 0, vì trừ 0.05 mười lần từ 0.50 để lại số dư rất nhỏ. Level 1-3 vẫn thua được nếu sai 10 lần mà chưa xong việc nào.
 - **Sao** tính theo Comfort lúc `care` cuối cùng kết thúc: từ 0.70 là 3 sao, từ 0.40 là 2 sao, còn lại 1 sao. Thắng luôn có ít nhất 1 sao.
@@ -517,9 +520,11 @@ export const BALANCE = {
   // Comfort
   COMFORT_START: 0.5,
   COMFORT_GAIN_TOTAL: 0.6, // chia đều cho số việc của cả level
+  COMFORT_PARTS: { bath: 4, fleece: 5, shed: 5, dull_shell: 5 }, // việc dài cộng dần theo từng phần bằng nhau, tổng của một việc không đổi
   COMFORT_WRONG: 0.05,
   COMFORT_LOSE_AT: 0.001,
   DRAIN_SCALE: 1, // núm chỉnh độ khó cả game
+  DRAIN_IDLE_SEC: 8, // ngón cuối cùng rời màn hình chừng này thì Comfort ngừng tụt, chạm lại thì tụt tiếp
   STAR3: 0.7,
   STAR2: 0.4,
 
@@ -578,12 +583,13 @@ export const BALANCE = {
   // Tầm với. Đơn vị 3D, hoặc px nhân k với k = min(rộng, cao) / 360
   REACH: 0.16,
   REACH_MIN_PX: 30,
+  TRACE_FROM_PX: 16, // nhân k; máy chậm: giữa hai khung ngón đi xa hơn chừng này thì khung đó được chơi thành từng bước 1/60 giây, theo đúng đường ngón đã đi
   RIM_PX: 8, // lúc tắm: ngón chạm chòm lông ngoài cùng (chóp tai), dưới đó không có da, thì tính là chạm vào trong chừng này
   PICK_PX: 34,
   FLEA_PX: 44,
   TREAT_PX: 60,
   TREAT_CALM_SEC: 0.9, // vừa xong vết cuối, tay còn đang vuốt dở thì chưa tính là đút bánh; cầm bánh từ nút thì được ngay
-  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 90, stinger: 40, splinter: 30 },
+  PULL_PX: { leaf: 36, thorn: 52, burr: 72, goo: 72, stinger: 40, splinter: 30 },
 
   // Kích thước vết, đơn vị 3D
   MUD_RADIUS: 0.13,
@@ -642,7 +648,7 @@ export const BALANCE = {
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ; vòi sen, máy sấy: cách mép phải chừng này thì chỗ nước, gió đã tới tận mép
 
   // Sai dụng cụ
-  WRONG_DWELL_SEC: 0.4,
+  WRONG_DWELL_SEC: 0.8,
   WRONG_BUBBLE_SEC: 1.6,
 
   // Bọ
@@ -676,6 +682,10 @@ export const BALANCE = {
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HINT_HAND_SEC: 20, // level nào cũng vậy: tới đây thì bàn tay làm mẫu
+  HINT_CALM_SEC: 0.4, // ngón rời màn hình chừng này thì bàn tay mới hiện
+  HAND_MORE: 1.3, // bàn tay làm mẫu luôn làm quá mức game đòi chừng này lần (mục 11)
+  HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước
 
   GARDEN_SLOTS: 12,
 } as const;
@@ -821,6 +831,8 @@ Bàn tay trắng trong mờ, diễn thao tác thật bằng dụng cụ mờ; kh
 **Bài dạy gắn với dụng cụ, không gắn với số level.** Khoá bài là id dụng cụ, cộng bốn khoá riêng: `grime`, `goo`, `flea` (nhíp trên bọ), `rash` (kem trên mảng đỏ), cộng `treat`. **Bàn tay luôn chỉ việc kế tiếp**, tức việc đầu tiên theo thứ tự khay (định nghĩa ở cuối mục). Đã học hay chưa chỉ quyết định **chỉ bằng cách nào và sớm tới đâu**, không bao giờ đổi việc nào được chỉ trước. Vì vậy bài mới chờ tới lượt nó: level 6 và 8 gỡ lá xong mới dạy lược và X-quang, level 11 xoa xà phòng và xả xong mới dạy xối kẹo. Khoá được đánh dấu đã học khi người chơi
 hoàn thành việc đầu tiên bằng nó, và được lưu.
 
+**Bàn tay luôn làm quá mức game đòi 1.3 lần** (`HAND_MORE`): quãng đường, thời gian giữ, số vòng, số lần. Người chép hụt một chút thì vẫn xong việc trong một lần. Mọi con số của động tác ở `src/data/gestures.ts`, tính ra từ bảng mục 8, không ghi riêng ở đâu khác. `node tests/hand_check.mjs` diễn lại từng động tác theo luật của dụng cụ và báo lỗi khi có động tác nào quá dưới 1.25 lần; đổi số cân bằng thì chạy lại nó. Kéo tới gần mép màn hình thì phần còn lại đi lên hoặc xuống; gai (`quill`) gần mép thì đòi ít đi, để bàn tay vẫn còn chỗ làm quá.
+
 | Khoá | Bàn tay làm gì trên vết |
 |---|---|
 | `sponge` | chạm nút ở khay, rồi **vuốt dài hình chữ S khắp người**, từ đỉnh đầu xuống ngực, bụng, hai chân, để lại vệt bọt mờ. Đi theo `todo`, nên lần diễn sau chỉ vào chỗ còn thiếu |
@@ -841,7 +853,7 @@ hoàn thành việc đầu tiên bằng nó, và được lưu.
 | `wrap` | ziczac ngang qua chân, đi dần lên |
 | `syrup` | mang thìa từ khay tới miệng, dừng ở đó |
 | `stethoscope` | rê một vòng trên bụng, dừng lại **ở tâm bụng** rồi nhấc: không chỉ đúng chỗ |
-| `eyedrops` | chạm khi mắt mở, chờ, chạm lần nữa |
+| `eyedrops` | chạm bốn cái, cách nhau vừa đủ để mắt kịp mở lại sau cái nhăn; một cái rơi trúng lúc nhắm thì vẫn đủ ba giọt |
 | `magnifier` | rê chậm trên bộ phận có dằm, dừng |
 | `treat` | kéo bánh tới miệng |
 
@@ -855,12 +867,15 @@ Khoá `mud` cũ bỏ đi. `grime` phải có khoá riêng: người chơi đã h
 
 **Việc kế tiếp** = việc làm được ngay (tính cả dằm `hidden`) của dụng cụ đứng trái nhất trong khay còn việc; cùng dụng cụ thì id nhỏ trước. Ngoại lệ duy nhất là lúc đủ xà phòng mà còn bẩn, ngay trên đây: vết bẩn nặng đi trước mọi việc khác. Bong bóng nghĩ khi dùng sai không theo luật này mà theo chỗ ngón chạm (mục 5).
 
-Các lúc khác, khi người chơi không làm được việc đúng nào:
+Các lúc khác, khi người chơi không làm được việc đúng nào. **Mọi mốc tính từ lần cuối có việc nhích lên**, không phải từ lần chạm cuối: chạm mãi mà không được gì thì đồng hồ vẫn chạy. Ngón đang ở trên màn hình thì bàn tay không hiện; nhấc ra 0.4 s (`HINT_CALM_SEC`) thì hiện, chạm xuống là tắt ngay.
 
 - Việc kế tiếp có khoá chưa học: bàn tay diễn bài đó gần như ngay, khoảng 1 s sau lần chạm cuối, ở level nào cũng vậy.
 - Việc kế tiếp đã học, nhưng level có ít nhất một khoá chưa học lúc bắt đầu: sau 3 s, bàn tay chỉ việc kế tiếp.
 - Level khác, sau 8 s: vết của việc kế tiếp nhấp nháy và bé nhìn về đó; nếu là `bath` thì dải vàng chạy qua cả vùng chưa phủ. Không lộ dụng cụ.
-- Level khác, sau 14 s: nút của việc kế tiếp nhún nhảy. Vẫn không có bàn tay.
+- Level khác, sau 14 s: nút của việc kế tiếp nhún nhảy.
+- Level khác, sau 20 s (`HINT_HAND_SEC`): bàn tay làm mẫu việc kế tiếp. Không ai phải ngồi mãi mà không biết làm gì, kể cả với việc đã học.
+- **Câu đố gặp lần đầu:** bàn tay hiện ngay ở mỗi động tác mới, không chỉ ở bước một. Tìm vi trùng có hai động tác: soi kính, rồi chạm lọ; tìm ra vi trùng là bàn tay chỉ lọ ngay. Các bước lặp lại đúng động tác vừa dạy thì vẫn để người chơi nghĩ (6 s nhún, 12 s bàn tay).
+- **Vừa phải nhờ bàn tay thì bước sau nó tới sớm:** bước trước chỉ xong sau khi bàn tay hiện ra vì chờ lâu (20 s ở việc thường, 12 s ở câu đố, 3 s lúc đủ xà phòng mà còn bẩn), thì bước này bàn tay hiện sau 4 s (`HINT_LEAN_SEC`), ở mọi level. Tự làm được một bước mà không cần nó thì về nhịp thường. Bài dạy lần đầu, vốn hiện ngay, và bàn tay 3 s của level có khoá mới không tính là "phải nhờ": ai cũng gặp hai cái đó, tính vào thì câu đố lộ lời giải ngay từ bước hai.
 
 "Bị che" được dạy bằng chính lần sai: chạm băng lên vết `covered` thì bong bóng nghĩ hiện icon dụng cụ mà `bath` đang cần. Gợi ý không bao giờ nhắc tới vết ẩn, vết đang lộ dần hay vết ngủ.
 
@@ -885,7 +900,7 @@ Vào tầm 60·k px: bánh hút vào miệng, ba nhịp nhai trong 1.2 s, vụn 
 
 **Thắng** (từ lúc vào `won`):
 1. 0.0 s: tim và lấp lánh nổ ra, nhạc thắng, băng dán biến mất, lông mượt lên hết cỡ. Bột và sticker ở lại.
-2. 0.9 s: phụ kiện rơi xuống từ trên, nảy vào `a_hat` (hoặc xoay vào `a_collar`). Bé làm động tác thắng của loài.
+2. 0.9 s: phụ kiện rơi xuống từ trên, nảy vào `a_hat` (hoặc xoay vào `a_collar`). Bé làm động tác thắng của loài. Nút tạm dừng mờ đi ngay từ 0.0 s. Tay có khi còn đang làm dở việc cuối, nên chạm chỉ rút ngắn được từ 1.6 s (`WIN_SKIP_SEC`).
 3. 2.4 s: thẻ kết quả trượt lên từ dưới, che không quá 50% chiều cao để vẫn thấy mặt bé. Màn ngang thì thẻ nằm bên phải. Nội dung từ trên xuống:
    - hai tấm polaroid lệch nhau, `Before` ở sau và `After` ở trước, chụp từ canvas, chỉ lấy khung quanh con thú, không có HUD. `Before` chụp ở khung hình đầu của `care`, `After` chụp ở giây 1.6 của `won`;
    - `All better!`, tên bé, `ending`; sao nảy ra từng cái cách nhau 0.25 s;
@@ -900,6 +915,7 @@ Chương 5 không có thư: Lucky đứng giữa, Quack đậu trên đầu Luck
 
 `Next` đưa tới, theo thứ tự ưu tiên: (1) level kế nếu level đó chưa có sao; (2) level đầu tiên chưa có sao; (3) khi cả 30 level đã có sao thì level ít sao nhất, bằng nhau thì lấy
 số nhỏ hơn. Nhờ vậy chơi lại bé cũ rồi bấm `Next` vẫn về đúng chỗ đang chơi dở, và hết level vẫn có việc làm.
+**Save từ trước M10** (`set` nhỏ hơn 10): level 7 tới 30 đã đổi thú và đổi việc, nên những level từ 7 trở lên đã có sao được ghi vào `redo` và **coi như chưa chơi** ở mọi chỗ của luật trên. Sao và vườn giữ nguyên, không xoá gì. Lần mở đầu tiên sau khi cập nhật vào thẳng level nhỏ nhất trong `redo`, đúng một lần. Thắng một level thì nó ra khỏi `redo`, sao lấy số cao hơn, thẻ thắng ghi `New friend!`; level cuối chương thì trang đoàn tụ hiện lại một lần, vì trên đó là các bé mới.
 
 **Thua**: nhạc chậm lại, đèn dịu, bé ngáp và ngủ, tấm `towel` phủ lên. Sau 1.6 s hiện thẻ `<tên> needs a little rest`, nút lớn `Try again` (chơi lại chính level đó, từ lượt 1), nút nhỏ `Garden`.
 Không có dấu X, không chữ "fail", không âm thanh gắt.
@@ -908,7 +924,7 @@ Trẻ chưa biết chữ phải chơi trọn được game: câu nào của Quac
 
 ## 13. Khu vườn
 
-- 12 chỗ `slot_01` đến `slot_12`. Bé mới vào chỗ trống kế tiếp; đầy thì thay bé cũ nhất, nên luôn là 12 bé gần nhất và các bé khác không đổi chỗ. Lưu `slots` (12 ô, chỉ số level hoặc null) và `nextSlot`.
+- 12 chỗ `slot_01` đến `slot_12`. Rùa để đầu lệch sang trái mai: ngồi ở nửa phải thì xích sang 0.2 và xoay một chút, để mặt lọt vào khe giữa hai bé phía trước (`ASIDE` trong `src/garden/garden.ts`). Bé mới vào chỗ trống kế tiếp; đầy thì thay bé cũ nhất, nên luôn là 12 bé gần nhất và các bé khác không đổi chỗ. Lưu `slots` (12 ô, chỉ số level hoặc null) và `nextSlot`.
   Cứu lại bé đang ở trong vườn thì chỗ giữ nguyên.
 - Bé giữ đúng loài, bộ lông và phụ kiện, mặt vui, mỗi bé lệch nhịp. Mỗi bé gộp thành một hai mesh, nhún cả con, không vỏ lông, để giữ ngân sách draw call.
 - Chạm một bé: bé nhảy, kêu, tim bay, và hiện thẻ nhỏ: tên, `ending`, sao cao nhất, nút `Care again` (chơi lại level của bé, vào thẳng). Chạm chỗ khác thì đóng thẻ.
@@ -950,7 +966,7 @@ Tổng hợp bằng WebAudio, mở khoá ở lần chạm đầu. Tối đa 8 ti
 | quack | Quack bắt đầu nói | một hai tiếng "quạc" nhỏ, cao độ đổi theo câu |
 | move | chuyển phòng | bong bóng ào qua |
 | card | bưu thiếp, polaroid, thư | giấy sột soạt / "tách" máy ảnh / phong bì mở |
-| pet_sad, pet_happy, pet_yawn | theo cảm xúc | giọng riêng: puppy trầm ấm, pug khịt mũi, kitten cao trượt, bunny rất cao ngắn, panda ấm chậm, fox "yip" lanh |
+| pet_sad, pet_happy, pet_yawn | theo cảm xúc | giọng riêng: puppy trầm ấm, pug khịt mũi, kitten cao trượt, bunny rất cao ngắn, panda ấm chậm, fox "yip" lanh, golden trầm hơn puppy, tabby một tiếng dài, lamb một tiếng dài run run, hedgehog ba tiếng chít ngắn, turtle một tiếng chậm êm, penguin hai tiếng, shihtzu ba tiếng nhỏ liền nhau |
 | munch | nhai | ba nhịp giòn |
 | win, star x3, accessory | thắng | chuông nhạc, sao cao dần |
 | rest | thua | ru ba nốt đi xuống |
@@ -963,7 +979,7 @@ Tổng hợp bằng WebAudio, mở khoá ở lần chạm đầu. Tối đa 8 ti
 
 ## 15. Lưu
 
-Qua `SDK.userData`: sao cao nhất từng level (30 số, 0 là chưa thắng), `slots`, `nextSlot`, `letters` (mảng số chương đã xem trang đoàn tụ, 0..4), các khoá bài hướng dẫn đã học, `sound`, `music`. Lưu ngay lúc vào `won`, khi trang đoàn tụ hiện và khi đổi cài đặt.
+Qua `SDK.userData`: sao cao nhất từng level (30 số, 0 là chưa thắng), `slots`, `nextSlot`, `letters` (mảng số chương đã xem trang đoàn tụ, 0..4), các khoá bài hướng dẫn đã học, `sound`, `music`, `set` (bộ level mà sao được thắng trên đó, nay là 10), `redo` (mục 12: level của bộ cũ đã có sao, chưa chơi lại). Lưu ngay lúc vào `won`, khi trang đoàn tụ hiện và khi đổi cài đặt.
 Không lưu giữa level: tải lại trang thì level bắt đầu lại từ lượt 1. Tiến độ level do `registerFalconGame` giữ. Ảnh polaroid không lưu.
 
 ## 16. Phải chơi thử mới chốt

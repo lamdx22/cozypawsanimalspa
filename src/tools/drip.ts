@@ -54,6 +54,12 @@ export class EyeDrops implements ToolAction {
   }
 }
 
+/** The medicine is still to be found: a spoon with nothing in it. */
+export const emptySpoon = (c: Care): boolean => c.puzzle !== null && !c.puzzle.solved && c.puzzle.a.stage === 'germy';
+
+/** The cream is still to be mixed: a tube with nothing in it. */
+export const emptyTube = (c: Care): boolean => c.puzzle !== null && !c.puzzle.solved && c.puzzle.a.stage === 'unmixed';
+
 /** Judged at the mouth, not at the ailment: the level calls `feed` there and nothing else. */
 export class Syrup implements ToolAction {
   private sip = 0;
@@ -93,7 +99,7 @@ export class Syrup implements ToolAction {
   /** Over the forehead or the tummy the mouth opens: that is where the spoon goes. */
   idle(c: Care, t: Touch): void {
     this.sip = 0;
-    c.box.syrup = 1;
+    c.box.syrup = emptySpoon(c) ? 0 : 1;
     if (t.hit) c.pet.hold = 'none';
   }
 

@@ -3,6 +3,12 @@ import FalconSDK from '@falcongames/game-client-sdk';
 import { BALANCE as B } from '../data/balance';
 import { LEVELS } from '../data/levels';
 
+/** Levels 7 to 30 have other pets and other jobs since M10 (docs/M10_DESIGN.md, the third question). A save from before keeps all it has, and the levels it had won
+ * from there on count as not played yet (`redo`). On: it loses its stars, its friends in the garden and its reunion pages from level 7 on instead, once.
+ * A save that never played the old levels carries `set` and is never touched. */
+const CLEAR_OLD = false as boolean;
+const SET = 10, KEPT = 6;
+
 export class Save {
   stars: number[] = LEVELS.map(() => 0);
   /** Level index sitting in each garden slot, or null. */
@@ -12,6 +18,12 @@ export class Save {
   music = true;
   private lessons = new Set<string>();
   private loaded = false;
+  /** Which set of levels the stars were won on, 0 for the one before M10. */
+  private set = SET;
+  /** Won before M10 and not played since: other pets live there now. */
+  private readonly redo = new Set<number>();
+  /** This save has just come over from before. */
+  private moved = false;
 
   /** Safe to call again; the save may be older than the code, so every field is checked. */
   load(): void {
@@ -25,12 +37,37 @@ export class Save {
     if (Array.isArray(d.lessons)) for (const id of d.lessons) if (typeof id === 'string') this.lessons.add(id);
     if (d.sound !== undefined) this.sound = !!d.sound;
     if (d.music !== undefined) this.music = !!d.music;
+    if (Array.isArray(d.redo)) for (const i of d.redo) if (level(i) && this.stars[i]) this.redo.add(i);
+    if (this.stars.some((s) => s > 0)) this.set = typeof d.set === 'number' ? d.set : 0;
+    if (this.set >= SET) return;
+    if (CLEAR_OLD) this.clearOld();
+    else this.stars.forEach((s, i) => { if (s && i >= KEPT) this.redo.add(i); });
+    this.set = SET;
+    this.moved = true;
+    this.write();
+  }
+
+  private clearOld(): void {
+    const d = FalconSDK.userData.get();
+    this.stars = this.stars.map((s, i) => (i < KEPT ? s : 0));
+    // The first friends may have left the garden for the later ones: they come back.
+    const kept = this.stars.flatMap((s, i) => (s ? [i] : []));
+    this.slots = this.slots.map((_, i) => kept[i] ?? null);
+    this.nextSlot = kept.length % B.GARDEN_SLOTS;
+    if (Array.isArray(d.letters)) FalconSDK.userData.set({ letters: d.letters.filter((c: unknown) => c === 0) });
+  }
+
+  /** Once, on the first start with a save from before that has new levels to see: the first of them. The shell still opens the one played last. */
+  restart(): number | null {
+    const from = !this.moved ? null : CLEAR_OLD ? this.nextToPlay() : this.redo.size ? Math.min(...this.redo) : null;
+    this.moved = false;
+    return from;
   }
 
   private write(): void {
     FalconSDK.userData.set({
       stars: [...this.stars], slots: [...this.slots], nextSlot: this.nextSlot, lessons: [...this.lessons],
-      sound: this.sound ? 1 : 0, music: this.music ? 1 : 0,
+      sound: this.sound ? 1 : 0, music: this.music ? 1 : 0, set: this.set, redo: [...this.redo],
     });
   }
 
@@ -50,9 +87,15 @@ export class Save {
     this.write();
   }
 
+  /** Nobody has cared for the pet of this level yet. */
+  private waits(index: number): boolean {
+    return this.stars[index] === 0 || this.redo.has(index);
+  }
+
   /** A pet is saved. Returns true the first time. */
   rescue(index: number, stars: number): boolean {
-    const first = this.stars[index] === 0;
+    const first = this.waits(index);
+    this.redo.delete(index);
     this.stars[index] = Math.max(this.stars[index], stars);
     if (!this.slots.includes(index)) {
       this.slots[this.nextSlot] = index;
@@ -70,12 +113,12 @@ export class Save {
 
   /** Where the garden's Play goes: the first pet still waiting, else the one with the fewest stars. */
   nextToPlay(): number {
-    const i = this.stars.indexOf(0);
+    const i = this.stars.findIndex((_, n) => this.waits(n));
     return i >= 0 ? i : this.weakest();
   }
 
-  /** Where `Next` goes after winning `index` (GDD section 11). */
+  /** Where `Next` goes after winning `index` (GDD section 12). */
   after(index: number): number {
-    return index + 1 < this.stars.length && this.stars[index + 1] === 0 ? index + 1 : this.nextToPlay();
+    return index + 1 < this.stars.length && this.waits(index + 1) ? index + 1 : this.nextToPlay();
   }
 }

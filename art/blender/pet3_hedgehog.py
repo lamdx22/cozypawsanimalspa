@@ -6,7 +6,7 @@ COAT = dict(base='#8C6A53', second='#F8EAD4', accent='#E7AE98', iris='#4A2C1C')
 
 
 def build():
-    pet = Pet('hedgehog', COAT, {'nose': '#1D1719', 'jaw': '#F1DCC2', 'brow': '#B08A6C', 'lid': '#F3E0C6', 'lid_second': '#EED9BE', 'mouth': '#4A2F2A',
+    pet = Pet('hedgehog', COAT, {'nose': '#1D1719', 'jaw': '#F1DCC2', 'brow': '#8A6448', 'lid': '#F3E0C6', 'lid_second': '#EED9BE', 'mouth': '#4A2F2A',
                                  'lash': '#2A1B18', 'eye_ball': '#1E1412', 'eye_shine': '#A88A78', 'claw': '#8A6A5C'})
     pet.sad = dict(lid=20, tilt=10, brow=26, ear=(8, 14, 0))
     neck = V3(0, 0.02, 0.56)
@@ -24,7 +24,7 @@ def build():
     pet.eye['sx'] = sx * 1.12
     pet.happy_eyes(r=0.0040)
     pet.eye['sx'], L.LID_HAIR = sx, keep_hair
-    pet.brows(head, dz=0.024, w=0.018, n=4, length=0.026, r=0.0034)
+    pet.brows(head, dz=0.024, lift=0.0120, drop=0.004)
 
     nose_c = V3(0, -0.462, 0.682)
     f = Sdf().add(ell(nose_c, (0.036, 0.030, 0.030)))

@@ -153,7 +153,9 @@ ui/                HUD, khay dụng cụ, popup, hướng dẫn bàn tay, style.
 ## 9. Chất lượng
 
 Chọn `high` / `mid` / `low` lúc mở theo thiết bị, sau đó đo 2 giây: dưới 40 fps thì hạ một bậc (vỏ lông, pixel ratio, bóng). Ép bằng `?q=high|mid|low`.
-Ngân sách: dưới 120 draw call, HTML dưới 11 MB, vào level dưới 3 giây.
+
+`?fps=1` mở bảng đo ở góc trái dưới (`src/ui/meter.ts`), để chụp màn hình trên điện thoại thật. Từ trên xuống: fps nửa giây vừa qua và thấp nhất trong 10 giây; khung chậm nhất; thời gian mã chạy mỗi khung (trung bình, lâu nhất); mức chất lượng (`high>mid` là đã tự hạ) và số lớp lông; tỉ lệ điểm ảnh đang dùng trên tỉ lệ của máy; cỡ khung vẽ; GPU; bộ nhớ máy và bộ nhớ JS nếu trình duyệt cho biết; level. Mã chạy ít mà fps thấp thì chỗ nghẽn là GPU. Đổi level thì đếm lại từ đầu. Không có tham số thì bảng không được tạo.
+Ngân sách: dưới 120 draw call, cả game (một file `dist/index.html`) dưới 8 MB, vào level dưới 3 giây.
 
 ## 10. Cổng test (chỉ đọc, trừ `debug`)
 
@@ -177,6 +179,14 @@ Ngân sách: dưới 120 draw call, HTML dưới 11 MB, vào level dưới 3 gi�
 `stage` là một trong: `mud`, `foam`, `wet`, `stuck`, `covered`, `sore`, `tangled`, `loose`, `done` (nghĩa ở GDD mục 5).
 
 `screen` dùng cùng hệ với `x`, `y` của playtest, để QA đọc vị trí rồi kéo thật bằng tay ảo.
+
+Thêm từ M10, chỉ có khi hợp với vết đó (mọi vị trí 0..1 theo màn hình):
+
+- `ailments[].finger`: chỗ đặt ngón khi dụng cụ cầm ở cán (mục 20). `todo`: những chỗ còn lại của việc tắm. `limb`: đường phải đi, từ đầu tới cuối: chi gãy, hoặc luống len kế tiếp của `fleece`.
+- `ailments[].job` = `{ missing, do, path }` của các việc nhỏ trong `src/play/jobs/`: còn thiếu gì, làm động tác nào (`wiggle`, `tug`, `line`, `sweep`, `tip`, `hold`, `breathe`, `circle`), và đi qua đâu.
+- `state().puzzle` = `{ kind, hard, started, solved, wrongs, options, next }`: mỗi lựa chọn có `id`, `ok`, `screen`, và `to` nếu phải kéo nó tới một chỗ. `null` khi lượt này không có câu đố.
+
+`tests/qa/lib.mjs` chơi được mọi loại vết bằng các trường này (`job`, `chore`, `shear`, `untangle`, `hunt`, `mend`); `tests/qa/through.mjs` chơi cả 30 level theo nhịp người.
 
 ## 11. Phòng khám
 
@@ -266,7 +276,7 @@ chân có ngón. Vẫn phải đáng yêu và đọc được cảm xúc ở mà
 - Tên node, trục, gốc xoay, mặt nạ `COLOR_0` giữ nguyên. `arm_*` là chân trước, `leg_*` là chân sau. Chiều cao theo loài (thỏ khoảng 0.8 không kể tai, gấu trúc khoảng 1.2), bề ngang vẫn lọt
   trong bồn và bàn khám (không quá 1.3).
 - Đầu hơn một phần ba chiều cao một chút (tỉ lệ thú con). Mắt khoảng 70% bộ 1, gần như chỉ thấy mống và đồng tử, có viền mi sẫm, một đốm sáng chính và một đốm phụ mờ. Bỏ má hồng.
-- `brow_*` không còn là nét vẽ cong: là chỏm lông mày cùng tông lông, nhô nhẹ, để code vẫn nghiêng được khi buồn. `eyeHappy_*` là mắt nhắm cười có nếp mi, không phải nét ^ đậm.
+- `brow_*` là một nét liền dựng nằm ngang, đầu trong dày hơn, nhô nhẹ, để code nghiêng được khi buồn. Mày nào dựng chúc đầu trong xuống thì mới cần `sad.level` ở `species.ts`; sáu con vẽ lại (golden, tabby, fox, shihtzu, lamb, hedgehog) thì không. `eyeHappy_*` là mắt nhắm cười có nếp mi, không phải nét ^ đậm.
 - `mouth_*` theo đường miệng thật dưới mõm; `mouth_open` có hàm dưới, lưỡi và răng nhỏ. Mũi có lỗ mũi và hơi ướt.
 - `accent` của mặt nạ tuỳ loài (cáo và pug: đen; mèo: sọc sẫm; thỏ: lòng tai).
 - Thêm thuộc tính đỉnh `_GROOM` (VEC3, domain POINT, trên primitive `fur`): **hướng lông nằm**, vector đơn vị tiếp tuyến với da, đi từ mũi ra sau đầu, từ lưng xuống bụng, từ vai xuống bàn chân. Độ dài
@@ -282,7 +292,7 @@ chân có ngón. Vẫn phải đáng yêu và đọc được cảm xúc ở mà
 - Material mới: `eye_ball`, `eye_shine`, `jaw`, `mouth_in`, `tooth`, `lash`, `whisker`, `ear_skin`, `claw`.
 - `lid_*` và `eyeHappy_*` của bộ 2 là primitive `fur` lông ngắn (đường mi là `lash` riêng). Vì vậy `FUR_BONES` lên 13, thêm bốn xương này ngay sau `ear_R`; sửa chỗ chặn `Math.min(..., 8)` trong `mergeFur`; xương đang ẩn thì ma trận 0;
   bỏ bốn xương này khỏi phép tính độ phủ xà phòng và nước.
-- Góc buồn, bên trái (bên phải đổi dấu y và z), `rotation.order = 'YZX'`: mèo `lid` x 17° z -15°, `brow` z -32°, `ear` x 8° y 22° z -34°; cún `lid` x 20° z -6°, `brow` z -20°. Nhắm hẳn: `lid` x 75°. Đuôi vẫy tối đa: mèo 0,21 rad, cún 0,42 rad.
+- Góc buồn, bên trái (bên phải đổi dấu y và z), `rotation.order = 'YZX'`: mèo `lid` x 17° z -15°, `brow` z -32°, `ear` x 8° y 22° z -34°; cún `lid` x 20° z -6°, `brow` z -20°. Nhắm hẳn: `lid` x 75°. Mắt xếch như cáo: mí hạ thẳng xuống thì trông giận, nên từ nửa chừng nó nghiêng thêm ra ngoài `sad.shut` độ (`src/data/species.ts`). Đuôi vẫy tối đa: mèo 0,21 rad, cún 0,42 rad.
 
 ## 13. Mỗi level là một nhiệm vụ có chuyện (story quest)
 
@@ -309,6 +319,7 @@ interface StoryDef {
 // LevelDef: thay `story: string` bằng `story: StoryDef`, thêm `quests: readonly QuestDef[]`. AilmentDef: thêm `appears?: number`.
 ```
 
+- Quack nói trước, kệ lên sau: kệ mảnh ghép hay lọ thuốc nào mọc lên đúng chỗ bong bóng thì đợi câu nói tắt (`Shelf.free`, hỏi `World.talks`), bàn tay chỉ dẫn cũng đợi theo. Chạm hai cái là Quack đi, kệ lên ngay. Đo bằng `tests/qa/talk.mjs`.
 - `Care again`, `Restart`, `Try again` vào thẳng level, không bưu thiếp. Màn dọc khi có khúc ngoặt thì mở cả danh sách việc.
 - Mọi câu bỏ qua được bằng một cú chạm, và không câu nào cần đọc mới chơi được: trẻ chưa biết chữ vẫn chơi trọn game. Không câu nào khoá thao tác trong `care`.
 - `ailments` trong `state()` chỉ liệt kê vết đã hiện, mỗi vết có thêm `visit`; thêm `quests: { text: string; done: boolean }[]`.
@@ -470,7 +481,7 @@ Người dùng: "cái kính này phải có độ offset so với điểm ấn, 
 - **`shower`, `dryer`** (`wide` trong `HELD`) lệch xa nên lo thêm mép phải: ngón càng gần mép phải thì càng vào ngay dưới chỗ nước, gió; ngón cách mép phải `HOLD_EDGE_PX` thì nước, gió đã ở đúng mép. Ở góc dưới bên phải hai điều kiện cùng đúng: khoảng cách từ ngón tới chỗ làm việc ngắn dần, chỉ còn `HOLD_EDGE_PX`. Đã đo: mọi điểm được tính của bước xối và sấy, sáu loài, 360×640 tới 768×1024, ngón đều trong màn hình (`tests/qa/grip.mjs`).
 - Hình của hai món này (`face: 'spot'` trong `HOLD`): điểm `by` của model (giữa cán) luôn nằm đúng dưới ngón, ở z = `FRONT` 0,78, trước mọi con thú (chỗ nhô nhất là 0,51), nên không đâm vào thú và không cần dò da dưới ngón. Cả món xoay quanh ngón cho tới khi tia từ đầu vòi đi đúng vào chỗ làm việc. Model mới của hai món này: đo lại `by` và `dip` (tia chúi xuống bao nhiêu radian so với -z).
 - Ngón trên thú mà chỗ làm việc đã ra ngoài mép (ngón ở tai trái, ở đỉnh đầu): nước, gió vẫn tuôn, không tắm được gì (`beside` trong `ToolAction`). Tắt hẳn thì trông như hỏng.
-- Ngón **không rời người thú** thì nước, gió không bao giờ tới bàn chân và tai bên phải (Q8-1). Nên khi thanh đứng yên mà ngón vẫn vuốt (`BATH_UNDER_SEC`), `BathRun.help` tính thêm chỗ ngay dưới ngón, tới hết bước đó. Đo bằng `tests/qa/feel.mjs naive <cỡ màn> <level> 0`.
+- Ngón **không rời người thú** thì nước, gió không bao giờ tới bàn chân và tai bên phải (Q8-1). Nên khi thanh đứng yên mà ngón vẫn vuốt (`BATH_UNDER_SEC`), `BathRun.help` tính thêm chỗ ngay dưới ngón, tới hết bước đó. Đo bằng `tests/qa/feel.mjs naive <cỡ màn> <level> 0`. `rinse` tính riêng (`pet/stain.ts`) nên có cách cứu riêng, `Rinse.help`: ngón ở đúng chỗ bẩn 1,2 giây mà không sạch thêm, vuốt hay ấn yên đều được, thì chỗ dưới ngón cũng được tính, không cần đã sạch 25% (đo ấn yên bằng `feel.mjs poke`). Làm lâu thì được bớt mức (`STAIN_ENOUGH_LEAST`), nhưng còn một mảng quá 10% mà cả nước lẫn ngón chưa chạm tới thì không bớt (`Stain.done`, `STAIN_MISSED`); đo bằng `tests/qa/missed.mjs`. Kẹo dính (`goo`) và đá (`ice`) cũng vậy: ngón ở ngay trên vết, vuốt hay ấn yên, thì sau 1,2 giây chỗ dưới ngón được tính (`Shower.help`, `Ice.help`); đo bằng `tests/qa/press.mjs`. Loài chưa có bước tắm trong 30 level: dựng `tests/trial_bath/` rồi chạy cùng script, thêm tên loài ở cuối lệnh.
 - Số: bảng `HELD` trong `aim.ts` (đơn vị thế giới), `HOLD_FINGER_PX` 34, `HOLD_EDGE_PX` 40.
 - `state()`: vết mà dụng cụ kế tiếp không nằm ngay dưới ngón có thêm `finger`, danh sách điểm cần **chạm** (một điểm, riêng `fracture` là hai đầu đường soi, `bath` lúc xối và sấy là một điểm cho mỗi `todo`); `mouthFinger` là chỗ đưa ngón tới khi đút siro hay bánh. Script test: `a.finger?.[0] ?? a.screen`, với tắm thì `a.finger ?? a.todo` (`touchAt`, `wayOf` trong `tests/qa/lib.mjs`).
 - `__COZY__.finger([[x, y], …])`: với dụng cụ đang cầm, phải chạm vào đâu để nó làm việc ở các điểm này. Script test không tự tính lại khoảng lệch: `g.over`, `g.overAll` cho điểm, `g.wipe` cho một nhát vuốt.
@@ -515,3 +526,123 @@ Hiện trạng: sáu loài nhưng chỉ có bốn model (`pug` mượn `puppy`, 
 - Bảy trạng thái đang có (bụi, bùn, bọt, ướt, khô dần, rối, vết thương vẽ trong da) phải đọc được trên **cả tám** kiểu.
 - Phần tắm: bộ phận không có mesh thì không đòi. Tai, chân bị lông dài che thì tính theo chỗ nhìn thấy.
 - GLB không có `_GROOM` thì giữ đúng cách vẽ cũ.
+
+## 22. Nén model lúc build (M10, 26-12-2026)
+
+Mười ba loài làm bản build phình lên 11,5 MB. Mọi `.glb` nay được nén khi vào `dist/index.html`: 8,66 MB thành 3,35 MB, cả game còn 6,4 MB.
+File trong `src/assets/` giữ nguyên bản artist xuất ra. Không nén tay, không đổi bước xuất trong Blender.
+
+### Cách chạy
+
+- `npm run build` tự nén, không có bước nào phải nhớ. `npm run dev` đọc thẳng file `.glb` gốc.
+- `build/pack.mjs` (plugin Vite `pack-models`) nén; `src/core/unpack.ts` mở ra lại đúng một file `.glb` trong bộ nhớ: cùng JSON, cùng bố cục, cùng kiểu số.
+  Chỉ giá trị bị làm tròn, nên `GLTFLoader` và mọi chỗ đọc model không cần biết gì.
+- Mỗi loại số được làm tròn vừa đủ, đổi thành hiệu với số đứng trước, tách byte thấp và byte cao, rồi deflate cả file một lần. Ảnh JPEG giữ nguyên từng byte.
+- Mở nén bằng JavaScript thuần (`fflate` có sẵn trong three): WebView của app có thể không có WebAssembly hay `DecompressionStream`. Mỗi con mất vài mili giây trên máy bàn; chưa đo trên điện thoại.
+
+### Chỗ sửa
+
+| Muốn | Sửa |
+|---|---|
+| Làm tròn mịn hơn hay thô hơn | `GRID`, `NORMAL`, `GROOM`, `COLOR`, `LENGTH`, `UV` ở đầu `build/pack.mjs` |
+| Thêm một loại thuộc tính cần làm tròn riêng | nhánh `if` theo tên trong `pack()`; bên kia `as` trong `unpack.ts` |
+| Thêm file `.glb` mới | chỉ thêm tên vào `src/core/assets.ts`. Thuộc tính lạ kiểu số nguyên vẫn được nén, kiểu số thực thì đi kèm nguyên vẹn |
+
+### Cách kiểm
+
+- `node tests/pack.mjs`: nén rồi mở từng model, so với bản gốc, in sai số lớn nhất và số byte. Phải kết thúc bằng `all good`. Chạy lại mỗi khi có model mới hoặc sửa một trong hai file trên.
+- Nhìn bằng mắt: `COATS_PACK=1 node tests/qa/coats.mjs shot <tên> "<query>"` chụp bảng lông bằng model đã nén, so với ảnh không có `COATS_PACK` (script này chạy bên trong `falcon-browser cdp --`).
+
+### Bẫy
+
+- **Độ dài lông (`COLOR_0.a`).** Code hỏi "lông ngắn hơn 0,1 không", "0,25 không". Làm tròn không được đẩy đỉnh nào qua mốc như vậy: `pack.mjs` giữ nguyên bên của mọi mốc 0,05. Đặt mốc mới không chia hết cho 0,05 thì thêm vào `STEPS`.
+- **Khe giữa hai bộ phận.** Vị trí được làm tròn theo toạ độ cả con, không theo node, nên cổ và vai vẫn khít. Node có xoay hoặc phóng to thì không cộng được vị trí, mép của nó có thể hở: xuất model với xoay và tỉ lệ đã áp vào lưới.
+- **Vector bằng 0** trong `_GROOM` và `NORMAL` có mã riêng, mở ra vẫn là 0. Đừng dùng vector 0 để đánh dấu điều gì khác.
+- Số trong `.glb` đã mở không trùng từng bit với bản gốc. Đừng so đỉnh bằng `===`; hai đỉnh trùng nhau trong bản gốc thì vẫn trùng nhau sau khi mở.
+- Thứ còn nặng nhất trong bản build là ảnh JPEG của phòng, nén model không làm nhỏ thêm. Hiện để nguyên.
+
+## 23. Việc chăm sóc nhỏ: giao diện `Job` (M10, 26-12-2026)
+
+Mười chín loại vết cũ dùng chung vài cử chỉ (chà, giữ, gắp), luật nằm trong `src/tools/*`, hình nằm trong `src/pet/looks.ts`. Việc nhỏ thì mỗi việc có **cử chỉ riêng, hình riêng, phản ứng riêng**, nên mỗi việc là một file trong `src/play/jobs/`, làm theo giao diện `Job` (`job.ts`). Luật chung (dụng cụ nào đúng, sai mất gì, khi nào xong level, bài học đầu tiên) vẫn ở `level.ts`; file việc nhỏ không tự trừ điểm và không tự đổi stage.
+
+| Loại | File | Stage và dụng cụ (`care.ts`) | Cử chỉ (`do`) | Xong khi |
+|---|---|---|---|---|
+| `stuck` | `bucket.ts` | `jammed`, `wobbly`: `glove` | `wiggle`, rồi `tug` lên | đổi bên `WIGGLE_COUNT` lần thì xô lỏng, nhấc `BUCKET_LIFT_PX` |
+| `sand_ear` | `sand.ts` | `sandy`: `glove` | `tip` | tai nghiêng đủ, giữ cộng dồn `EAR_POUR_SEC` |
+| `quill` | `quill.ts` | `stuck`: `tweezers` | `tug` dọc theo gai | kéo `QUILL_PX`, lệch không quá `QUILL_OFF_DEG` |
+| `shed` | `shed.ts` | `shedding`: `brush` | `line` từ trên xuống | `SHED_STROKES` nhát, mỗi nhát `SHED_PX` |
+| `ice` | `ice.ts` | `frozen`: `dryer` | `hold` | mỗi mặt băng `MELT_SEC` |
+| `rinse` | `rinse.ts` | `stained`: `shower`, `wet`: `dryer` (da trơn chỉ có bước đầu) | `sweep` | `STAIN_ENOUGH` phần nhìn thấy đã sạch, đã khô |
+| `cough` | `cough.ts` | `wheezy`: `mist` | `breathe` | `BREATHS` nhịp áp mặt nạ đúng lúc hít vào |
+| `dull_shell` | `polish.ts` | `dull`: `polish` | `circle` | mỗi ô mai `POLISH_TURNS` vòng |
+
+Mọi con số nằm trong `balance.ts`, đoạn "Việc chăm sóc nhỏ".
+
+### Mỗi việc phải có gì
+
+`Job` là một `Look` (`redraw()` khi đổi stage hay tiến độ, `update(dt)` mỗi khung hình ở mọi phase) cộng thêm:
+
+| Thành phần | Nghĩa |
+|---|---|
+| `at(out)` | Điểm phải chạm kế tiếp, tọa độ thế giới. `Ailment.world()` trả về điểm này, nên vòng sáng, bong bóng nghĩ, tia sáng và `state().screen` tự theo |
+| `reach(c, t)` | Số px từ chỗ dụng cụ làm việc tới điểm đó, `null` khi ngoài tầm. Đây là bài kiểm tra tầm duy nhất: `play/reach.ts` hỏi thẳng nó |
+| `work(c, t, dt)` | Đúng dụng cụ, đúng chỗ. Trả về `true` khi khung hình này có ích (không bị tính là làm sai). Tự ghi `a.progress`, `a.count`; đủ thì gọi `c.finish(a)` một lần |
+| `holding?` | Ngón đã nắm vật: phần còn lại của cú chạm thuộc về việc này, dù ngón đi đâu |
+| `help?(c, t, skin, dt)` | Chỉ cho dụng cụ cầm ở cán (`isHeld`): ngón vuốt đúng chỗ mà nước, gió rơi chỗ khác. `skin()` là điểm da ngay dưới ngón. Gọi sau `work`, từ `follow()` trong `level.ts` (mục 20) |
+| `release?(c)` | Ngón nhấc lên hoặc đổi dụng cụ. Vật phải tự về chỗ cũ, tiến độ đã có thì giữ |
+| `tick?(c, dt, inHand)` | Mỗi khung hình trong level, kể cả khi không ai chạm (thú run, ho, cát rỉ) và khi vết còn chờ lượt sau, nên tự xét `a.open`. `inHand`: người chơi đang cầm đúng dụng cụ, lúc này chỗ còn sót mới sáng viền (`Glow`) |
+| `show(c, path)` | Đổ đường đi của dụng cụ vào `path` (x, y, x, y... tính bằng px CSS) và trả về một động tác trong `ACTS` (`src/data/gestures.ts`). Tay hướng dẫn diễn theo đúng đường này, script test cũng đi theo đúng đường này. Không cộng khoảng lệch của mục 20: nơi gọi tự đổi sang chỗ của ngón |
+| `beat?()` | 0..1 trong một nhịp, cho cử chỉ phải theo nhịp của thú (`breathe`) |
+| `missing()` | Còn thiếu gì, mỗi thứ một dòng ngắn: `['wiggle', 'wiggle', 'lift']`, `['plate 3 40%']`. Test dựa vào độ dài mảng để biết đã xong thêm một phần |
+| `dispose?()` | Trả lại vật liệu tự tạo. Hình tự dựng thì gắn `userData.own` |
+
+Quy ước trong việc nhỏ:
+- Không cấp phát trong `work`, `tick`, `update`, `show`: dùng vector ở đầu file, `Pulse` và `Beat` (`tools/common.ts`) để rải hạt và tiếng theo nhịp.
+- Phản ứng của thú đi qua `pet.hold`, `pet.do(...)`, `pet.glance(...)`. Thú không được trông đau.
+- `a.flash` và `a.bump` do luật chung đặt (gợi ý, chạm nhầm). `update` phải cho thấy cả hai, nếu không thì gợi ý không trỏ vào đâu.
+- Sáng viền chỗ còn sót: `Glow` (`glow.ts`), màu hổ phách như chỗ tắm còn sót. Đống cát: `makeHeap` (`heap.ts`).
+
+### Móc vào đâu
+
+- `makeJob(a, pet)` (`jobs/index.ts`) là chỗ duy nhất nối loại vết với file. `Ailment` gọi nó lúc tạo; có `Job` thì `Job` cũng là `look`, không có thì dùng `makeLook` như cũ.
+- Dụng cụ chỉ có việc nhỏ để làm (`glove`, `polish`, `mist`): `new JobTool(play)` trong `level.ts`, `play` là trò vô hại khi chạm chỗ không có gì. Dụng cụ có sẵn việc khác: `brush`, `shower`, `dryer` gọi `doJobs(...)` trước rồi bỏ qua `a.job` trong vòng lặp của mình; `tweezers` chuyển thẳng trong `pick.ts`.
+- Phần `Pet` mở ra cho việc nhỏ: `solids` (vật cứng đứng trước thú, tia chạm phải nó trước), `blind` (đầu bị che, giấu cả mặt), `lungs` (0..1, nhịp thở do việc quyết định; `null` là thú tự thở), `cold`, `bristle` (gai xù), `fixed` (tay hoặc chân đứng yên), `stain(...)`, `shine()`, `nap.pressAt(...)` (ép lông rạp quanh một chỗ).
+- Phần `Toolbox` mở ra: `cling` (dụng cụ bám vào một điểm), `air` và `fog` (túi khí và hơi mờ của mặt nạ).
+
+### Kênh thứ tư của `aBath` trên rùa
+
+`aBath` có bốn kênh cho mỗi đỉnh: bụi, xà phòng, nước, độ xù. Da trơn (`hide: 'skin'`) không có lông để xù, nên kênh thứ tư của nó nói **ô mai này còn xỉn bao nhiêu** (1 xỉn, 0 bóng).
+
+- `src/pet/shine.ts` chia mai thành năm ô theo rãnh tối giữa các ô, mỗi đỉnh nhớ mình thuộc ô nào, rồi ghi kênh này. Shader đọc ở `vFlow.x`.
+- `uDull.x` = 1 thì shader mới coi kênh này là độ xỉn; `uDull.y` là mức các ô còn xỉn gọi người chơi (viền hổ phách).
+- Ba nơi cùng ghi một `aBath`: `pet/bath.ts` (tắm), `pet/stain.ts` (`rinse`), `pet/shine.ts` (`dull_shell`). Vì vậy **mỗi bé chỉ một trong ba**: không `rinse` cùng `bath`, không hai `rinse`, không `dull_shell` cùng `bath`. `rinse` với `dull_shell` thì được: `stain.ts` chỉ đụng tới kênh thứ tư ở chỗ lông đang xù, mà da trơn không bao giờ xù. `tests/m10/check.mjs` bắt cả ba lỗi.
+
+- Bụi là `uDust.rgb`: nâu như cũ (`DUST` trong `fur.ts`), trừ bộ lông có `dust` trong `data/coats.ts` (cún đỏ, cừu ca cao: xám sáng, để thấy rõ trước và sau tắm). `uDust.w` = 1 khi `rinse` có `grit`: shader vẽ hạt tròn trên ngọn lông và một lớp phấn mỏng thay cho mảng màu đặc, `stain.ts` cho mép rộng hơn. Phần phải rửa (mức 0.5) không đổi.
+
+### `state().job` và `state().peek`
+
+- `state().ailments[i].job` có khi vết là việc nhỏ và chưa xong: `{ missing, do, path }`. `missing` là `missing()`; `do` là `HandKind`; `path` là đường của **ngón** (đã tính mục 20), tọa độ 0..1 như mọi điểm khác trong `state()`. Script test không cần biết việc đó là gì: `chore(id)` trong `tests/qa/lib.mjs` đọc `do`, đi theo `path`, đọc lại sau mỗi đoạn.
+- `state().peek` là danh sách vết nằm dưới lớp che, kèm `shown` 0..1: nhìn thấy rõ tới đâu, kể cả khi chưa được chạm. Vết dưới bùn đất của `bath` rõ dần theo bọt và nước. Vết dưới xô (`appears` trỏ vào `stuck`) có sẵn ở đó từ đầu với cỡ thật (`lit` = 1), nên nhấc xô lên là thấy, không nảy ra. `tests/qa/unveil.mjs` chụp cả lượt tắm và đo bước nhảy lớn nhất của `shown`.
+
+### Thêm một việc mới
+
+1. `docs/M10_DESIGN.md` có luật và số trước. Chọn cử chỉ có sẵn trong `HandKind`; chỉ thêm cử chỉ mới khi thật sự khác tay.
+2. `levels.ts`: thêm vào `AilmentType` (dụng cụ mới thì cả `ToolId`). `care.ts`: `StageId`, `STEPS`, chỗ nào là vô hại (`HARMLESS`), có đau không (`HURTS`).
+3. `jobs/<tên>.ts` viết lớp `implements Job`, thêm một dòng vào `makeJob`.
+4. `ailments.ts`: `LIFT`, và `ROOM` nếu cần chỗ phẳng. Có `tint` thì thêm màu gốc vào `PLAIN` (`dye.ts`). `hints.ts`: thêm vào `OWN` để có bài hướng dẫn riêng. `balance.ts`: số. `audio.ts`: tiếng, đoạn "small jobs".
+5. Dụng cụ mới: `HOLD` (`toolbox.ts`), node `tool_<id>` trong `tools_m10.glb`, icon khay; cầm lệch khỏi ngón thì `HELD` (`aim.ts`) và `HELD_ICON` (`hand.ts`). Vật có phần chuyển động riêng: thêm tên phần vào `NODE_PARTS` (`props.ts`).
+6. Cử chỉ mới: `HandKind`, `ACT`, và `RING` nếu nó đứng yên một chỗ (`ui/hand.ts`); một nhánh trong `chore` (`tests/qa/lib.mjs`).
+7. Icon nhiệm vụ `q_<loại>.webp`, 128 px.
+8. `tests/trial_jobs/levels.ts`: ít nhất hai level thử, trên hai loài khác hẳn nhau. Các level này chỉ vào bản dựng thử, không bao giờ vào `dist/`.
+9. `tests/m10/rules.mjs`: dụng cụ, số giây; `check.mjs`: luật xếp cặp nếu việc mới dùng chung tài nguyên với việc khác.
+
+### Kiểm
+
+```
+npx vite build --config tests/trial_jobs/vite.config.mjs --outDir <chỗ tạm>
+QA_FILE=<chỗ tạm>/index.html LEVELS=1,2      node "<skill>/tools/falcon-browser.mjs" cdp -- node tests/qa/jobs.mjs
+QA_FILE=<chỗ tạm>/index.html LEVELS=2        node "<skill>/tools/falcon-browser.mjs" cdp -- node tests/qa/jobs_robust.mjs
+node tests/m10/check.mjs
+```
+
+`jobs.mjs` chơi hết level thử ở 360×640 và 844×390, chụp đầu, giữa, xong; mỗi việc phải dưới 9 giây (`dull_shell` dưới 13). `jobs_robust.mjs` làm những điều không ai hướng dẫn: để yên, sai dụng cụ, buông giữa chừng, xoay máy.

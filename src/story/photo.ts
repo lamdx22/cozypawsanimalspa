@@ -30,8 +30,33 @@ export interface PortraitOptions {
   uncut?: boolean;
 }
 
+interface Sitting {
+  scene: Scene;
+  cam: PerspectiveCamera;
+  target: WebGLRenderTarget;
+  /** The object goes back where it was. */
+  leave(): void;
+}
+
 /** Photograph one object on a clear background, with the colours it has on the screen. The object goes back where it was. */
 export function portrait(renderer: WebGLRenderer, object: Object3D, o: PortraitOptions): HTMLCanvasElement {
+  return shoot(renderer, sit(object, o), o);
+}
+
+/**
+ * The same picture without a stop: most of what a portrait costs is the wait for its shaders, and here they are made
+ * beside the game. The object belongs to the camera until the picture is there.
+ */
+export async function portraitSoon(renderer: WebGLRenderer, object: Object3D, o: PortraitOptions): Promise<HTMLCanvasElement> {
+  const s = sit(object, o), before = renderer.getRenderTarget();
+  renderer.setRenderTarget(s.target); // where it is drawn is part of the shader
+  const ready = renderer.compileAsync(s.scene, s.cam);
+  renderer.setRenderTarget(before);
+  await ready;
+  return shoot(renderer, s, o);
+}
+
+function sit(object: Object3D, o: PortraitOptions): Sitting {
   const { size } = o;
   const scene = new Scene();
   scene.environment = o.environment ?? null;
@@ -55,6 +80,16 @@ export function portrait(renderer: WebGLRenderer, object: Object3D, o: PortraitO
   // Marked as a screen, the target gets the same sRGB output (and blending) as the canvas instead of linear light.
   const target = new WebGLRenderTarget(size, size, { samples: 4, colorSpace: SRGBColorSpace, internalFormat: 'RGBA8' });
   (target as WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+  const leave = (): void => {
+    target.dispose();
+    if (home) home.add(object);
+    else object.removeFromParent();
+    object.visible = seen;
+  };
+  return { scene, cam, target, leave };
+}
+
+function shoot(renderer: WebGLRenderer, { scene, cam, target, leave }: Sitting, { size, uncut }: PortraitOptions): HTMLCanvasElement {
   const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
   renderer.setRenderTarget(target);
   renderer.setClearAlpha(0);
@@ -64,10 +99,7 @@ export function portrait(renderer: WebGLRenderer, object: Object3D, o: PortraitO
   renderer.readRenderTargetPixels(target, 0, 0, size, size, px);
   renderer.setRenderTarget(before);
   renderer.setClearAlpha(alpha);
-  target.dispose();
-  if (home) home.add(object);
-  else object.removeFromParent();
-  object.visible = seen;
+  leave();
 
   // Rows come bottom first and colours come multiplied by alpha: put both right, and find the edges on the way.
   const img = new ImageData(size, size), out = img.data;
@@ -88,7 +120,7 @@ export function portrait(renderer: WebGLRenderer, object: Object3D, o: PortraitO
       if (size - 1 - y > y1) y1 = size - 1 - y;
     }
   }
-  if (o.uncut || x1 < 0) x0 = y0 = 0, x1 = y1 = size - 1;
+  if (uncut || x1 < 0) x0 = y0 = 0, x1 = y1 = size - 1;
   const cv = document.createElement('canvas');
   cv.width = x1 - x0 + 1;
   cv.height = y1 - y0 + 1;

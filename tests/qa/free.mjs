@@ -1,10 +1,6 @@
 // Free play that the numbered cases leave out. Usage: free.mjs [wrong|hints|small|last|slow|many|garden|monkey|hand6|tangle|earstroke ...]
-import fs from 'node:fs';
-import path from 'node:path';
-import { connect, serve, sleep, Report, ROOT } from './lib.mjs';
+import { connect, serve, sleep, Report, LEVELS } from './lib.mjs';
 const c = await connect(), srv = await serve(), r = new Report('free'), U = srv.url;
-const md = fs.readFileSync(path.join(ROOT, 'docs/LEVELS.md'), 'utf8');
-const from = md.indexOf('export const LEVELS'), LEVELS = new Function('return ' + md.slice(md.indexOf('= [', from) + 2, md.indexOf('\n];', from) + 2))();
 const only = process.argv.slice(2), want = (n) => !only.length || only.includes(n);
 const ALL = ['sponge', 'shower', 'dryer', 'scrubber', 'grime', 'goo', 'brush', 'tweezers', 'flea', 'bandage', 'cotton', 'ointment', 'rash', 'icepack', 'thermometer', 'xray', 'wrap', 'syrup', 'stethoscope', 'eyedrops', 'magnifier', 'treat'];
 const saved = (o = {}) => `if (!localStorage.dev_save) localStorage.dev_save = ${JSON.stringify(JSON.stringify({ lessons: ALL, ...o }))};`;
@@ -37,7 +33,7 @@ await run('wrong', async () => {
       const key = `${a.stage}${bath ? '/' + bath.stage : ''} ${t.id}`; if (e === 'V' || (seen.get(key) ?? 0) >= 2) continue; seen.set(key, (seen.get(key) ?? 0) + 1);
       if (faults > 5) { await g.start(L); await prep?.(); await sleep(400); faults = 0; s = await g.st(); a = s.ailments.find((x) => x.id === id); if (!a.screen) continue; }
       await g.tool(t.id); const c0 = (await g.st()).comfort, f0 = a.stage; const at = (await g.a(id)).screen ?? a.screen;
-      await g.down(...(await g.over(...at))); await sleep(700); const th = await thought(g); const c1 = (await g.st()).comfort; await g.up(); await sleep(900);
+      await g.down(...(await g.over(...at))); await sleep(1000); const th = await thought(g); const c1 = (await g.st()).comfort; await g.up(); await sleep(900);
       const drop = c0 - c1, got = drop > 0.03 ? 'X' : '-'; n++; if (got === 'X') faults++; const b = await g.a(id);
       if (got !== e || drop > 0.07 || b.stage !== f0) odd.push(`L${L} #${id} ${a.type}:${key} expected ${e} got ${got} (${(-drop).toFixed(3)}) thought ${th} ${b.stage !== f0 ? 'stage -> ' + b.stage : ''}`);
       else if (e === 'X' && !th) odd.push(`L${L} #${id} ${key}: no thought bubble`);

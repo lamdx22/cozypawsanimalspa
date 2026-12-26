@@ -16,6 +16,9 @@ const div = (cls: string, html = ''): HTMLDivElement => {
   return d;
 };
 
+/** Small children press long, and so does the guiding hand. Android takes that for the wish for a menu and sends no click. */
+const LONG_MS = 350;
+
 export const button = (cls: string, ui: string, html: string, press: () => void): HTMLButtonElement => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -25,6 +28,18 @@ export const button = (cls: string, ui: string, html: string, press: () => void)
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     press();
+  });
+  let since = 0;
+  b.addEventListener('pointerdown', () => { since = performance.now(); });
+  b.addEventListener('pointerleave', () => { since = 0; });
+  b.addEventListener('pointerup', (e) => {
+    const { left, right, top, bottom } = b.getBoundingClientRect();
+    if (!since || performance.now() - since < LONG_MS || e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) return;
+    // Where the click comes all the same it is not a second press, neither here nor on what lies here by then.
+    const hush = (c: Event): void => c.stopPropagation();
+    window.addEventListener('click', hush, { capture: true, once: true });
+    press();
+    setTimeout(() => window.removeEventListener('click', hush, true), 200);
   });
   return b;
 };
@@ -45,6 +60,7 @@ export class Hud {
   private readonly tray = div('tray');
   private readonly treat: HTMLButtonElement;
   private readonly cloud = div('cloud');
+  private wished: string | null = null;
   private readonly buttons = new Map<ToolId, HTMLButtonElement>();
   private shown = -1;
   private band = '';
@@ -76,7 +92,7 @@ export class Hud {
     this.treat.addEventListener('pointerdown', (e) => on.tool('treat', e));
     this.cloud.dataset.ui = 'thought';
     this.cloud.hidden = true;
-    this.cloud.innerHTML = '<img alt="" draggable="false"><i></i><i></i>';
+    this.cloud.innerHTML = '<img alt="" draggable="false"><span></span><i></i><i></i>';
     this.layer.append(top, this.tray, this.treat);
     this.root.append(this.layer, this.cloud);
     this.layer.hidden = true;
@@ -294,11 +310,22 @@ export class Hud {
     return !this.cloud.hidden;
   }
 
+  /** What it keeps thinking of whenever it does not think of a tool. */
+  wish(svg: string | null): void {
+    this.wished = svg;
+    this.cloud.querySelector('span')!.innerHTML = svg ?? '';
+    if (!this.cloud.dataset.tool) this.thought(null);
+  }
+
   thought(tool: ToolId | null): void {
-    this.cloud.hidden = tool === null;
+    this.cloud.hidden = tool === null && this.wished === null;
+    this.cloud.classList.toggle('wish', tool === null);
+    this.cloud.querySelector('img')!.hidden = tool === null;
+    this.cloud.querySelector('span')!.hidden = tool !== null;
     for (const [key, b] of this.buttons) b.classList.toggle('asked', key === tool); // never faint while the pet thinks of it
     if (!tool) {
       delete this.cloud.dataset.tool;
+      if (this.wished) replay(this.cloud, 'pop');
       return;
     }
     this.cloud.dataset.tool = tool;
@@ -307,6 +334,13 @@ export class Hud {
   }
 
   placeThought(x: number, y: number): void {
+    if (!this.cloud.dataset.tool) {
+      // It stays, so it leaves the bar and the quests alone: beside the head.
+      const r = 40 * this.unit, land = this.root.classList.contains('land');
+      this.cloud.style.left = `${Math.min(x + r * 1.1, this.root.clientWidth - r * 1.2)}px`;
+      this.cloud.style.top = `${Math.max(y + r * 0.6, r * 2 + (land ? 72 : 108) * this.unit)}px`;
+      return;
+    }
     const r = 34 * this.unit;
     const cx = Math.min(x + r * 0.5, this.root.clientWidth - r * 1.15), cy = Math.max(y - r * 0.4, r * 1.6 + 60 * this.unit);
     this.cloud.style.left = `${cx}px`;

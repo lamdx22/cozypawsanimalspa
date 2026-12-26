@@ -2,19 +2,19 @@
 import type { PetId, ToolId } from '../data/levels';
 import { rand } from './tween';
 
-export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray';
+export type LoopId = 'sponge' | 'shower' | 'dryer' | 'scrub' | 'cotton' | 'xray' | 'sand' | 'clipper' | 'shear';
 export type MusicId = 'spa' | 'clinic' | 'garden' | 'off';
 export type Mood = 'sad' | 'happy' | 'yawn' | 'purr' | 'giggle' | 'ouch' | 'gasp';
 export type PopId = 'leaf' | 'thorn' | 'burr' | 'goo' | 'stinger' | 'splinter';
 
 /** How loud each loop gets. */
-const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1 };
+const LOOPS: Record<LoopId, number> = { sponge: 0.55, shower: 0.2, dryer: 0.24, scrub: 0.42, cotton: 0.16, xray: 0.1, sand: 0.3, clipper: 0.17, shear: 0.3 };
 
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 const PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
 const TOOL_NOTE: Record<ToolId, number> = {
   tweezers: 84, sponge: 79, shower: 76, dryer: 72, bandage: 81, brush: 74, treat: 88, scrubber: 71,
-  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82,
+  cotton: 86, ointment: 83, icepack: 91, xray: 69, wrap: 77, thermometer: 89, syrup: 80, stethoscope: 70, eyedrops: 93, magnifier: 82, glove: 75, polish: 87, mist: 90, ribbon: 85, clipper: 73,
 };
 
 // The tune: one bar per entry, eighth notes, 0 rests. Chords move the left hand.
@@ -25,13 +25,21 @@ const MELODY = [
 const CHORDS = [[48, 55, 64], [47, 55, 62], [45, 52, 60], [40, 52, 59], [41, 53, 60], [48, 55, 64], [38, 50, 57], [43, 50, 59]];
 const EIGHTH = 60 / 76 / 2;
 
-const VOICE: Record<PetId, { f: number; q: number; type: OscillatorType }> = {
-  puppy: { f: 300, q: 900, type: 'sawtooth' },
-  pug: { f: 235, q: 620, type: 'sawtooth' },
-  fox: { f: 520, q: 1500, type: 'sawtooth' },
-  kitten: { f: 640, q: 1700, type: 'sawtooth' },
-  bunny: { f: 1050, q: 2600, type: 'triangle' },
-  panda: { f: 210, q: 650, type: 'sawtooth' },
+/** Pitch, brightness and tone of a voice; `glad`: how many cries of what length when happy; `bleat`: it trembles so many times a second. */
+const VOICE: Record<PetId, { f: number; q: number; type: OscillatorType; glad: readonly [cries: number, sec: number]; bleat?: number }> = {
+  puppy: { f: 300, q: 900, type: 'sawtooth', glad: [2, 0.13] },
+  pug: { f: 235, q: 620, type: 'sawtooth', glad: [2, 0.13] },
+  fox: { f: 520, q: 1500, type: 'sawtooth', glad: [2, 0.13] },
+  kitten: { f: 640, q: 1700, type: 'sawtooth', glad: [1, 0.34] },
+  bunny: { f: 1050, q: 2600, type: 'triangle', glad: [2, 0.13] },
+  panda: { f: 210, q: 650, type: 'sawtooth', glad: [1, 0.36] },
+  golden: { f: 275, q: 840, type: 'sawtooth', glad: [2, 0.15] },
+  tabby: { f: 700, q: 1850, type: 'sawtooth', glad: [1, 0.3] },
+  lamb: { f: 430, q: 1150, type: 'sawtooth', glad: [1, 0.48], bleat: 9 },
+  hedgehog: { f: 960, q: 2300, type: 'triangle', glad: [3, 0.08] },
+  turtle: { f: 330, q: 760, type: 'triangle', glad: [1, 0.42] },
+  penguin: { f: 580, q: 1350, type: 'sawtooth', glad: [2, 0.17] },
+  shihtzu: { f: 410, q: 1200, type: 'sawtooth', glad: [3, 0.1] },
 };
 
 interface Loop { gain: GainNode; want: number; last: number }
@@ -39,6 +47,8 @@ interface Loop { gain: GainNode; want: number; last: number }
 export class GameAudio {
   sound = true;
   music = true;
+  /** The pet speaks from under something. */
+  muffled = false;
   private ctx: AudioContext | null = null;
   private sfx!: GainNode;
   private tune!: GainNode;
@@ -213,6 +223,16 @@ export class GameAudio {
       s.start();
     }
     {
+      // Grains: high and dry, never quite even.
+      const out = make('sand');
+      const s = this.source(), band = this.filter('bandpass', 6200, 0.9), g = ctx.createGain();
+      g.gain.value = 0.6;
+      lfo(17, 0.3, g.gain);
+      lfo(5.3, 1400, band.frequency);
+      s.connect(band).connect(g).connect(out);
+      s.start();
+    }
+    {
       const out = make('xray');
       const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = this.filter('lowpass', 700);
       o.frequency.value = 196;
@@ -224,6 +244,30 @@ export class GameAudio {
       lp.connect(out);
       o.start();
       o2.start();
+    }
+    {
+      // A small friendly motor: two buzzing notes that beat against each other, and nothing sharp on top.
+      const out = make('clipper');
+      const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = this.filter('lowpass', 900, 1.4), g = ctx.createGain();
+      o.type = o2.type = 'sawtooth';
+      o.frequency.value = 118;
+      o2.frequency.value = 121.5;
+      g.gain.value = 0.42;
+      o.connect(lp);
+      o2.connect(lp);
+      lp.connect(g).connect(out);
+      o.start();
+      o2.start();
+    }
+    {
+      // The blade in the wool: crisp little bites, softened by all the fluff.
+      const out = make('shear');
+      const s = this.source(), band = this.filter('bandpass', 3100, 0.9), g = ctx.createGain();
+      g.gain.value = 0.5;
+      lfo(27, 0.42, g.gain);
+      lfo(3.1, 500, band.frequency);
+      s.connect(band).connect(g).connect(out);
+      s.start();
     }
   }
 
@@ -317,6 +361,47 @@ export class GameAudio {
     this.hiss(1800, 1, 0.04, 0.3);
     if (kind === 'burr') this.tone(f * 1.5, 0.12, 0.45, { to: f * 3, at: 0.075 });
     if (kind === 'goo') this.tone(f * 0.8, 0.2, 0.4, { to: f * 0.45, at: 0.05 });
+  }
+
+  /** A vine whips out from under everything: the more are gone, the higher. */
+  slip(n: number): void {
+    if (!this.ready) return;
+    this.hiss(700 + n * 60, 0.9, 0.34, 0.4, { to: 3400 });
+    this.tone(300 + n * 40, 0.24, 0.3, { type: 'triangle', to: 900 + n * 90 });
+    this.bell(PENTA[Math.min(n, PENTA.length - 1)] + 12, 0.5, 0.12, 0.2);
+  }
+
+  /** One lane of wool is off: every one a step higher. */
+  lane(n: number): void {
+    if (!this.ready) return;
+    this.hiss(1500, 0.8, 0.22, 0.22, { to: 4200 });
+    this.bell(PENTA[Math.min(n * 2, PENTA.length - 1)], 0.5, 0.26, 0.04);
+  }
+
+  /** A roll of wool lands on the heap: hardly a sound. */
+  tuft(size: number): void {
+    if (!this.ready) return;
+    this.hiss(420, 0.6, 0.16, 0.3 * size, { type: 'lowpass' });
+    this.tone(170, 0.12, 0.16 * size, { to: 95 });
+  }
+
+  /** A piece is picked up. */
+  lift(): void {
+    if (this.ready) this.tone(300, 0.09, 0.3, { to: 520 });
+  }
+
+  /** The n-th piece clicks into its gap. */
+  click(n: number): void {
+    if (!this.ready) return;
+    this.hiss(3200, 2, 0.025, 0.42);
+    this.tone(620, 0.05, 0.4, { type: 'triangle', to: 380 });
+    this.tone(930, 0.045, 0.3, { type: 'triangle', to: 700, at: 0.045 });
+    this.bell(PENTA[Math.min(n * 2 - 1, PENTA.length - 1)], 0.6, 0.24, 0.06);
+  }
+
+  /** The phone itself hums for a moment, where it can and as long as sound is wanted. */
+  hum(ms: number): void {
+    if (this.sound && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);
   }
 
   /** The skin gives a little while something is pulled: rises with the pull. */
@@ -484,6 +569,13 @@ export class GameAudio {
     if (this.ready) this.tone(rand(900, 1500), 0.05, 0.05, { to: 2100 });
   }
 
+  /** A small, round one, with a bubble at the end. */
+  burp(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 5; i++) this.tone(150 - i * 9, 0.06, 0.34 - i * 0.03, { type: 'triangle', to: 96 - i * 6, at: i * 0.05 });
+    this.tone(700, 0.08, 0.16, { to: 1700, at: 0.27 });
+  }
+
   shake(): void {
     if (!this.ready) return;
     for (let i = 0; i < 4; i++) this.hiss(1300 + i * 120, 0.8, 0.09, 0.2, { at: i * 0.1 });
@@ -507,6 +599,180 @@ export class GameAudio {
 
   rest(): void {
     if (this.ready) [76, 72, 67].forEach((n, i) => this.bell(n - 12, 1.5, 0.24, i * 0.42));
+  }
+
+  // ---- small jobs (src/play/jobs) ------------------------------------------------------------------------------
+
+  /** Tin on a head: `n` the swing it is on, 0 when it is grabbed, -1 when it falls back, -2 when it walks into something. */
+  bucket(n: number): void {
+    if (!this.ready) return;
+    if (n < 0) {
+      this.tone(n === -1 ? 150 : 215, 0.2, n === -1 ? 0.5 : 0.2, { to: n === -1 ? 95 : 180 });
+      this.tone(n === -1 ? 610 : 790, 0.1, n === -1 ? 0.13 : 0.06, { type: 'triangle' });
+      return;
+    }
+    const f = 190 + n * 24;
+    this.tone(f, 0.13, n ? 0.42 : 0.2, { to: f * 0.82 });
+    this.tone(f * 3.3, 0.12, n ? 0.12 : 0.05, { type: 'triangle' });
+    if (n) this.hiss(1500 + n * 160, 1.6, 0.09, 0.22, { to: 900 });
+  }
+
+  /** It comes off with a pop. */
+  cork(): void {
+    if (!this.ready) return;
+    this.tone(210, 0.12, 0.6, { to: 640 });
+    this.hiss(1200, 0.9, 0.06, 0.34);
+  }
+
+  /** A pinch of sand trickles. */
+  grains(n: number): void {
+    if (!this.ready) return;
+    for (let i = 0; i < Math.min(n, 4); i++) this.hiss(rand(5200, 7600), 2.4, 0.07, 0.14, { at: i * rand(0.05, 0.08) });
+  }
+
+  /** Meltwater: higher the less ice there is. */
+  drip(k: number): void {
+    if (!this.ready) return;
+    const f = 900 + k * 700 + rand(-90, 90);
+    this.tone(f, 0.06, 0.16, { to: f * 1.5 });
+  }
+
+  /** The n-th lump of ice is gone. */
+  thaw(n: number): void {
+    if (!this.ready) return;
+    this.hiss(3000, 2.5, 0.06, 0.25);
+    [84, 88, 91].slice(0, n).forEach((m, i) => this.bell(m + n * 2, 0.8, 0.15, 0.03 + i * 0.07));
+  }
+
+  /** Teeth in the cold. */
+  chatter(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 6; i++) this.tone(1500 + (i % 2) * 260, 0.022, 0.07, { type: 'square', at: i * 0.062 });
+  }
+
+  /** Spines on end: a dry rattle and a small huff. */
+  bristle(): void {
+    if (!this.ready) return;
+    for (let i = 0; i < 5; i++) this.hiss(2600 + i * 420, 3, 0.03, 0.2, { at: i * 0.03 });
+    this.hiss(900, 0.8, 0.14, 0.2, { at: 0.12, to: 1500 });
+  }
+
+  /** A tuft lets go: soft, a little higher each time. */
+  fluff(n: number): void {
+    if (!this.ready) return;
+    this.hiss(1500 + n * 260, 1.4, 0.06, 0.16);
+    this.tone(420 + n * 60, 0.05, 0.1, { to: 560 + n * 80 });
+  }
+
+  /** A dry layer lets go bit by bit: a small crackle, higher the less is left. */
+  peel(k: number): void {
+    if (!this.ready) return;
+    this.hiss(2100 + k * 1500 + rand(-200, 200), 1.6, 0.045, 0.2);
+    if (rand(0, 1) < 0.5) this.hiss(5200, 3, 0.02, 0.12, { at: 0.03 });
+  }
+
+  /** The ribbon slips through the n-th hole: one step up the scale each time. */
+  lace(n: number): void {
+    if (!this.ready) return;
+    this.hiss(2300 + n * 220, 1.8, 0.07, 0.2, { to: 3600 + n * 260 });
+    this.bell(PENTA[Math.min(n, PENTA.length - 1)] + 7, 0.55, 0.2, 0.03);
+  }
+
+  /** Both loops of a bow, drawn tight. */
+  bow(): void {
+    if (!this.ready) return;
+    this.hiss(1900, 1.2, 0.09, 0.26, { to: 4200 });
+    this.hiss(2300, 1.2, 0.1, 0.28, { to: 5200, at: 0.12 });
+    [79, 84, 88, 91].forEach((m, i) => this.bell(m, 0.8, 0.17, 0.16 + i * 0.06));
+  }
+
+  /** It comes off, or tears across. */
+  rip(): void {
+    if (!this.ready) return;
+    this.hiss(1700, 0.9, 0.17, 0.32, { to: 5600 });
+    this.hiss(4800, 2, 0.05, 0.14, { at: 0.05 });
+  }
+
+  /** Squeaky clean: a finger over wet, clean hair, twice. */
+  squeaky(): void {
+    if (!this.ready) return;
+    this.tone(980, 0.11, 0.1, { type: 'triangle', to: 1500 });
+    this.tone(1180, 0.14, 0.12, { type: 'triangle', to: 1900, at: 0.15 });
+    this.bell(91, 0.9, 0.12, 0.3);
+  }
+
+  /** Something soft lands and springs. */
+  bounce(n: number): void {
+    if (!this.ready) return;
+    const f = 230 + n * 34;
+    this.tone(f, 0.16, 0.34, { to: f * 1.7 });
+  }
+
+  /** Ah... choo. */
+  sneeze(): void {
+    if (!this.ready) return;
+    this.hiss(3200, 0.8, 0.16, 0.42, { to: 900 });
+    this.tone(720, 0.12, 0.2, { to: 300 });
+  }
+
+  /** One stroke of the pad: it runs lighter the smoother the plate (`k` 0..1). */
+  buff(k: number): void {
+    if (!this.ready) return;
+    this.hiss(900 + k * 700, 1.2, 0.17, 0.2, { to: 1500 + k * 900 });
+    if (k > 0.5) this.tone(620 + k * 260 + rand(-20, 20), 0.07, 0.045 * k, { to: 900 + k * 260 });
+  }
+
+  /** The n-th plate gleams. */
+  gleam(n: number): void {
+    if (!this.ready) return;
+    const m = [76, 79, 81, 84, 88][Math.min(n, 5) - 1];
+    this.bell(m, 1, 0.2);
+    this.bell(m + 12, 0.7, 0.1, 0.06);
+    this.tone(2100, 0.16, 0.06, { to: 3300, at: 0.02 });
+  }
+
+  /** Two barks out of a sore chest. Small and dry: it should make one want to help, no more. */
+  cough(): void {
+    if (!this.ready) return;
+    for (const at of [0.17, 0.52]) {
+      this.hiss(1250, 1.1, 0.1, 0.42, { at, to: 620 });
+      this.tone(290, 0.1, 0.24, { at, to: 170, type: 'triangle' });
+    }
+  }
+
+  /** Air in or out; `loud` 0..1. */
+  breathe(inward: boolean, loud: number): void {
+    if (!this.ready) return;
+    this.hiss(inward ? 620 : 1300, 1.3, 1.05, 0.17 * loud, { to: inward ? 1500 : 480 });
+  }
+
+  /** Soft rubber on a snout. */
+  mask(): void {
+    if (!this.ready) return;
+    this.tone(260, 0.07, 0.22, { to: 190 });
+    this.hiss(2100, 1, 0.05, 0.14);
+  }
+
+  /** The n-th good breath. */
+  breath(n: number): void {
+    if (!this.ready) return;
+    [76, 80, 83].slice(0, n).forEach((m, i) => this.bell(m + n * 2, 0.8, 0.16, i * 0.08));
+    this.hiss(2400, 0.8, 0.12, 0.2);
+  }
+
+  /** Aah: in, and all the way out. */
+  sigh(): void {
+    if (!this.ready) return;
+    this.hiss(560, 1.2, 0.5, 0.2, { to: 1500 });
+    this.hiss(1500, 1, 1.1, 0.24, { at: 0.6, to: 380 });
+    this.tone(430, 0.7, 0.07, { at: 0.62, to: 250, type: 'triangle' });
+  }
+
+  /** A heavy ear drops back. */
+  flop(): void {
+    if (!this.ready) return;
+    this.tone(180, 0.11, 0.34, { to: 95 });
+    this.hiss(3800, 1.2, 0.12, 0.14, { at: 0.02 });
   }
 
   // ---- story ---------------------------------------------------------------------------------------------------
@@ -586,9 +852,9 @@ export class GameAudio {
   /** The pet's own voice. */
   voice(pet: PetId, mood: Mood): void {
     if (!this.ready) return;
-    const ctx = this.ctx!, v = VOICE[pet], t = ctx.currentTime;
+    const ctx = this.ctx!, v = VOICE[pet], t = ctx.currentTime, shut = this.muffled ? 0.42 : 1;
     const cry = (at: number, dur: number, f0: number, f1: number, f2: number, vol: number) => {
-      const o = ctx.createOscillator(), band = this.filter('bandpass', v.q, 2.2), low = this.filter('lowpass', v.q * 2.2), g = ctx.createGain();
+      const o = ctx.createOscillator(), band = this.filter('bandpass', v.q, 2.2), low = this.filter('lowpass', v.q * 2.2 * shut), g = ctx.createGain();
       o.type = v.type;
       const s = t + at, j = rand(0.96, 1.05);
       o.frequency.setValueAtTime(f0 * j, s);
@@ -601,15 +867,23 @@ export class GameAudio {
       g.gain.linearRampToValueAtTime(vol, s + dur * 0.18);
       g.gain.exponentialRampToValueAtTime(0.0008, s + dur);
       o.connect(band).connect(low).connect(g).connect(this.sfx);
+      if (v.bleat) {
+        const shake = ctx.createOscillator(), depth = ctx.createGain();
+        shake.frequency.value = v.bleat;
+        depth.gain.value = f0 * 0.09;
+        shake.connect(depth).connect(o.frequency);
+        shake.start(s);
+        shake.stop(s + dur + 0.03);
+      }
       o.start(s);
       o.stop(s + dur + 0.03);
       this.count(o);
     };
     const f = v.f, loud = v.type === 'triangle' ? 0.42 : 0.5;
     if (mood === 'happy') {
-      const n = pet === 'kitten' ? 1 : pet === 'panda' ? 1 : 2;
-      for (let i = 0; i < n; i++) cry(i * 0.15, pet === 'kitten' ? 0.34 : pet === 'panda' ? 0.36 : 0.13, f, f * 1.55, f * 1.25, loud);
-    } else if (mood === 'sad') cry(0, pet === 'bunny' ? 0.24 : 0.5, f * 1.15, f * 1.3, f * 0.72, loud * 0.55);
+      const [n, sec] = v.glad;
+      for (let i = 0; i < n; i++) cry(i * (sec + 0.02), sec, f, f * 1.55, f * 1.25, loud);
+    } else if (mood === 'sad') cry(0, f > 900 ? 0.24 : 0.5, f * 1.15, f * 1.3, f * 0.72, loud * 0.55);
     else if (mood === 'yawn') cry(0, 1, f * 0.8, f * 1.35, f * 0.55, loud * 0.6);
     else if (mood === 'giggle') for (let i = 0; i < 3; i++) cry(i * 0.11, 0.085, f * (1.35 + i * 0.12), f * (1.7 + i * 0.12), f * 1.3, loud * 0.6);
     else if (mood === 'ouch') cry(0, 0.16, f * 1.5, f * 1.7, f * 1.1, loud * 0.4);
