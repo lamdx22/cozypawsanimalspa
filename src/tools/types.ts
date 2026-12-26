@@ -25,6 +25,9 @@ export interface Touch {
   /** The finger itself. */
   fx: number;
   fy: number;
+  /** Where the tool was when the finger came down. */
+  x0: number;
+  y0: number;
   /** Skin under the finger this frame. */
   hit: SkinHit | null;
   /** The finger's skin point in the rest pose, valid while `hit` is set, and where it was a frame ago. */

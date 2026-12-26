@@ -478,7 +478,7 @@ export class Level {
     if (this.phase === 'care' && !this.fixable(x, y) && this.fit?.grab(x, y) && this.tool !== 'glove') this.drop('glove'); // whatever was in the hand
     this.spent = false;
     const at = this.aim(x, y);
-    this.touch = { ...at, hit: null, rest: new Vector3(), prev: new Vector3(), speed: 0, dx: 0, dy: 0, path: 0, worked: false, punished: false, dwell: 0, age: 0 };
+    this.touch = { ...at, x0: at.x, y0: at.y, hit: null, rest: new Vector3(), prev: new Vector3(), speed: 0, dx: 0, dy: 0, path: 0, worked: false, punished: false, dwell: 0, age: 0 };
     this.sx = at.x;
     this.sy = at.y;
     this.rx = x;

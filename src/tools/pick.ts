@@ -8,7 +8,6 @@ import type { Knot } from '../pet/vines';
 import { screenColor } from '../pet/dye';
 import type { Job } from '../play/jobs/job';
 import { knotOf } from '../play/reach';
-import { pxTo } from './common';
 import type { Care, ToolAction, Touch } from './types';
 import { Untie } from './untie';
 
@@ -155,17 +154,21 @@ export class Tweezers implements ToolAction {
     c.finish(a);
   }
 
-  /** Is the finger meant for a burr and not for the vine beside it? Where it came down says so: the nearer one. */
+  /** Is the finger meant for a burr and not for the vine beside it? Where it came down says so: the nearer one. A slow phone sees it only when it is already far from there. */
   private passes(c: Care, t: Touch, knot: Knot): boolean {
     if (this.aside !== null) return this.aside;
-    const end = knot.endAt(t.x, t.y, B.VINE_END_PX * c.k, c.px)?.d ?? (knot.bodyAt(t.x, t.y, B.VINE_BODY_PX * c.k, c.px) ? B.VINE_BODY_PX * c.k : Infinity);
-    return (this.aside = this.waits(c, t) < Math.min(end, B.PICK_PX * c.k));
+    const { x0, y0 } = t, end = knot.endAt(x0, y0, B.VINE_END_PX * c.k, c.px)?.d ?? (knot.bodyAt(x0, y0, B.VINE_BODY_PX * c.k, c.px) ? B.VINE_BODY_PX * c.k : Infinity);
+    return (this.aside = this.waits(c, x0, y0) < Math.min(end, B.PICK_PX * c.k));
   }
 
   /** Pixels to the nearest thing the tweezers would take if there were no vines. */
-  private waits(c: Care, t: Touch): number {
+  private waits(c: Care, x: number, y: number): number {
     let least = Infinity;
-    for (const a of c.all) if (a.open && !a.knot && a.verdict('tweezers') === 'V') least = Math.min(least, pxTo(c, t, a.world(c.pet, V)));
+    for (const a of c.all) {
+      if (!a.open || a.knot || a.verdict('tweezers') !== 'V') continue;
+      const p = c.px(a.world(c.pet, V));
+      least = Math.min(least, Math.hypot(p.x - x, p.y - y));
+    }
     return least;
   }
 
@@ -174,7 +177,7 @@ export class Tweezers implements ToolAction {
     const knot = knotOf(c);
     if (!knot) return;
     this.passes(c, t, knot);
-    if (this.told || this.waits(c, t) >= B.PICK_PX * c.k) return;
+    if (this.told || this.waits(c, t.x, t.y) >= B.PICK_PX * c.k) return;
     this.told = true;
     knot.tighten();
     c.audio.creak(0.4);
