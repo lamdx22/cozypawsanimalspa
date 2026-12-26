@@ -66,18 +66,18 @@ if (want('B-05')) {
   // (a)
   await g.tool('sponge'); await g.drag(0.3, 0.35, 0.7, 0.35, 500);
   let p0 = (await g.a(0)).progress, c0 = (await g.st()).comfort;
-  await g.tool('shower'); await g.hold(...(await g.over(0.35, 0.62)), 700); await sleep(100);
+  await g.tool('shower'); await g.hold(...(await g.over(0.35, 0.62)), 1000); await sleep(100);
   let s = await g.st();
   r.ok('B-05a shower on dirty: -0.05, thought sponge', near(s.comfort, c0 - 0.05) && (await thought(g)) === 'sponge' && s.ailments[0].progress >= p0, { from: c0, to: s.comfort, thought: await thought(g), cover: [p0, s.ailments[0].progress] });
   await g.shot('B05_thought');
   // (b)
   await g.start(1); await g.sweep('sponge'); c0 = (await g.st()).comfort; const mud = await g.a(1);
-  await g.tool('shower'); await g.hold(...(await g.over(...mud.screen)), 700); await sleep(100); s = await g.st();
+  await g.tool('shower'); await g.hold(...(await g.over(...mud.screen)), 1000); await sleep(100); s = await g.st();
   r.ok('B-05b soap full, mud left, shower: -0.05, scrubber', near(s.comfort, c0 - 0.05) && (await thought(g)) === 'scrubber' && s.ailments[0].progress === 1, { from: c0, to: s.comfort, thought: await thought(g), cover: s.ailments[0].progress });
   // (c)
   await g.job(1); await sleep(200); s = await g.st(); c0 = s.comfort;
   r.note('stage before c', s.ailments[0].stage);
-  await g.tool('dryer'); await g.hold(...(await g.over(0.5, 0.35)), 700); await sleep(100); s = await g.st();
+  await g.tool('dryer'); await g.hold(...(await g.over(0.5, 0.35)), 1000); await sleep(100); s = await g.st();
   r.ok('B-05c dryer on soapy: -0.05, shower', near(s.comfort, c0 - 0.05) && (await thought(g)) === 'shower', { from: c0, to: s.comfort, thought: await thought(g) });
   // (d)
   c0 = s.comfort; await g.tool('sponge'); await g.hold(0.5, 0.35, 1500); s = await g.st();
@@ -103,7 +103,7 @@ if (want('B-09')) {
 if (want('B-13')) {
   const g = await c.page(U + '?mock=1&level=11'); await g.care();
   let a = await g.a(1), s = await g.st(), c0 = s.comfort;
-  await g.tool('tweezers'); await g.down(...a.screen); await sleep(700); await g.go([[a.screen[0] + 0.3, a.screen[1]]], 500); await g.up(); await sleep(80);
+  await g.tool('tweezers'); await g.down(...a.screen); await sleep(1000); await g.go([[a.screen[0] + 0.3, a.screen[1]]], 500); await g.up(); await sleep(80);
   s = await g.st();
   r.ok('B-13 dry pull: sticky, -0.05, thought shower', s.ailments[1].stage === 'sticky' && near(s.comfort, c0 - 0.05, 0.012) && (await thought(g)) === 'shower', { stage: s.ailments[1].stage, from: c0, to: s.comfort, thought: await thought(g) });
   await sleep(600); a = await g.a(1); c0 = (await g.st()).comfort;
@@ -130,7 +130,7 @@ if (want('B-14')) {
 if (want('B-16')) {
   const g = await c.page(U + '?mock=1&level=14'); await g.care();
   let a = await g.a(5), s = await g.st(); const c0 = s.comfort;
-  await g.tool('bandage'); await g.hold(...a.screen, 700); await sleep(80); s = await g.st();
+  await g.tool('bandage'); await g.hold(...a.screen, 1000); await sleep(80); s = await g.st();
   r.ok('B-16 bandage on covered: -0.05, sponge', a.stage === 'covered' && near(s.comfort, c0 - 0.05, 0.012) && (await thought(g)) === 'sponge', { stage: a.stage, from: c0, to: s.comfort, thought: await thought(g) });
   await g.sweep('sponge'); await g.shot('B16_soaped'); await g.job(1); await g.job(2); await sleep(300); await g.sweep('shower'); await sleep(300); await g.sweep('dryer'); await sleep(700);
   a = await g.a(5); r.ok('B-16 after the bath: sore', a.stage === 'sore', a.stage);

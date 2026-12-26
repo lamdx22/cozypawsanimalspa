@@ -209,7 +209,7 @@ export const BALANCE = {
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ; vòi sen, máy sấy: cách mép phải chừng này thì chỗ nước, gió đã tới tận mép
 
   // Sai dụng cụ
-  WRONG_DWELL_SEC: 0.4,
+  WRONG_DWELL_SEC: 0.8, // ấn thử rồi nhấc sớm hơn thế thì chỉ ngơ ngác, không trừ: trẻ nhỏ ấn 0,5 tới 1 giây
   WRONG_BUBBLE_SEC: 1.6,
 
   // Bọ

@@ -1,0 +1,20 @@
+// A wrong tool costs 0.05 once a touch, and only when it rests there for 0.8 s: small children try a thing for half a second to a second.
+// The spoon on its way never costs anything. Usage: dwell.mjs [<w>x<h>]
+import { connect, serve, sleep, Report } from './lib.mjs';
+const [size = '390x844'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), c = await connect(), srv = await serve(), r = new Report('dwell ' + size), g = await c.page(srv.url + '?mock=1&level=2', w, h);
+/** The biggest step comfort makes while `run` goes on, and how many there were: what runs down by itself does not count. */
+const cost = async (run) => { await g.ev(`(() => { const T = window.__c = { falls: [], last: __COZY__.state().comfort, on: true }; const f = () => { if (!T.on) return; const v = __COZY__.state().comfort; if (T.last - v > 0.01) T.falls.push(+(T.last - v).toFixed(3)); T.last = v; requestAnimationFrame(f); }; f(); })()`); await run(); await sleep(500); return g.ev('(__c.on = false, __c.falls)'); };
+const CASES = [[1, 'dryer', 'bath'], [2, 'ointment', 'cut'], [3, 'icepack', 'sting'], [5, 'bandage', 'fever']];
+for (const [L, tool, type] of CASES) for (const [ms, fine] of [[300, 1], [600, 1], [740, 1], [1000, 0]]) {
+  await g.start(L); await g.care(); await sleep(400); const s = await g.st(), a = s.ailments.find((x) => x.type === type), t = s.tools.find((x) => x.id === tool); if (!a || !t) { r.note(`L${L} has no ${tool} or ${type}`, s.tools.map((x) => x.id)); break; }
+  await g.tool(tool); const at = type === 'bath' ? [0.5, 0.5] : a.screen, f = await cost(async () => { await g.hold(...(await g.over(...at)), ms); }); r.ok(`L${L} ${tool} on ${type} for ${ms} ms: ${fine ? 'free' : 'one mistake'}`, fine ? !f.length : f.length === 1 && Math.abs(f[0] - 0.05) < 0.004, f);
+}
+// Rubbing on and on with the wrong thing: one touch, one mistake; the next touch is the next one.
+await g.start(2); await g.care(); await sleep(400); { const a = (await g.st()).ailments.find((x) => x.type === 'cut'); await g.tool('ointment'); const [x, y] = await g.over(...a.screen), dx = (14 * g.k) / w, rub = async () => { await g.down(x, y); for (let i = 0; i < 16; i++) await g.go([[x + (i % 2 ? -dx : dx), y]], 200); await g.up(); }; const f = await cost(async () => { await rub(); }), q = await cost(async () => { await rub(); }); r.ok('3.2 s of rubbing with the wrong tool, twice: one mistake each', f.length === 1 && q.length === 1, [f, q]); }
+// Many short tries in a row cost nothing either: they do not add up.
+await g.start(2); await g.care(); await sleep(400); { const a = (await g.st()).ailments.find((x) => x.type === 'cut'); await g.tool('ointment'); const at = await g.over(...a.screen), f = await cost(async () => { for (let i = 0; i < 6; i++) { await g.hold(...at, 600); await sleep(120); } }); r.ok('six tries of 600 ms: free', !f.length, f); }
+// The spoon of level 5 before the fever is measured: from the tray to the mouth, over all the pet, and up and down over it.
+for (const ms of [900, 2000, 4000]) { await g.start(5); await g.care(); await sleep(300); const s = await g.st(), b = s.tools.find((t) => t.id === 'syrup'); await g.tool('syrup'); const m = await g.mouth(), f = await cost(async () => { await g.down(...b.screen); await g.go([m], ms); await g.up(); }); r.ok(`spoon from the tray to the mouth in ${ms} ms, lifted there: free`, !f.length, f); }
+await g.start(5); await g.care(); await sleep(300); { const s = await g.st(); await g.tool('syrup'); const spots = s.ailments.filter((a) => a.screen).map((a) => a.screen), f = await cost(async () => { await g.down(0.3, 0.62); for (const p of [...spots, [0.7, 0.62], ...spots, [0.3, 0.5]]) await g.go([await g.over(...p)], 700); await g.up(); }); r.ok('spoon over every sore place and across the pet: free', !f.length, f); }
+await g.start(5); await g.care(); await sleep(300); { await g.tool('syrup'); const m = await g.mouth(), f = await cost(async () => { await g.hold(...m, 1100); }); r.ok('spoon that rests at the mouth for 1.1 s: one mistake', f.length === 1, f); }
+r.ok('no errors', !g.errors.length, g.errors); await g.done(); r.end(); srv.close(); c.close();

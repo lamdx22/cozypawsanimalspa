@@ -362,7 +362,7 @@ Khi ngón đang ở trên thú, chia làm hai nhóm: **vết điểm** (chưa xo
 1. Vết điểm nào hoặc `bath` có `V` với dụng cụ: làm việc trên **mọi** `V` cùng lúc (một nhát bàn chải ngang qua hai đốm bùn làm cả hai cùng nhỏ đi). Không phạt.
 2. Chọn nhóm để xét sai: dụng cụ thuộc `WASH` và `bath` chưa xong thì **chỉ xét `bath`**; mọi trường hợp khác **chỉ xét vết điểm**.
 3. Nhóm đó rỗng, hoặc có ít nhất một `-`: chỉ có hiệu ứng vui. Không phạt, không thưởng.
-4. Toàn `X`: **sai**, khi ngón đã ở đó liên tục 0.4 s.
+4. Toàn `X`: **sai**, khi ngón đã ở đó liên tục 0.8 s (`WRONG_DWELL_SEC`).
 
 Nghĩa là: nhíp, lược, băng chạm trượt ra lông trống không bao giờ bị phạt. Vòi sen và máy sấy dùng sớm thì sai ở bất kỳ đâu trên người, trừ khi vòi sen đang ở trên `goo` còn dính. Bọt biển lướt qua lá hay gai lúc đang tắm không bao giờ sai; bọt biển lên bùn cũng vậy, chà bao lâu cũng chỉ là chưa ăn thua.
 
@@ -412,7 +412,7 @@ Khi sai: Comfort -0.05, bé lắc đầu và rụt lại, dụng cụ nảy ra, 
 Không phạt oan:
 - Mỗi lần chạm (từ lúc đặt tới lúc nhấc ngón) bị phạt nhiều nhất **một** lần.
 - Lần chạm đã làm được việc đúng thì không bị phạt nữa cho tới khi nhấc tay.
-- Chạm sai dưới 0.4 s rồi nhấc: bé nghiêng đầu, tiếng "bụp" nhỏ, không trừ.
+- Chạm sai dưới 0.8 s rồi nhấc: bé nghiêng đầu, tiếng "bụp" nhỏ, không trừ. Ấn thử rồi nhấc là cách trẻ nhỏ tìm hiểu (0.5 tới 1 s một lần), không phải lỗi.
 
 ## 6. Phòng khám: chín vết, mười dụng cụ
 
@@ -641,7 +641,7 @@ export const BALANCE = {
   HOLD_EDGE_PX: 40, // ngón cách mép dưới màn hình chừng này thì đã sang hẳn bên phải dụng cụ; vòi sen, máy sấy: cách mép phải chừng này thì chỗ nước, gió đã tới tận mép
 
   // Sai dụng cụ
-  WRONG_DWELL_SEC: 0.4,
+  WRONG_DWELL_SEC: 0.8,
   WRONG_BUBBLE_SEC: 1.6,
 
   // Bọ
