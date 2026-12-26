@@ -541,7 +541,7 @@ export class Level {
     if (this.phase !== 'care' || a.done) return;
     const { hud, audio, sprites, save } = this.w, pet = this.pet, c = this.care;
     const at = a.world(pet, new Vector3()), was = a.stage, tool = a.cure!;
-    const lesson = lessonOf(a.type, tool, was);
+    const lesson = lessonOf(a.type, tool, was), rest = 1 - a.paid / (B.COMFORT_PARTS[a.type] ?? 1);
     a.advance();
     this.spent = true;
     audio.stopLoops();
@@ -555,10 +555,7 @@ export class Level {
 
     this.jobsDone++;
     if (a.type !== 'bath') audio.job(this.jobsDone - 1);
-    this.comfort = clamp(this.comfort + B.COMFORT_GAIN_TOTAL / this.jobs);
-    pet.setComfort(this.comfort);
-    screenPx(this.w.stage, at, V);
-    hud.gain(this.comfort, V.x, V.y);
+    this.gain(rest, at);
     this.hints.stepped();
     if ((a.type !== 'goo' && !a.job) || a.done) save.learn(lesson);
     this.tickTools();
@@ -572,6 +569,26 @@ export class Level {
     if (this.phase !== 'care' || !this.mine().every((o) => o.done)) return;
     if (this.fit?.showing) this.leaving = true;
     else this.leaveVisit();
+  }
+
+  /** The pet feels better by `share` of what one step is worth. The heart rises where it was done. */
+  private gain(share: number, at: Vector3): void {
+    this.comfort = clamp(this.comfort + (share * B.COMFORT_GAIN_TOTAL) / this.jobs);
+    this.pet.setComfort(this.comfort);
+    screenPx(this.w.stage, at, V);
+    this.w.hud.gain(this.comfort, V.x, V.y);
+  }
+
+  /** A long step pays part by part as it goes, `finish` pays the last one: nobody loses in the middle of good work. */
+  private payParts(): void {
+    for (const a of this.ailments) {
+      const parts = B.COMFORT_PARTS[a.type];
+      if (!parts || !a.open) continue;
+      const due = Math.min(parts - 1, Math.floor(a.progress * parts + 1e-6));
+      if (due <= a.paid) continue;
+      this.gain((due - a.paid) / parts, this.finger);
+      a.paid = due;
+    }
   }
 
   /** What had to wait for ailment `a` comes to light. */
@@ -945,6 +962,7 @@ export class Level {
     pet.blow(null);
     this.busy = false;
     const held = t !== null && this.trace(t, dt);
+    if (held && this.phase === 'care') this.payParts();
     if (this.touch === null && this.phase === 'treat') pet.hunger += (0 - pet.hunger) * damp(5, dt);
     pet.calm += ((t && t.hit ? 0.3 : 1) - pet.calm) * damp(8, dt);
 

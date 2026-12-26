@@ -44,6 +44,8 @@ export class Ailment {
   stage: StageId;
   /** 0..1 inside the current stage. */
   progress = 0;
+  /** Parts of the current step the pet's comfort has already gone up for (BALANCE.COMFORT_PARTS). */
+  paid = 0;
   bone: BoneId;
   readonly point = new Vector3();
   readonly normal = new Vector3();
@@ -153,6 +155,7 @@ export class Ailment {
     const next = this.stage === 'covered' ? this.left[0] : this.left[1];
     this.stage = next ? next[0] : 'done';
     this.progress = 0;
+    this.paid = 0;
     this.count = 0;
     this.look.redraw();
   }

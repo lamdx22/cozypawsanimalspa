@@ -500,7 +500,8 @@ Dụng cụ khám dùng ở chỗ không có gì vẫn vui: X-quang thấy xươ
 
 ## 7. Comfort, thua, sao
 
-- Bắt đầu 0.50. Mỗi việc xong cộng `0.60 / tổng số việc của cả level` (mọi lượt, cả vết còn ẩn). `bath` là ba việc, cộng ở cuối mỗi bước chứ không cộng dần. Kẹp trong 0..1.
+- Bắt đầu 0.50. Mỗi việc xong cộng `0.60 / tổng số việc của cả level` (mọi lượt, cả vết còn ẩn). `bath` là ba việc. Kẹp trong 0..1.
+- **Việc dài cộng dần theo phần đã làm** (`COMFORT_PARTS`): mỗi bước tắm chia 4 phần, `fleece` theo từng luống, `shed` theo từng hàng, `dull_shell` theo từng ô. Xong phần nào thì một tim bay lên từ chỗ ngón tay. Tổng của cả việc vẫn như trên, nên Comfort lúc xong không đổi; người làm chậm mà đúng thì không thua giữa chừng.
 - Tụt `drain * DRAIN_SCALE` mỗi giây, chỉ trong `care`. Dừng khi tạm dừng, popup mở, tab ẩn, `move`, và khi không ngón nào chạm màn hình quá `DRAIN_IDLE_SEC` (M10_LEVELS mục 3), và **khi bàn tay làm mẫu đang hiện**: người đang xem cách làm không phải là người bỏ mặc bé. Level 1-3 có `drain` = 0.
 - Không mốc nào khác làm đổi Comfort.
 - **Thua** khi Comfort <= 0.001 trong `care`. So với 0.001 chứ không phải 0, vì trừ 0.05 mười lần từ 0.50 để lại số dư rất nhỏ. Level 1-3 vẫn thua được nếu sai 10 lần mà chưa xong việc nào.
@@ -515,6 +516,7 @@ export const BALANCE = {
   // Comfort
   COMFORT_START: 0.5,
   COMFORT_GAIN_TOTAL: 0.6, // chia đều cho số việc của cả level
+  COMFORT_PARTS: { bath: 4, fleece: 5, shed: 5, dull_shell: 5 }, // việc dài cộng dần theo từng phần bằng nhau, tổng của một việc không đổi
   COMFORT_WRONG: 0.05,
   COMFORT_LOSE_AT: 0.001,
   DRAIN_SCALE: 1, // núm chỉnh độ khó cả game

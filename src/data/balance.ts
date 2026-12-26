@@ -3,6 +3,7 @@ export const BALANCE = {
   // Comfort
   COMFORT_START: 0.5,
   COMFORT_GAIN_TOTAL: 0.6, // chia đều cho số việc của cả level
+  COMFORT_PARTS: { bath: 4, fleece: 5, shed: 5, dull_shell: 5 } as { [type: string]: number | undefined }, // việc dài cộng dần theo từng phần bằng nhau: mỗi bước tắm 4 phần, mỗi luống len, mỗi hàng lông, mỗi ô mai. Tổng của một việc không đổi
   COMFORT_WRONG: 0.05,
   COMFORT_LOSE_AT: 0.001,
   DRAIN_SCALE: 1, // núm chỉnh độ khó cả game
