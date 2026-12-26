@@ -239,10 +239,12 @@ export const BALANCE = {
   LETTER_SEC: 1.5, // trang đoàn tụ mở chừng này thì thư rơi xuống
   LOSE_CARD_DELAY_SEC: 1.6,
 
-  // Gợi ý khi người chơi không làm được việc gì
+  // Gợi ý khi người chơi không làm được việc gì. Tính từ lần cuối có việc nhích lên, dù ngón có đang chạm hay không
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HINT_HAND_SEC: 20, // level nào cũng vậy: tới đây thì bàn tay làm mẫu, không ai phải ngồi mãi mà không biết làm gì
+  HINT_CALM_SEC: 0.4, // ngón vừa rời màn hình chừng này thì bàn tay mới hiện, để không chớp giữa hai cái chạm
   HAND_MORE: 1.3, // bàn tay làm mẫu luôn làm quá mức game đòi chừng này lần (quãng đường, thời gian giữ, số vòng, số lần): chép hụt một chút vẫn xong
   HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước: bước này nó tới sớm chừng này, ở level nào và câu đố nào cũng vậy
 

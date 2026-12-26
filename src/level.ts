@@ -559,7 +559,6 @@ export class Level {
     pet.setComfort(this.comfort);
     screenPx(this.w.stage, at, V);
     hud.gain(this.comfort, V.x, V.y);
-    this.hints.worked();
     this.hints.stepped();
     if ((a.type !== 'goo' && !a.job) || a.done) save.learn(lesson);
     this.tickTools();
@@ -735,7 +734,6 @@ export class Level {
       t.dwell = 0;
       if (!this.fit.drag(t)) return;
       if (this.touch) t.worked = true;
-      this.hints.worked();
       return;
     }
     if (tool === 'syrup' && this.atMouth(t, dt)) return;
@@ -774,7 +772,6 @@ export class Level {
     this.busy = good;
     if (!good) return;
     if (this.touch) this.touch.worked = true;
-    this.hints.worked();
   }
 
   /** A spoon on its way to the mouth crosses other places; only where it stops can it be wrong. */
@@ -918,7 +915,6 @@ export class Level {
         if (this.touch === t && isHeld(this.tool) && this.help(t, this.tool, dt)) {
           this.busy = t.worked = true;
           t.dwell = 0;
-          this.hints.worked();
         }
       }
     }
@@ -1131,7 +1127,6 @@ export class Level {
     this.go('treat');
     this.stars = this.rate();
     this.letGo();
-    this.hints.worked();
     audio.stopLoops();
     this.pet.blow(null);
     this.tool = 'treat';

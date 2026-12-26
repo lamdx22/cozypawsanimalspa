@@ -675,6 +675,8 @@ export const BALANCE = {
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HINT_HAND_SEC: 20, // level nào cũng vậy: tới đây thì bàn tay làm mẫu
+  HINT_CALM_SEC: 0.4, // ngón rời màn hình chừng này thì bàn tay mới hiện
   HAND_MORE: 1.3, // bàn tay làm mẫu luôn làm quá mức game đòi chừng này lần (mục 11)
   HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước
 
@@ -854,13 +856,14 @@ Khoá `mud` cũ bỏ đi. `grime` phải có khoá riêng: người chơi đã h
 
 **Việc kế tiếp** = việc làm được ngay (tính cả dằm `hidden`) của dụng cụ đứng trái nhất trong khay còn việc; cùng dụng cụ thì id nhỏ trước. Ngoại lệ duy nhất là lúc đủ xà phòng mà còn bẩn, ngay trên đây: vết bẩn nặng đi trước mọi việc khác. Bong bóng nghĩ khi dùng sai không theo luật này mà theo chỗ ngón chạm (mục 5).
 
-Các lúc khác, khi người chơi không làm được việc đúng nào:
+Các lúc khác, khi người chơi không làm được việc đúng nào. **Mọi mốc tính từ lần cuối có việc nhích lên**, không phải từ lần chạm cuối: chạm mãi mà không được gì thì đồng hồ vẫn chạy. Ngón đang ở trên màn hình thì bàn tay không hiện; nhấc ra 0.4 s (`HINT_CALM_SEC`) thì hiện, chạm xuống là tắt ngay.
 
 - Việc kế tiếp có khoá chưa học: bàn tay diễn bài đó gần như ngay, khoảng 1 s sau lần chạm cuối, ở level nào cũng vậy.
 - Việc kế tiếp đã học, nhưng level có ít nhất một khoá chưa học lúc bắt đầu: sau 3 s, bàn tay chỉ việc kế tiếp.
 - Level khác, sau 8 s: vết của việc kế tiếp nhấp nháy và bé nhìn về đó; nếu là `bath` thì dải vàng chạy qua cả vùng chưa phủ. Không lộ dụng cụ.
-- Level khác, sau 14 s: nút của việc kế tiếp nhún nhảy. Vẫn không có bàn tay.
-- **Vừa phải nhờ bàn tay thì bước sau nó tới sớm:** bước trước chỉ xong sau khi bàn tay hiện ra vì chờ lâu (12 s ở câu đố, hoặc lúc đủ xà phòng mà còn bẩn), thì bước này bàn tay hiện sau 4 s (`HINT_LEAN_SEC`), ở mọi level. Tự làm được một bước mà không cần nó thì về nhịp thường. Bài dạy lần đầu, vốn hiện ngay, và bàn tay 3 s của level có khoá mới không tính là "phải nhờ": ai cũng gặp hai cái đó, tính vào thì câu đố lộ lời giải ngay từ bước hai.
+- Level khác, sau 14 s: nút của việc kế tiếp nhún nhảy.
+- Level khác, sau 20 s (`HINT_HAND_SEC`): bàn tay làm mẫu việc kế tiếp. Không ai phải ngồi mãi mà không biết làm gì, kể cả với việc đã học.
+- **Vừa phải nhờ bàn tay thì bước sau nó tới sớm:** bước trước chỉ xong sau khi bàn tay hiện ra vì chờ lâu (20 s ở việc thường, 12 s ở câu đố, 3 s lúc đủ xà phòng mà còn bẩn), thì bước này bàn tay hiện sau 4 s (`HINT_LEAN_SEC`), ở mọi level. Tự làm được một bước mà không cần nó thì về nhịp thường. Bài dạy lần đầu, vốn hiện ngay, và bàn tay 3 s của level có khoá mới không tính là "phải nhờ": ai cũng gặp hai cái đó, tính vào thì câu đố lộ lời giải ngay từ bước hai.
 
 "Bị che" được dạy bằng chính lần sai: chạm băng lên vết `covered` thì bong bóng nghĩ hiện icon dụng cụ mà `bath` đang cần. Gợi ý không bao giờ nhắc tới vết ẩn, vết đang lộ dần hay vết ngủ.
 

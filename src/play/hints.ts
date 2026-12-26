@@ -51,7 +51,12 @@ export class Hints {
   private readonly room: Classroom;
   /** Something in this level is new to the player. */
   private readonly taught: boolean;
+  /** Seconds since anything got on, whatever the finger does. */
   private idle = 0;
+  /** As far as all the open jobs together have come. */
+  private best = 0;
+  /** Seconds without a finger. */
+  private calm = 0;
   private still = 0;
   private soft = 0;
   private lastTouch = 0;
@@ -77,17 +82,26 @@ export class Hints {
     this.room.hand.hide();
   }
 
-  /** Something went right. */
-  worked(): void {
-    this.idle = this.soft = 0;
-    this.room.care.puzzle?.busy();
-    if (!this.held) this.wiggle(null);
-  }
-
   /** A step is done: a job, or one piece of a puzzle. */
   stepped(): void {
     this.lean = this.led;
     this.led = false;
+    this.best = 0;
+    this.gained();
+  }
+
+  private gained(): void {
+    this.idle = this.soft = 0;
+    this.room.care.puzzle?.busy();
+  }
+
+  /** Has a job got on? Rubbing where nothing is to be done does not count, nor what falls back and comes up again. */
+  private watch(): void {
+    let sum = 0;
+    for (const a of this.room.care.all) if (!a.done) sum += a.progress;
+    if (sum < this.best + 0.002) return;
+    this.best = sum;
+    this.gained();
   }
 
   /** The bath stops at heavy dirt, and heavy dirt waits for soap: what can be done right now, as the tray reads from left to right. */
@@ -137,6 +151,9 @@ export class Hints {
     const { hand, save, care: c, treating } = this.room, held = this.held;
     this.lastTouch += dt;
     this.pathAge += dt;
+    this.idle += dt;
+    this.calm = touching ? 0 : this.calm + dt;
+    this.watch();
     // The one hint that names the tool at once, on every level, whatever the finger does.
     if (held) this.wiggle(this.room.tool === 'scrubber' ? null : 'scrubber');
     else if (this.idle <= B.HINT_STRONG_SEC) this.wiggle(null);
@@ -145,7 +162,6 @@ export class Hints {
       if (hand.visible) hand.hide();
       return;
     }
-    this.idle += dt;
     if (treating) {
       if (!save.seen('treat') || this.idle > B.HINT_TUTORIAL_SEC + 3) this.act({ key: 'treat', tool: 'treat', a: c.all[0] });
       return;
@@ -160,14 +176,13 @@ export class Hints {
       this.act(job);
       return;
     }
-    const soon = this.taught || held;
-    if (soon || this.lean) {
-      if (this.idle > (soon ? B.HINT_TUTORIAL_SEC : B.HINT_LEAN_SEC)) {
-        this.act(job);
-        if (!this.taught) this.led = true;
-      } else hand.hide();
+    if (this.idle > (this.taught || held ? B.HINT_TUTORIAL_SEC : this.lean ? B.HINT_LEAN_SEC : B.HINT_HAND_SEC)) {
+      if (this.calm < B.HINT_CALM_SEC) return;
+      this.act(job);
+      if (!this.taught) this.led = true;
       return;
     }
+    hand.hide();
     if (this.idle > B.HINT_SOFT_SEC) {
       this.soft -= dt;
       if (this.soft <= 0) {
