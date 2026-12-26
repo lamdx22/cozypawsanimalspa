@@ -243,6 +243,7 @@ export const BALANCE = {
   HINT_TUTORIAL_SEC: 3, // level có dụng cụ chưa từng dùng
   HINT_SOFT_SEC: 8,
   HINT_STRONG_SEC: 14,
+  HINT_LEAN_SEC: 4, // vừa phải nhờ bàn tay ở bước trước: bước này nó tới sớm chừng này, ở level nào và câu đố nào cũng vậy
 
   GARDEN_SLOTS: 12,
 } as const;

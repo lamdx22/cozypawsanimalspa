@@ -48,6 +48,11 @@ export class Hints {
   private lastTouch = 0;
   private showing = '';
   private wiggling: ToolId | null = null;
+  /** The hand had to help with this step, because nothing went on for long; with the one before. Whoever has just needed it gets
+   * it sooner, until a step goes well without it. A first lesson does not count, nor the quick hand of a level that teaches. */
+  private led = false;
+  private lean = false;
+  private steps = 0;
   private readonly path: number[] = [];
   private pathAge = 9;
 
@@ -68,6 +73,12 @@ export class Hints {
     this.idle = this.soft = 0;
     this.room.care.puzzle?.busy();
     if (!this.held) this.wiggle(null);
+  }
+
+  /** A step is done: a job, or one piece of a puzzle. */
+  stepped(): void {
+    this.lean = this.led;
+    this.led = false;
   }
 
   /** The bath stops at heavy dirt, and heavy dirt waits for soap: what can be done right now, as the tray reads from left to right. */
@@ -140,9 +151,12 @@ export class Hints {
       this.act(job);
       return;
     }
-    if (this.taught || held) {
-      if (this.idle > B.HINT_TUTORIAL_SEC) this.act(job);
-      else hand.hide();
+    const soon = this.taught || held;
+    if (soon || this.lean) {
+      if (this.idle > (soon ? B.HINT_TUTORIAL_SEC : B.HINT_LEAN_SEC)) {
+        this.act(job);
+        if (!this.taught) this.led = true;
+      } else hand.hide();
       return;
     }
     if (this.idle > B.HINT_SOFT_SEC) {
@@ -160,7 +174,11 @@ export class Hints {
     const { hand, save, care: c } = this.room, run = c.puzzle!, job = this.first(this.doable());
     if (run.solved || job?.a !== run.a || job.key !== run.board.kind) return false;
     this.idle = 0;
-    const help = run.wait(dt, save.seen(job.key)), next = run.board.next();
+    if (run.steps !== this.steps) {
+      this.steps = run.steps;
+      this.stepped();
+    }
+    const taught = save.seen(job.key), help = run.wait(dt, taught, this.lean), next = run.board.next();
     if (help === 'nudge' && next) {
       run.board.nudge(next);
       next.at(V);
@@ -169,7 +187,10 @@ export class Hints {
     } else if (help === 'nudge') this.point(job);
     this.wiggle(next && run.board.kind !== 'vines' ? null : run.stuck && this.room.tool !== job.tool ? job.tool : null);
     if (help !== 'hand' || touching || this.lastTouch < 0.9) hand.hide();
-    else this.act(job);
+    else {
+      this.act(job);
+      if (taught || run.steps) this.led = true;
+    }
     return true;
   }
 

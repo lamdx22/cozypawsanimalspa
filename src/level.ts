@@ -560,6 +560,7 @@ export class Level {
     screenPx(this.w.stage, at, V);
     hud.gain(this.comfort, V.x, V.y);
     this.hints.worked();
+    this.hints.stepped();
     if ((a.type !== 'goo' && !a.job) || a.done) save.learn(lesson);
     this.tickTools();
     levelBus.emit('step', { id: a.id, type: a.type, stage: a.stage });

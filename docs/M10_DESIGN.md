@@ -80,7 +80,7 @@ Bốn kiểu, mỗi kiểu ba mức. Tất cả diễn ra trên người bé ho�
 **Luật chung**
 - Từ cú chạm đầu tiên tới khi giải xong, Comfort **không tụt theo thời gian**: được nghĩ thoải mái.
 - Sai trừ 0.02 (`PUZZLE_WRONG`), mỗi câu đố tối đa 0.06 (`PUZZLE_WRONG_MAX`). Sai hai lần thì một lựa chọn sai tự biến mất.
-- 6 s không tiến triển: thứ đúng nhúc nhích và bé liếc về phía đó. 12 s: bàn tay làm mẫu **một** bước. Lần đầu gặp mỗi kiểu, bàn tay làm mẫu ngay một bước.
+- 6 s không tiến triển: thứ đúng nhúc nhích và bé liếc về phía đó. 12 s: bàn tay làm mẫu **một** bước; vừa phải nhờ nó ở bước trước thì 4 s (GDD mục 11). Lần đầu gặp mỗi kiểu, bàn tay làm mẫu ngay một bước.
 - Không bao giờ chỉ phân biệt bằng màu: luôn kèm hình, vì có người mù màu.
 - Dữ liệu cố định, không ngẫu nhiên, để QA lặp lại được.
 

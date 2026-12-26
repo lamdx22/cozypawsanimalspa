@@ -102,10 +102,11 @@ export class PuzzleRun {
     if (this.wrongs >= B.PUZZLE_DROP_AFTER) this.board.drop(c);
   }
 
-  /** Counts while the puzzle is the job to do, and says what helps now. `taught`: the player has solved one of this kind before. */
-  wait(dt: number, taught: boolean): 'none' | 'nudge' | 'hand' {
+  /** Counts while the puzzle is the job to do, and says what helps now. `taught`: the player has solved one of this kind before;
+   * `lean`: only the hand got the last step done. */
+  wait(dt: number, taught: boolean, lean: boolean): 'none' | 'nudge' | 'hand' {
     this.quiet += dt;
-    if ((!taught && this.steps === 0) || this.quiet >= B.PUZZLE_HAND_SEC) return 'hand';
+    if ((!taught && this.steps === 0) || this.quiet >= (lean ? B.HINT_LEAN_SEC : B.PUZZLE_HAND_SEC)) return 'hand';
     if (this.quiet < B.PUZZLE_NUDGE_SEC || (this.again -= dt) > 0) return 'none';
     this.again = B.PUZZLE_NUDGE_AGAIN_SEC;
     return 'nudge';
