@@ -1,6 +1,6 @@
 // The broken shell of a turtle. Its pieces and the hole are drawn by the pet's own shader, in its own light and colours: a piece in
 // its gap looks like the shell it came from.
-import { Box2, BufferAttribute, BufferGeometry, Color, type Group, Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, type Scene, ShaderMaterial, Vector2, Vector3 } from 'three';
+import { Box2, BufferAttribute, BufferGeometry, Color, type Group, Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { loadModel } from '../core/assets';
 import { clamp, ease } from '../core/tween';
 import type { Body, Broken, Lay } from '../play/jigsaw';
@@ -188,7 +188,8 @@ export class Shards implements Broken {
   private readonly body: Matrix4;
   private readonly mid: Vector3;
 
-  constructor(pet: Pet, scene: Scene, names: readonly string[]) {
+  /** `room`: what they hang in, the scene of a level or a pet that has its portrait taken. */
+  constructor(pet: Pet, room: Object3D, names: readonly string[]) {
     if (!model) throw new Error('shell_shards.glb is not there');
     const shell = pet.mark('a_shell');
     model.updateMatrixWorld(true);
@@ -220,7 +221,7 @@ export class Shards implements Broken {
     this.bed = coated(pet, forCoat([{ mesh: hole, to: shell, as: deep }, ...lines]), this.body, BED, EDGE, SHADE, { LINING: '' });
     this.call = new Mesh(this.bodies[0].plate.geometry, new MeshBasicMaterial({ color: '#ffab1a', transparent: true, depthWrite: false }));
     this.call.matrixAutoUpdate = this.call.frustumCulled = this.call.visible = false;
-    scene.add(this.bed, this.call, ...this.bodies.map((b) => b.mesh));
+    room.add(this.bed, this.call, ...this.bodies.map((b) => b.mesh));
   }
 
   top(): number {
