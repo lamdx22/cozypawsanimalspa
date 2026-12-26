@@ -4,6 +4,7 @@ import { BALANCE as B } from '../data/balance';
 import type { PopId } from '../core/audio';
 import { clamp, ease, rand } from '../core/tween';
 import type { Ailment } from '../pet/ailments';
+import type { Knot } from '../pet/vines';
 import { screenColor } from '../pet/dye';
 import type { Job } from '../play/jobs/job';
 import { knotOf } from '../play/reach';
@@ -27,6 +28,8 @@ export class Tweezers implements ToolAction {
   private readonly untie = new Untie();
   /** This touch has shown that the vines come first. */
   private told = false;
+  /** This touch began on something that has to wait for the vines: it takes none of them. Null until it has begun. */
+  private aside: boolean | null = null;
 
   get holding(): boolean {
     return this.held !== null || this.untie.holding || this.job?.holding === true;
@@ -44,7 +47,11 @@ export class Tweezers implements ToolAction {
         this.job = a.job;
         return a.job.work(c, t, dt);
       }
-      if (a.knot) return this.untie.work(c, t, a);
+      if (a.knot) {
+        if (!this.passes(c, t, a.knot)) return this.untie.work(c, t, a);
+        this.idle(c, t);
+        return false;
+      }
       this.held = a;
       this.x0 = t.x;
       this.y0 = t.y;
@@ -148,11 +155,26 @@ export class Tweezers implements ToolAction {
     c.finish(a);
   }
 
+  /** Is the finger meant for a burr and not for the vine beside it? Where it came down says so: the nearer one. */
+  private passes(c: Care, t: Touch, knot: Knot): boolean {
+    if (this.aside !== null) return this.aside;
+    const end = knot.endAt(t.x, t.y, B.VINE_END_PX * c.k, c.px)?.d ?? (knot.bodyAt(t.x, t.y, B.VINE_BODY_PX * c.k, c.px) ? B.VINE_BODY_PX * c.k : Infinity);
+    return (this.aside = this.waits(c, t) < Math.min(end, B.PICK_PX * c.k));
+  }
+
+  /** Pixels to the nearest thing the tweezers would take if there were no vines. */
+  private waits(c: Care, t: Touch): number {
+    let least = Infinity;
+    for (const a of c.all) if (a.open && !a.knot && a.verdict('tweezers') === 'V') least = Math.min(least, pxTo(c, t, a.world(c.pet, V)));
+    return least;
+  }
+
   /** Nothing to take here. If there would be without the vines, they tighten: first these. */
   idle(c: Care, t: Touch): void {
     const knot = knotOf(c);
-    if (!knot || this.told) return;
-    if (!c.all.some((a) => a.open && !a.knot && a.verdict('tweezers') === 'V' && pxTo(c, t, a.world(c.pet, V)) < B.PICK_PX * c.k)) return;
+    if (!knot) return;
+    this.passes(c, t, knot);
+    if (this.told || this.waits(c, t) >= B.PICK_PX * c.k) return;
     this.told = true;
     knot.tighten();
     c.audio.creak(0.4);
@@ -164,6 +186,7 @@ export class Tweezers implements ToolAction {
     this.job = null;
     this.untie.release(c);
     this.told = false;
+    this.aside = null;
     if (this.held) {
       this.held.pull = 0;
       this.held.nudge();

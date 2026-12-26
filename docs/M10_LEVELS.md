@@ -312,7 +312,8 @@ Mọi `dir` đã thử bằng tia trên GLB thật, ở bốn khổ màn, tư th
 **Chỗ dữ liệu cần code hiểu đúng**
 
 - **`appears` chờ `fleece` hoặc `stuck`** (level 10, 14, 25, 29): vết lộ dần theo tay người chơi như lúc tắm, không nảy ra. Các loại khác thì hiện khi vết kia xong.
-- **Level 9, 18, 24:** khi dây còn quấn, nhíp chỉ nắm đầu dây. Vết khác vẫn thấy và vẫn chữa được bằng dụng cụ khác.
+- **Level 9, 18, 24:** khi dây còn quấn, nhíp chỉ nắm đầu dây. Vết khác vẫn thấy và vẫn chữa được bằng dụng cụ khác. Ngón đặt gần quả ké hơn đầu dây thì cả lần chạm đó là của quả ké: chưa gắp được, dây siết nhẹ, không trừ, kéo qua đầu dây cũng không nắm dây.
+- **Level 9, 18, 24, màn dọc:** khi dây còn quấn, camera lùi vừa đủ để mọi đầu dây cách mép trái và phải ít nhất 40 px CSS (`VINE_EDGE_PX`), vì vuốt từ mép vào là lệnh "quay lại" của Android. Gỡ xong thì camera về như thường.
 - **Level 26:** xối lên mai còn bùn đặc thì chỉ ướt, đánh bóng lên mai còn bẩn thì chưa bóng. Cả hai **không tính sai**; bé nghĩ tới dụng cụ cần trước.
 - **Level 11, 14 (tạm) và 26 (tạm):** `goo` nằm ở lượt không có tắm. Đọc code bản 11 thì đã chạy được, chưa thử trong game.
 
