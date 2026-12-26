@@ -13,11 +13,15 @@ import json
 import math
 import os
 import struct
+import sys
 
 import bpy
 import numpy as np
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tongues                                                     # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # the checkout this script lies in, so that a worktree writes to itself
 OUT = os.path.join(ROOT, 'art', 'pets_v2', 'glb')
@@ -603,7 +607,7 @@ def mat_fur(name, coat, shell=False):
 FACE_MATS = {
     'eye_ball': ('#2A1C18', 0.25, 0.3), 'eye_iris': ('#6B3F1E', 0.25, 0.3), 'eye_pupil': ('#0D0809', 0.2, 0.3),
     'eye_glint': ('#FFFFFF', 0.05, 0.5), 'eye_shine': ('#C9B3A2', 0.3, 0.3), 'nose': ('#2A2022', 0.3, 0.6),
-    'mouth': ('#33211F', 0.6, 0.2), 'mouth_in': ('#7A2E37', 0.6, 0.2), 'tongue': ('#E88791', 0.4, 0.4),
+    'mouth': ('#33211F', 0.6, 0.2), 'mouth_in': ('#7A2E37', 0.6, 0.2), 'tongue': (tongues.COLOR, 0.4, 0.4),
     'tooth': ('#FBF6EA', 0.3, 0.5), 'jaw': ('#F6E3C8', 0.9, 0.1), 'brow': ('#B98A55', 0.9, 0.1),
     'lid': ('#E0B67A', 1.0, 0.0), 'lid_second': ('#BB7F42', 0.8, 0.1), 'lash': ('#2A1A17', 0.6, 0.2),
     'whisker': ('#FFFFFF', 0.5, 0.3), 'ear_skin': ('#E9B3A4', 0.8, 0.2), 'pad': ('#4A3533', 0.7, 0.3),
@@ -1265,7 +1269,7 @@ def check_glb(path, max_tris=15000, max_kb=450):
             I = rd(p['indices'], 1)[0].astype(int).reshape(-1, 3)
             fn = np.cross(X[I[:, 1]] - X[I[:, 0]], X[I[:, 2]] - X[I[:, 0]])
             f = int(((fn * Y[I].sum(1)).sum(1) < -1e-10).sum())
-            if f > 0.012 * len(I):
+            if f > 0.012 * len(I) and mt != 'tongue':                    # the root of a tongue is lit like the wall behind it: tongues.matt
                 bad.append(f"{x['name']}/{mt}: {f} of {len(I)} triangles face inwards")
     for q in FUR_NODES:
         if q not in ranges:
@@ -1569,10 +1573,10 @@ def turn_x(P, hinge, deg):
     return np.stack([q[..., 0], y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)], -1) + hinge
 
 
-def mouth_kit(pet, head, chin, hinge, corner, side, mid, nose_bottom, drop=24, lip=0.0040, jaw_tris=300, tongue=1.0, teeth=0.0065,
+def mouth_kit(pet, head, chin, hinge, corner, side, mid, nose_bottom, drop=24, lip=0.0040, jaw_tris=300, tongue='golden', teeth=0.0065,
               sad=0.040, dip=0.010, jaw_wide=1.0):
     """mouth_smile / mouth_sad: closed chin plus lip lines. mouth_open: a lower jaw swung down about `hinge`, a dark wall between the
-    upper lip and the jaw rim (the head mesh has no hole), tongue and small teeth."""
+    upper lip and the jaw rim (the head mesh has no hole), tongue (a name in tongues.STYLE) and small teeth."""
     hinge, corner, side, mid, nb = (np.asarray(q, float) for q in (hinge, corner, side, mid, nose_bottom))
     cc, cr = (np.asarray(q, float) for q in chin)
     mir = V3(-1, 1, 1)
@@ -1611,6 +1615,7 @@ def mouth_kit(pet, head, chin, hinge, corner, side, mid, nose_bottom, drop=24, l
     f.clip(lambda P: P[:, 2] - top, 0.006)                                                  # flat rim where the lower lip sits
     V, T, N = mesh_sdf(f, cc - V3(.11, .10, .06), cc + V3(.11, .18, .06), 0.0085, jaw_tris)
     k_ = 0.70 + 0.30 * ss(-0.02, 0.035, -(V[:, 1] - cc[1]))
+    jaw = turn_x(V, hinge, drop), T
     g.put(turn_x(V, hinge, drop), T, 'jaw', turn_x(N, 0, drop), np.stack([k_, k_, k_, np.ones_like(k_)], 1))
     a = np.linspace(0, math.pi, 13)
     rim = np.stack([np.cos(a) * W * 0.90, cc[1] + 0.006 - np.sin(a) * cr[1] * 0.90, np.full(13, top + 0.001)], 1)
@@ -1627,18 +1632,14 @@ def mouth_kit(pet, head, chin, hinge, corner, side, mid, nose_bottom, drop=24, l
     k_ = np.tile([0.45, 0.45, 0.42, 0.80], 25)
     g.put(V, T, 'mouth_in', unit(V - c), np.stack([k_, k_, k_, np.ones_like(k_)], 1))
     pet.clear.append((V, 0.010, 0.030, 0.05))
-    g.put(*sweep(low[2:-2], taper(21, lip * 0.8, 0.3), 4), 'mouth')                               # dark lower lip
-    # tongue rests on the jaw and hangs a little over the front
-    tw = W * 0.62
-    tp = [cc + V3(0, 0.060, 0.020), cc + V3(0, 0.0, 0.026), cc + V3(0, -cr[1] * 0.75, 0.024), cc + V3(0, -cr[1] * 1.0 - 0.010 * tongue, 0.012),
-          cc + V3(0, -cr[1] * 1.0 - 0.016 * tongue, 0.012 - 0.020 * tongue)]
-    tf, _ = flat_tube(tp, [tw, tw * 1.05, tw, tw * .88, tw * .5], (0, -0.35, 1), 0.36, 16)
-    tS = Sdf().add(tf)
-    if tw > 0.025:
-        tS.sub(tube([q + V3(0, -0.002, tw * 0.32) for q in tp], [tw * 0.13] * 5, 10), tw * 0.36)
-    V, T, N = mesh_sdf(tS, cc - V3(.07, .14, .07), cc + V3(.07, .13, .07), min(0.0055, tw * 0.17), 200, clean=True)
-    k_ = 0.72 + 0.28 * ss(0.02, -0.05, V[:, 1] - cc[1])
-    g.put(turn_x(V, hinge, drop), T, 'tongue', turn_x(N, 0, drop), np.stack([k_, k_, k_, np.ones_like(k_)], 1))
+    lower = sweep(low[2:-2], taper(21, lip * 0.8, 0.3), 4)                                        # dark lower lip
+    g.put(*lower, 'mouth')
+    # the tongue is made in the axes and the size of the GLB, relative to the node: see tongues.py
+    s = pet.scale_of('mouth_open', 'head')
+    out = lambda P: (np.asarray(P) - piv)[:, [0, 2, 1]] * V3(1, 1, -1) * s
+    lip_geo = Geo().put(*lower, 'mouth')
+    TV, TT, TN, TC = tongues.build(tongue, (out(V), T, out(unit(V - c) + piv) / s, k_[:, None] * tongues.linear(pet.face['mouth_in'][0])), (out(lip_geo.V[0]), lip_geo.T[0]), (out(jaw[0]), jaw[1]))
+    g.put(TV[:, [0, 2, 1]] * V3(1, -1, 1) / s + piv, TT, 'tongue', TN[:, [0, 2, 1]] * V3(1, -1, 1), TC)
     if teeth:
         for sx in (1, -1):
             for (q, ph) in ((0.42, 1.0), (1.0, 0.55)):                                       # lower canine, incisor
