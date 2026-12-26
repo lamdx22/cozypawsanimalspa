@@ -6,7 +6,7 @@ COAT = dict(base='#D8743A', second='#FBF3E6', accent='#2B2322', iris='#C98E2E')
 
 
 def build():
-    pet = Pet('fox', COAT, {'nose': '#1C1719', 'jaw': '#F8EEE0', 'brow': '#F6E3CB', 'lid': '#D8743A', 'lid_second': '#F0DCC4', 'mouth': '#3A2422',
+    pet = Pet('fox', COAT, {'nose': '#1C1719', 'jaw': '#F8EEE0', 'brow': '#7A3F22', 'lid': '#D8743A', 'lid_second': '#F0DCC4', 'mouth': '#3A2422',
                             'lash': '#1E1513', 'eye_ball': '#2A1B10', 'eye_shine': '#E2C48A', 'claw': '#3A302E'})
     pet.sad = dict(lid=10, tilt=17, brow=36, ear=(8, 30, 20))
     pet.head_k, pet.head_dz = 1.15, -0.112                          # a cub: big head, short neck
@@ -30,7 +30,7 @@ def build():
     pet.eye['sx'] = sx * 1.19
     pet.happy_eyes(r=0.0042)
     pet.eye['sx'], L.LID_HAIR = sx, keep_hair
-    pet.brows(head, dz=0.027, w=0.018, n=5, length=0.028, r=0.0033)
+    pet.brows(head, dz=0.027)
 
     nose_c = V3(0, -0.404, 0.754)
     f = Sdf().add(ell(nose_c, (0.027, 0.021, 0.021)))

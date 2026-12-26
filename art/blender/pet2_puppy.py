@@ -5,7 +5,7 @@ COAT = dict(base='#F0C98D', second='#C98B4C', accent='#FCEBD3', iris='#9C602F')
 
 
 def build():
-    pet = Pet('puppy', COAT, {'nose': '#2B2023', 'jaw': '#F7E4C8', 'brow': '#D8A765', 'lid': '#F0CD96', 'lid_second': '#CFA065'})
+    pet = Pet('puppy', COAT, {'nose': '#2B2023', 'jaw': '#F7E4C8', 'brow': '#A87238', 'lid': '#F0CD96', 'lid_second': '#CFA065'})
     pet.head_dz, pet.head_k, pet.size = -0.138, 1.18, 1.10
     neck = V3(0, 0.03, 0.70)
 
