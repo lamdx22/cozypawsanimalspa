@@ -13,15 +13,13 @@ import type { XRay } from '../fx/xray';
  * How a tool is held: its place relative to the touched point (x right, y up, z to the camera), what it faces, and how
  * far it is turned around the view to hang handle down: the finger holds it there, see tools/aim.ts.
  * `spot` is for tools that work from afar: the finger holds the point `by` of the model at FRONT, and what comes out, `dip`
- * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line. `front` brings a tool that
- * share of the way to the eye and makes it as much smaller: it looks the same, but the rim of the tub is behind it.
+ * below straight ahead in the model, points at the touched place. `hang`: the handle hangs below that line.
  */
 interface Grip {
   at: [number, number, number];
   face: 'skin' | 'spot' | 'camera' | 'lens';
   scale: number;
   turn?: number;
-  front?: number;
   by?: [number, number, number];
   dip?: number;
   hang?: boolean;
@@ -50,11 +48,16 @@ const HOLD: Record<ToolId, Grip> = {
   polish: { at: [0, 0, 0.05], face: 'skin', scale: 0.8 },
   mist: { at: [0, 0, 0.03], face: 'camera', scale: 0.85 },
   ribbon: { at: [0, 0, 0.05], face: 'camera', scale: 0.65, turn: Math.PI },
-  clipper: { at: [0, 0, 0.035], face: 'skin', scale: 0.85, turn: 0, front: 0.13 },
+  clipper: { at: [0, 0, 0.035], face: 'skin', scale: 0.85, turn: 0 },
 };
 const TOOLS = Object.keys(HOLD) as ToolId[];
 /** World z where a tool that works from afar is held: every pet in the tub ends at 0.51, so it never runs into one. */
 const FRONT = 0.78;
+/**
+ * Every tool is drawn this share of the way to the eye and as much smaller. On the screen that is the same picture, but the whole
+ * pet and the rim of the tub are behind it: a long shaft does not sink into a paw, and beside the pet no tool slips behind its back.
+ */
+const NEAR = 0.25;
 /** A tool that stands upright in the hand leans over to the touched place: radians for each unit the finger is beside it. */
 const HANDLE_LEAN = 0.9;
 /** Radius of the glass inside the X-ray and the magnifier, before scaling. */
@@ -78,6 +81,7 @@ export class Toolbox {
   private id: ToolId | null = null;
   private vis = 0;
   private readonly pos = new Vector3(0.3, 0.3, 0.9);
+  private readonly place = new Vector3();
   private readonly quat = new Quaternion();
   private depth = 4.1;
   private readonly leanX = new Spring(0, 120, 13);
@@ -161,8 +165,9 @@ export class Toolbox {
     return this.vis > 0.02;
   }
 
+  /** Where it is held, on the coat: not where it is drawn, see NEAR. */
   get position(): Vector3 {
-    return this.group.position;
+    return this.place;
   }
 
   /** The tool jumps back a little: a wrong move. */
@@ -252,14 +257,18 @@ export class Toolbox {
     if (this.id === 'clipper') m.position.set(Math.sin(this.t * 173) * 0.003 * rub, Math.sin(this.t * 211) * 0.0025 * rub, 0);
     if (h.turn !== undefined) m.rotation.z = h.turn + this.swing;
     this.parts();
-    g.position.lerp(eye, h.front ?? 0);
-    g.scale.setScalar(s * (1 - (h.front ?? 0)));
+    this.place.copy(g.position);
+    g.scale.setScalar(s);
     g.updateMatrixWorld(true);
     const nz = this.nozzles[this.id];
     if (nz) this.nozzle.copy(nz).applyMatrix4(m.matrixWorld);
     else this.nozzle.copy(this.pos);
     const glass = this.glasses[this.id];
     if (glass) this.lens.copy(glass).applyMatrix4(m.matrixWorld);
+    // Water, light and all that ask for a place got the real one. Only the picture comes closer.
+    g.position.lerp(eye, NEAR);
+    g.scale.setScalar(s * (1 - NEAR));
+    g.updateMatrixWorld(true);
     this.cling = null;
     this.fog = 0;
   }

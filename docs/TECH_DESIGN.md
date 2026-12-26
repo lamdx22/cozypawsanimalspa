@@ -485,6 +485,7 @@ Người dùng: "cái kính này phải có độ offset so với điểm ấn, 
 - Số: bảng `HELD` trong `aim.ts` (đơn vị thế giới), `HOLD_FINGER_PX` 34, `HOLD_EDGE_PX` 40.
 - `state()`: vết mà dụng cụ kế tiếp không nằm ngay dưới ngón có thêm `finger`, danh sách điểm cần **chạm** (một điểm, riêng `fracture` là hai đầu đường soi, `bath` lúc xối và sấy là một điểm cho mỗi `todo`); `mouthFinger` là chỗ đưa ngón tới khi đút siro hay bánh. Script test: `a.finger?.[0] ?? a.screen`, với tắm thì `a.finger ?? a.todo` (`touchAt`, `wayOf` trong `tests/qa/lib.mjs`).
 - `__COZY__.finger([[x, y], …])`: với dụng cụ đang cầm, phải chạm vào đâu để nó làm việc ở các điểm này. Script test không tự tính lại khoảng lệch: `g.over`, `g.overAll` cho điểm, `g.wipe` cho một nhát vuốt.
+- **Dụng cụ không bao giờ bị con vật che** (26-12-2026, người dùng báo que bông chìm vào chân mèo, tuýp thuốc nằm sau lưng). Mọi dụng cụ được vẽ ở chỗ gần mắt hơn `NEAR` 0,25 quãng đường tới camera và nhỏ đi đúng bấy nhiêu: trên màn hình y hệt, nhưng cả con vật và thành bồn nằm phía sau. Chỉ hình vẽ dời đi: `box.position`, `nozzle`, `lens` vẫn là chỗ thật trên lông. Kiểm bằng `tests/qa/sunk.mjs` (phần dụng cụ bị che, tính theo điểm ảnh; đạt khi không quá 12%).
 - Dụng cụ mới thuộc các kiểu trên: thêm một dòng vào `HELD` (`aim.ts`) và `HELD_ICON` (`ui/hand.ts`); có cán xoay thì thêm `turn` trong `HOLD` (`toolbox.ts`).
 
 ## 21. Thú mới: mỗi con một dáng, mỗi con một kiểu lông (M10, 26-12-2026)
