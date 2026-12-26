@@ -166,7 +166,7 @@ async function enterLevel(index: number): Promise<void> {
   save.load();
   story.load();
   const back = save.restart();
-  if (back !== null && back < i) return enterLevel(back);
+  if (back !== null && back !== i) return enterLevel(back);
   audio.setSound(save.sound);
   audio.setMusic(save.music);
   leading = i === 0 && !save.stars[0];
@@ -206,7 +206,7 @@ function goOn(won: number): void {
   hud.hide();
   audio.setSong('garden');
   const on = () => call(save.after(won), () => void openGarden());
-  if (!story.meet(won, on)) on();
+  if (!story.meet(won, firstTime, on)) on();
 }
 
 /** A postcard: the level starts when the player answers it. */

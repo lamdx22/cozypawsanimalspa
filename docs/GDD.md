@@ -904,6 +904,7 @@ Chương 5 không có thư: Lucky đứng giữa, Quack đậu trên đầu Luck
 
 `Next` đưa tới, theo thứ tự ưu tiên: (1) level kế nếu level đó chưa có sao; (2) level đầu tiên chưa có sao; (3) khi cả 30 level đã có sao thì level ít sao nhất, bằng nhau thì lấy
 số nhỏ hơn. Nhờ vậy chơi lại bé cũ rồi bấm `Next` vẫn về đúng chỗ đang chơi dở, và hết level vẫn có việc làm.
+**Save từ trước M10** (`set` nhỏ hơn 10): level 7 tới 30 đã đổi thú và đổi việc, nên những level từ 7 trở lên đã có sao được ghi vào `redo` và **coi như chưa chơi** ở mọi chỗ của luật trên. Sao và vườn giữ nguyên, không xoá gì. Lần mở đầu tiên sau khi cập nhật vào thẳng level nhỏ nhất trong `redo`, đúng một lần. Thắng một level thì nó ra khỏi `redo`, sao lấy số cao hơn, thẻ thắng ghi `New friend!`; level cuối chương thì trang đoàn tụ hiện lại một lần, vì trên đó là các bé mới.
 
 **Thua**: nhạc chậm lại, đèn dịu, bé ngáp và ngủ, tấm `towel` phủ lên. Sau 1.6 s hiện thẻ `<tên> needs a little rest`, nút lớn `Try again` (chơi lại chính level đó, từ lượt 1), nút nhỏ `Garden`.
 Không có dấu X, không chữ "fail", không âm thanh gắt.
@@ -967,7 +968,7 @@ Tổng hợp bằng WebAudio, mở khoá ở lần chạm đầu. Tối đa 8 ti
 
 ## 15. Lưu
 
-Qua `SDK.userData`: sao cao nhất từng level (30 số, 0 là chưa thắng), `slots`, `nextSlot`, `letters` (mảng số chương đã xem trang đoàn tụ, 0..4), các khoá bài hướng dẫn đã học, `sound`, `music`. Lưu ngay lúc vào `won`, khi trang đoàn tụ hiện và khi đổi cài đặt.
+Qua `SDK.userData`: sao cao nhất từng level (30 số, 0 là chưa thắng), `slots`, `nextSlot`, `letters` (mảng số chương đã xem trang đoàn tụ, 0..4), các khoá bài hướng dẫn đã học, `sound`, `music`, `set` (bộ level mà sao được thắng trên đó, nay là 10), `redo` (mục 12: level của bộ cũ đã có sao, chưa chơi lại). Lưu ngay lúc vào `won`, khi trang đoàn tụ hiện và khi đổi cài đặt.
 Không lưu giữa level: tải lại trang thì level bắt đầu lại từ lượt 1. Tiến độ level do `registerFalconGame` giữ. Ảnh polaroid không lưu.
 
 ## 16. Phải chơi thử mới chốt
