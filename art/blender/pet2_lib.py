@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
 
-ROOT = r'd:\Projects\PixiJS\cozy-paws-animal-spa'
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # the checkout this script lies in, so that a worktree writes to itself
 OUT = os.path.join(ROOT, 'art', 'pets_v2', 'glb')
 REN = os.path.join(ROOT, 'art', 'pets_v2', 'renders')
 
@@ -1039,23 +1039,21 @@ class Pet:
             V=V, T=T, N=N, at=V, tint=V, back=lambda Q: Q, pivot=e['c'] + n * e['r'], extra=[g], lift=np.where(dl >= 0, 1.1, -1.1) * (1 - 0.6 * edge),
             ao=1 - 0.30 * np.exp(-(dl / 0.008) ** 2), A=(LID_HAIR + 0.14 * edge) * ss(0.002, 0.010, np.abs(dl)))
 
-    def brows(self, head, dx=0.0, dz=0.030, w=0.026, n=5, length=0.034, r=0.0040, tilt=0.35):
-        """A tuft of longer hairs instead of a drawn brow."""
+    def brows(self, head, dx=0.0, dz=0.030, wide=0.72, thick=0.0088, arch=0.0115, slope=-0.14, lift=0.0095, drop=0.0):
+        """One soft stroke over each eye: thickest towards the nose, thin at both ends. Never a row of single hairs, on a phone that is a scratch.
+
+        wide = its length against the width of the eye opening, slope = how far the outer end lies below the inner one against its length,
+        drop = how far it sits below its pivot. It is modelled level: the game turns it about its middle, so the angles in src/data/species.ts are angles from the horizontal."""
         e = self.eye
         x0, z0 = e['p'][0] + dx, e['p'][2] + e['a'] + dz
-        g = Geo()
-        for i in range(n):
-            q = i / (n - 1) * 2 - 1
-            a = V3(x0 + q * w, 0, z0 - 0.006 * q * q + 0.002 * q)
-            d = unit(V3(0.35 + 0.9 * tilt + 0.35 * q, 0, 0.75 - 0.35 * q))
-            L = length * (1 - 0.35 * q * q)
-            pts = np.stack([a + d * L * t for t in (-0.25, 0.25, 0.75)])
-            P, N = front(head, pts[:, 0], pts[:, 2])
-            P = P + N * np.array([0.0005, 0.0085, 0.0060])[:, None]
-            g.put(*sweep(catmull(P, 4), r * np.array([0.6, 1.05, 0.8, 0.12]), 4, 0.8, up=np.tile(N[1], (4, 1))), 'brow')
         P, N = front(head, x0, z0 + 0.006)
-        piv = P[0]
+        piv, n = P[0], 13
         self.clear.append((np.vstack([P, P * V3(-1, 1, 1)]), 0.016, 0.03, 0.55))
+        t = np.linspace(-1, 1, n)                                # -1 beside the nose, 1 beside the ear
+        half = wide * e['w'] * e['r']
+        P, N = front(head, x0 + t * half, z0 + 0.006 - drop + arch * (0.45 - t * t) + slope * half * t)
+        R = thick * (0.10 + 0.90 * np.maximum(1 - np.abs(t) ** 2.3, 0) ** 0.75) * (1 - 0.20 * t)
+        g = Geo().put(*sweep(P + N * lift, R, 6, 0.75, up=N), 'brow')
         self.mesh('brow_L', g, piv, 'head')
         self.mesh('brow_R', g.mirrored(), piv * V3(-1, 1, 1), 'head')
 

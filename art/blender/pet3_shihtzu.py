@@ -6,7 +6,7 @@ COAT = dict(base='#FCF5EA', second='#9E6539', accent='#54362A', iris='#7A4622')
 
 
 def build():
-    pet = Pet('shihtzu', COAT, {'nose': '#1D1718', 'jaw': '#F6EADB', 'brow': '#8A5632', 'lid': '#9E6539', 'lid_second': '#B98A62', 'mouth': '#3E2622',
+    pet = Pet('shihtzu', COAT, {'nose': '#1D1718', 'jaw': '#F6EADB', 'brow': '#5A3420', 'lid': '#9E6539', 'lid_second': '#B98A62', 'mouth': '#3E2622',
                                 'lash': '#1F1512', 'eye_ball': '#21140E', 'eye_shine': '#C08A5A', 'band': ('#E8718A', 0.55, 0.35)})
     pet.sad = dict(lid=17, tilt=13, brow=30, ear=(6, -5, 0))
     pet.long = 0.18
@@ -43,7 +43,7 @@ def build():
     pet.eye['sx'] = sx * 1.15
     pet.happy_eyes(r=0.0044)
     pet.eye['sx'], L.LID_HAIR = sx, keep_hair
-    pet.brows(head, dz=0.016, w=0.024, n=6, length=0.034, r=0.0042)
+    pet.brows(head, dz=0.016)
 
     nose_c = V3(0, -0.286, 0.655)
     f = Sdf().add(ell(nose_c, (0.031, 0.020, 0.021)))

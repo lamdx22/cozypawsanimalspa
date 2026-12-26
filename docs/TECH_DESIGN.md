@@ -276,7 +276,7 @@ chân có ngón. Vẫn phải đáng yêu và đọc được cảm xúc ở mà
 - Tên node, trục, gốc xoay, mặt nạ `COLOR_0` giữ nguyên. `arm_*` là chân trước, `leg_*` là chân sau. Chiều cao theo loài (thỏ khoảng 0.8 không kể tai, gấu trúc khoảng 1.2), bề ngang vẫn lọt
   trong bồn và bàn khám (không quá 1.3).
 - Đầu hơn một phần ba chiều cao một chút (tỉ lệ thú con). Mắt khoảng 70% bộ 1, gần như chỉ thấy mống và đồng tử, có viền mi sẫm, một đốm sáng chính và một đốm phụ mờ. Bỏ má hồng.
-- `brow_*` không còn là nét vẽ cong: là chỏm lông mày cùng tông lông, nhô nhẹ, để code vẫn nghiêng được khi buồn. `eyeHappy_*` là mắt nhắm cười có nếp mi, không phải nét ^ đậm.
+- `brow_*` là một nét liền dựng nằm ngang, đầu trong dày hơn, nhô nhẹ, để code nghiêng được khi buồn. Mày nào dựng chúc đầu trong xuống thì mới cần `sad.level` ở `species.ts`; sáu con vẽ lại (golden, tabby, fox, shihtzu, lamb, hedgehog) thì không. `eyeHappy_*` là mắt nhắm cười có nếp mi, không phải nét ^ đậm.
 - `mouth_*` theo đường miệng thật dưới mõm; `mouth_open` có hàm dưới, lưỡi và răng nhỏ. Mũi có lỗ mũi và hơi ướt.
 - `accent` của mặt nạ tuỳ loài (cáo và pug: đen; mèo: sọc sẫm; thỏ: lòng tai).
 - Thêm thuộc tính đỉnh `_GROOM` (VEC3, domain POINT, trên primitive `fur`): **hướng lông nằm**, vector đơn vị tiếp tuyến với da, đi từ mũi ra sau đầu, từ lưng xuống bụng, từ vai xuống bàn chân. Độ dài
