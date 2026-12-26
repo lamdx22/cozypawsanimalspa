@@ -264,7 +264,8 @@ export function buildAilments(visits: readonly VisitDef[], index: number, pet: P
       made.asleep = visit > 0;
       const over = a.appears === undefined ? null : out[a.appears].type;
       made.buried = (over !== null && COVERS.includes(over) && SEEN.includes(a.type)) || over === 'stuck';
-      if (over === 'stuck') made.lit = 1; // under a bucket everything is there from the start
+      // Under a bucket everything is there from the start, a bump pressed flat; only the clouds of a cough, which would hang outside, come with the first cough.
+      if (over === 'stuck') made.lit = a.type === 'cough' ? 0 : a.type === 'bump' ? 0.5 : 1;
       out.push(made);
     }
   });
