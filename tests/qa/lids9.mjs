@@ -1,0 +1,5 @@
+// How long the eyes stay shut while nobody does anything, and while a sore eye gets its drops. Pictures: lids9/. Usage: lids9.mjs <w>x<h>
+import fs from 'node:fs'; import path from 'node:path'; import { connect, serve, sleep, SHOTS } from './lib.mjs'; import { known, toJob } from './r9lib.mjs'; import { FILM, roll, cut } from './film.mjs';
+const [w, h] = (process.argv[2] ?? '390x844').split('x').map(Number), c = await connect(), srv = await serve(); fs.mkdirSync(path.join(SHOTS, 'lids9'), { recursive: true });
+for (const [n, type] of [[24, null], [28, 'red_eye']]) { const g = await c.page(srv.url + '?mock=1&level=' + n, w, h, { init: known(n) + FILM }); await g.care(15000); let a = null; if (type) a = await toJob(g, type); await sleep(3000); await roll(g, { every: 80, box: [0.1, 0.2, 0.9, 0.55], w: 160 }); if (a) { await g.job(a.id); await sleep(3000); } else await sleep(12000); const p = await cut(g, `lids9/${n}`); console.log('L' + n, p.length, p.at(-1)[0]); await g.done(); }
+srv.close(); c.close();

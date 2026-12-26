@@ -46,6 +46,19 @@ await run('J-18', 29, async (g, cost, say) => {
   const v = await cost(async () => { await g.hold(...at, 10000); await sleep(300); }); const s = await g.a(a.id); r.ok(say('(a) held for 10 s: one breath at most'), s && s.progress <= 0.34 && free(v), { progress: s?.progress, cost: v });
   await g.job(a.id); const e = await g.a(a.id); r.ok(say('and then done right'), !e || e.done, e?.stage);
 });
+await run('J-18c', 29, async (g, cost, say) => {
+  const a = await toJob(g, 'cough'); await g.tool('mist'); const beat = async () => { const at = (await g.a(a.id)).job.path[0]; await g.down(...at); for (let i = 0; i < 8; i++) { await sleep(215); const n = await g.a(a.id); if (!n || n.done || n.job.missing.length < miss) break; } await g.up(); await sleep(450); }; let miss = (await g.a(a.id)).job.missing.length; const all = miss;
+  const v = await cost(async () => { for (let i = 0; i < 4 && miss === all; i++) { await beat(); miss = (await g.a(a.id)).job.missing.length; } }); const one = (await g.a(a.id)).progress; await g.hold(...(await g.a(a.id)).job.path[0], 400); await sleep(700); const still = (await g.a(a.id)).progress;
+  r.ok(say('(c) a good breath, then a spoilt one: the good one stays'), one > 0.3 && still >= one - 0.001 && free(v), { one, still, cost: v }); await g.job(a.id); const e = await g.a(a.id); r.ok(say('(c) two more and it is done'), !e || e.done, e?.stage);
+});
+await run('K-07b', 24, async (g, cost, say) => {
+  const s0 = await g.st(), bump = s0.ailments.find((x) => x.type === 'bump'), st = s0.ailments.filter((x) => x.type === 'sting'), n0 = s0.puzzle?.options.length; await g.tool('tweezers'); const v = await cost(async () => { for (const a of st) { const q = await g.a(a.id); if (q?.screen) { await g.drag(q.screen[0], q.screen[1], on(q.screen[0] + 0.14), q.screen[1], 380); await sleep(400); } } }), after = await g.st(); r.ok(say('tweezers on the bee stings while the vines are there'), free(v), { cost: v, stings: after.ailments.filter((x) => x.type === 'sting').map((x) => x.stage), vines: [n0, after.puzzle?.options.length] });
+  await g.job(bump.id); const e = await g.a(bump.id); r.ok(say('the ice pack works while the vines are there'), !e || e.done, { stage: e?.stage, vines: (await g.st()).puzzle?.options.length });
+});
+await run('K-07c', 18, async (g, cost, say) => {
+  const s0 = await g.st(), burr = s0.ailments.find((x) => x.type === 'burr'), tan = s0.ailments.filter((x) => x.type === 'tangle').at(-1), n0 = s0.puzzle?.options.length; await g.tool('tweezers'); const v = await cost(async () => { const q = await g.a(burr.id); if (q?.screen) { await g.drag(q.screen[0], q.screen[1], on(q.screen[0] + (q.screen[0] < 0.5 ? -0.2 : 0.2)), q.screen[1], 380); await sleep(400); } }); r.ok(say('tweezers on a burr while the vines are there'), free(v), { cost: v, burr: (await g.a(burr.id))?.stage, vines: [n0, (await g.st()).puzzle?.options.length] });
+  await g.job(tan.id); const e = await g.a(tan.id); r.ok(say('the brush works while the vines are there'), !e || e.done, { stage: e?.stage, vines: (await g.st()).puzzle?.options.length });
+});
 await run('K-07', 9, async (g, cost, say) => {
   const s0 = await g.st(), sc = s0.ailments.find((x) => x.type === 'scratch'), fl = s0.ailments.find((x) => x.type === 'flea');
   await g.tool('tweezers'); const vine = async () => (await g.st()).puzzle?.options.length; const n0 = await vine(), v = await cost(async () => { for (let i = 0; i < 3; i++) { const f = await g.a(fl.id); if (f?.screen) await g.tap(...f.screen); await sleep(300); } }); r.ok(say('tweezers on a flea while the vines are there'), free(v), { cost: v, flea: (await g.a(fl.id))?.stage, vines: [n0, await vine()] });
@@ -56,7 +69,8 @@ await run('K-11', 12, async (g, cost, say) => {
   await asked(g, a); await g.tool('syrup'); const v2 = await cost(async () => { await g.hold(...(await g.mouth()), 1500); await sleep(300); }); s = await g.a(a.id); r.ok(say('(b) spoon before a bottle was chosen'), s.stage === 'germy' && free(v2), { stage: s.stage, cost: v2, bottles: (await g.st()).puzzle?.options.length });
 });
 await run('K-16', 24, async (g, cost, say) => {
-  const s0 = await g.st(), cut = s0.ailments.find((x) => x.type === 'cut'); await g.tool('icepack'); for (let i = 0; i < 14 && (await g.st()).comfort > 0.055; i++) { const q = await g.a(cut.id); await g.hold(...(await g.over(...(q.screen ?? touchAt(await g.seen(cut.id))))), 1150); await sleep(200); }
+  const s0 = await g.st(), cut = s0.ailments.find((x) => x.type === 'sting'); await g.tool('icepack'); for (let i = 0; i < 14 && (await g.st()).comfort > 0.112; i++) { const q = await g.a(cut.id); await g.hold(...(await g.over(...(q.screen ?? touchAt(await g.seen(cut.id))))), 1150); await sleep(200); }
+  for (let i = 0; i < 40 && (await g.st()).comfort > 0.05; i++) { if (i % 6 === 0) await g.tap(...(w > h ? [0.3, 0.3] : [0.5, 0.2]), 60); await sleep(250); }
   const low = (await g.st()).comfort; await g.untangle(s0.ailments.find((x) => x.type === 'vines').id, { wrong: 3 }); const s = await g.st(); r.ok(say('three wrong pulls at almost no comfort: not lost'), low < 0.07 && s.phase === 'care' && s.comfort > 0, { low: n3(low), after: n3(s.comfort), phase: s.phase, ev: await g.events() });
 });
 await run('L-03', 10, async (g, cost, say) => {

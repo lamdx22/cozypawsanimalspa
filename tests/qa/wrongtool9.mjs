@@ -1,4 +1,5 @@
 // J-21: the wrong tool on every new small job costs 0.05 once per touch and shows the right one; looking tools never cost; a quick tap and a careless swipe with the right tool cost nothing.
+// 0.7 s with the first wrong one is free, 1.2 s and 3 s are one mistake each.
 // Usage: wrongtool9.mjs <w>x<h> [level ...]      Pictures: wrongtool/<size>_<level>_<type>.jpg
 import fs from 'node:fs'; import path from 'node:path';
 import { connect, serve, sleep, Report, LEVELS, SHOTS, touchAt } from './lib.mjs';
@@ -19,12 +20,13 @@ for (const [n, type] of JOBS) {
       if (HARMLESS[a.stage] === 'all' || HARMLESS[a.stage]?.includes(t)) continue;
       await g.tool(t); const at = await here(), f = await g.over(...at); let seen = null;
       out[t] = await cost(async () => { await g.down(...f); await sleep(700); if (t === bad[0]) await g.s('Page.captureScreenshot', { format: 'jpeg', quality: 80 }).then(({ data }) => fs.writeFileSync(path.join(SHOTS, 'wrongtool', `${size}_${n}_${type}.jpg`), Buffer.from(data, 'base64'))); seen = await g.ev('document.querySelector("[data-ui=thought]")?.dataset.tool ?? ""'); await sleep(500); await g.up(); }); await sleep(250); out[t + ' thinks'] = seen;
-      if (Object.keys(out).length >= 6) break;
+      if (t === bad[0]) { out.short = await cost(() => g.hold(...f, 700)); await sleep(250); out.long = await cost(() => g.hold(...f, 3000)); await sleep(250); }
+      if (Object.keys(out).length >= 8) break;
     }
-    const wrong = Object.entries(out).filter(([k]) => !k.endsWith('thinks')).map(([, v]) => v);
+    const wrong = Object.entries(out).filter(([k]) => !k.endsWith('thinks') && k !== 'short').map(([, v]) => v), short = out.short ?? 0;
     const exam = {}; for (const t of tray.filter((x) => EXAM.includes(x) && x !== right)) { await g.tool(t); const f = await g.over(...(await here())); exam[t] = await cost(() => g.hold(...f, 900)); await sleep(200); }
     await g.tool(right); const f = await g.over(...(await here())), tap = await cost(async () => { for (let i = 0; i < 4; i++) { await g.tap(...f, 40); await sleep(90); } }), swipe = await cost(async () => { for (let i = 0; i < 3; i++) await g.drag(0.12, f[1] - 0.06, 0.88, f[1] + 0.05, 160); });
-    const s = await g.st(); r.ok(`L${n} ${type}:${a.stage}`, wrong.every((v) => Math.abs(v - 0.05) < 0.006) && Object.values(exam).every((v) => v < 0.004) && tap < 0.004 && swipe < 0.004 && s.phase === 'care', { wrong: out, exam, right, tap, swipe, comfort: n3(s.comfort), errors: g.errors });
+    const s = await g.st(); r.ok(`L${n} ${type}:${a.stage}`, wrong.every((v) => Math.abs(v - 0.05) < 0.006) && short < 0.004 && Object.values(exam).every((v) => v < 0.004) && tap < 0.004 && swipe < 0.004 && s.phase === 'care', { wrong: out, exam, right, tap, swipe, comfort: n3(s.comfort), errors: g.errors });
   } catch (e) { r.ok(`L${n} ${type} crashed`, false, String(e.message ?? e)); }
   await g.done();
 }
