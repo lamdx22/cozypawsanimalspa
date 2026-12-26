@@ -39,6 +39,20 @@ if __name__ == '__main__':
     for old, new in zip(sys.argv[1::2], sys.argv[2::2]):
         (a, am), (b, bm) = read(old), read(new)
         out = [f'{q}: {"gone" if q not in b else "new"}' for q in sorted(set(a) ^ set(b))]
-        out += [f'{q}: {k}' for q in a if q in b for k in ('place', 'mesh') if a[q][k] != b[q][k]]
+        out += [f'{q}: place' for q in a if q in b and a[q]['place'] != b[q]['place']]
+        same = points = 0
+        for q in a:
+            if q not in b:
+                continue
+            x, y = a[q]['mesh'], b[q]['mesh']
+            if [m for m, _ in x] != [m for m, _ in y]:
+                out.append(f'{q}: other materials')
+                continue
+            for (m, u), (_, v) in zip(x, y):
+                if u == v:
+                    same += 1
+                    points += len(u['POSITION'][2]) // 12
+                else:
+                    out.append(f'{q}/{m}: mesh')
         out += [f'material {q}' for q in sorted(set(am) | set(bm)) if am.get(q) != bm.get(q)]
-        print(new.replace('\\', '/').split('/')[-1], f'{len(a)} nodes, differ:', ', '.join(out) or 'nothing')
+        print(new.replace('\\', '/').split('/')[-1].ljust(14), f'{len(a)} nodes, {same} parts with {points} points the same, differ:', ', '.join(out) or 'nothing')

@@ -32,7 +32,7 @@ def build():
     dog_nose(pet, f, holes, nose_c, 260, dark=0.35, h=0.0028, box=0.032)
 
     mouth_kit(pet, head, chin=((0, -0.166, 0.689), (0.027, 0.034, 0.018)), hinge=(0, -0.100, 0.712), corner=(0.054, -0.146, 0.703),
-              side=(0.031, -0.188, 0.691), mid=(0, -0.206, 0.703), nose_bottom=(0, -0.213, 0.728), lip=0.0030, jaw_tris=220, tongue=0.35, teeth=0.0045,
+              side=(0.031, -0.188, 0.691), mid=(0, -0.206, 0.703), nose_bottom=(0, -0.213, 0.728), lip=0.0030, jaw_tris=220, tongue='tabby', teeth=0.0045,
               sad=0.034, dip=0.007, drop=26)
 
     pad = lambda x, z: tuple(front(head, x, z)[0][0])

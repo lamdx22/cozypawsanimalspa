@@ -32,7 +32,7 @@ def build():
     holes = [tube([nose_c + V3(sx_ * 0.014, -0.034, -0.004), nose_c + V3(sx_ * 0.026, -0.020, -0.007)], [0.0058, 0.0044], 8) for sx_ in (1, -1)]
     dog_nose(pet, f, holes, nose_c, 280, h=0.0042, box=0.050)
     mouth_kit(pet, head, chin=((0, -0.322, 0.586), (0.036, 0.050, 0.020)), hinge=(0, -0.215, 0.620), corner=(0.078, -0.268, 0.606),
-              side=(0.040, -0.350, 0.594), mid=(0, -0.392, 0.612), nose_bottom=(0, -0.445, 0.650), lip=0.0034, jaw_tris=180, tongue=0.6, teeth=0,
+              side=(0.040, -0.350, 0.594), mid=(0, -0.392, 0.612), nose_bottom=(0, -0.445, 0.650), lip=0.0034, jaw_tris=180, tongue='hedgehog', teeth=0,
               sad=0.038, dip=0.008)
 
     hair = lambda P: (P[:, 2] - 0.700) + 0.95 * (P[:, 1] + 0.05) + 0.10 * np.exp(-(P[:, 0] / 0.055) ** 2) * ss(0.78, 0.88, P[:, 2])   # > 0: spines; a peak on the brow

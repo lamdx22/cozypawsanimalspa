@@ -124,10 +124,12 @@ Số liệu: vết mới cuối cùng xuất hiện ở level 18 (`burr`); 12 le
 | Bước 4: `fleece` với tông đơ; rồi `shell` (nhánh `puzzles`) | gameplay-dev | xong |
 | Bước 5: `bones`, `locket`, `mix` | gameplay-dev | xong |
 | Bước 6: `gash`, `film` (nhánh `wounds`) | gameplay-dev | xong |
-| Gộp tất cả vào nhánh `m10`, chơi trọn 30 level dọc và ngang trên một tệp, giao `builds/m10-demo.html` | gameplay-dev | đã gộp đủ, đang chơi lượt cuối |
-| QA lượt 9 theo `docs/M10_TESTS.md`, rồi gộp `b12` và `m10` vào `main`, lên web | qa-tester, producer | chờ bản cuối |
+| Gộp tất cả, chơi trọn 30 level dọc và ngang trên một tệp | gameplay-dev | xong: `builds/m10-polish-demo.html` (nhánh `m10-polish`) |
+| QA lượt 9 và 9b, gộp vào `main`, lên web | qa-tester, producer | xong: bản 13 lên web 26-12-2026, `builds/13-new-friends-and-puzzles-30-level.html` |
+| Bản vá 13b (nhánh `patch-13b`): mí mắt lúc đau (R9b-2), đầu dây cách mép màn hình (R9b-3), quả ké cạnh dây (R9b-1), vườn của người chơi cũ (R9b-4) | gameplay-dev | đang làm |
+| Sửa TEST_PLAN: các ca nhắc level 7 trở lên còn viết cho nội dung bản 12 | game-designer | todo |
 | Vườn đủ 30 bé: ba cách ở `docs/M10_DESIGN.md` mục 8 | người dùng chọn | đang hỏi |
-| Máy chậm: nối các nhát vuốt nhanh giữa hai khung hình (nhánh `levels`) | gameplay-dev | đang làm, vào đợt sau |
+| Máy chậm: nối các nhát vuốt nhanh giữa hai khung hình | gameplay-dev | xong ở bản 13 |
 | `mix` mức 2 và 3, `germ` mức 3, đảo thứ tự lọ | gameplay-dev | để sau |
 
 Nhớ khi gộp:

@@ -6,6 +6,7 @@ import os
 import sys
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tongues                                                    # noqa: E402
 from pet3_kit import *                                              # noqa: E402,F401,F403
 from pet2_lib import claws, collar_radius, dog_nose, flat_tube, mouth_kit, toes  # noqa: E402
 
@@ -147,26 +148,18 @@ class PugPet(L.Pet):
     """Miệng cười ngậm có thêm chút lưỡi thè ra: trên mặt nạ đen, nét môi không đủ để đọc được là đang vui."""
     def mesh(self, name, geo, pivot, parent, groom=None):
         if name == 'mouth_smile':
-            c = self.blep
-            tp = [c + V3(0, .030, .008), c + V3(0, .006, .004), c + V3(0, -.010, -.010), c + V3(0, -.011, -.028)]
-            C, w, k = catmull(tp, 9), np.interp(np.linspace(0, 1, 9), [0, .55, .85, 1], [.024, .026, .021, .009]), 9          # dải cong có gờ lõm ở giữa
-            u = np.linspace(-1, 1, k)
-            d = unit(np.gradient(C, axis=0))
-            n = unit(np.cross(d, V3(1, 0, 0)))
-            n *= -np.sign(n[len(C) // 2, 1])
-            top = np.stack([C + V3(1, 0, 0) * (w * x)[:, None] + n * (.0085 * math.sqrt(max(1 - x * x, 0)) - .0030 * math.exp(-(x / .22) ** 2)) for x in u], 1).reshape(-1, 3)
-            low = np.stack([C + V3(1, 0, 0) * (w * x)[:, None] - n * .004 * math.sqrt(max(1 - x * x, 0)) for x in u], 1).reshape(-1, 3)
-            for V, m in ((top, 1), (low, -1)):
-                T = orient(V, tris_of(grid_faces(len(C), k)), np.repeat(n * m, k, 0))
-                q = np.repeat(np.linspace(.72, 1, len(C)), k) * (1 - .16 * np.exp(-(np.tile(u, len(C)) / .16) ** 2))
-                geo.put(V, T, 'tongue', vnormals(V, T), np.stack([q, q, q, np.ones_like(q)], 1))
+            s = self.scale_of(name, parent)
+            out = lambda P: (P - pivot)[:, [0, 2, 1]] * V3(1, 1, -1) * s                                  # trục và cỡ của GLB: xem tongues.py
+            lip = (out(np.vstack(geo.V[1:])), np.vstack(geo.T[1:]) - geo.T[1].min())
+            V, T, N, C = tongues.build_peep('pug', [(out(q[0]), q[1]) for q in (self.muzzle, (geo.V[0], geo.T[0]))], lip, tongues.linear(self.face['mouth_in'][0]))
+            geo.put(V[:, [0, 2, 1]] * V3(1, -1, 1) / s + pivot, T, 'tongue', N[:, [0, 2, 1]] * V3(1, -1, 1), C)
         return super().mesh(name, geo, pivot, parent, groom)
 
 
 def build():
     L.STRAND = 230                                                 # chỉ để xem trước: lông nhung mịn hơn lông thú thường
     pet = PugPet('pug', COAT, {'nose': '#1E1719', 'jaw': '#4A3A37', 'brow': '#4A3A36', 'lid': '#B0936C', 'lid_second': '#B0936C', 'lash': '#1E1616', 'mouth': '#130D0E',
-                              'mouth_in': '#8A3A42', 'tongue': '#F28C98', 'eye_ball': '#F4EADF', 'eye_shine': '#D8BFA6', 'claw': '#3A2D2B'})
+                              'mouth_in': '#8A3A42', 'eye_ball': '#F4EADF', 'eye_shine': '#D8BFA6', 'claw': '#3A2D2B'})
     root = 'pet_pug'
     pet.sad = dict(lid=19, tilt=9, brow=16, ear=(10, 6, 0))
     neck = V3(0, 0.020, 0.560)
@@ -202,9 +195,9 @@ def build():
     f.add2(ell(nose_c + V3(0.024, 0.002, -0.004), (0.021, 0.022, 0.018)), 0.018)
     holes = [tube([nose_c + V3(s * 0.0150, -0.032, -0.003), nose_c + V3(s * 0.0220, -0.022, -0.006), nose_c + V3(s * 0.035, -0.012, -0.010)], [0.0066, 0.0062, 0.0048], 8) for s in (1, -1)]
     dog_nose(pet, f, holes, nose_c, 280, h=0.0040, box=0.060)
-    pet.blep = V3(0, front(head, 0, .612)[0][0][1] - .006, 0.604)
+    pet.muzzle = L.mesh_sdf(head, (-.12, -.40, .50), (.12, -.10, .72), .010, 900)
     mouth_kit(pet, head, chin=((0, -0.232, 0.586), (0.058, 0.066, 0.028)), hinge=(0, -0.110, 0.630), corner=(0.126, -0.225, 0.648),
-              side=(0.066, -0.302, 0.600), mid=(0, -0.312, 0.628), nose_bottom=(0, -0.316, 0.690), lip=0.0044, jaw_tris=160, tongue=1.5, teeth=0.007, sad=0.056, dip=0.004)
+              side=(0.066, -0.302, 0.600), mid=(0, -0.312, 0.628), nose_bottom=(0, -0.316, 0.690), lip=0.0044, jaw_tris=160, tongue='pug', teeth=0.007, sad=0.056, dip=0.004)
 
     ec = pet.eye['c'] + pet.eye['n'] * pet.eye['r']
 

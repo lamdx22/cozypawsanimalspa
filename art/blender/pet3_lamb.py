@@ -38,7 +38,7 @@ def build():
                   [0.0030, 0.0036, 0.0028], 8) for sx in (1, -1)]
     dog_nose(pet, f, holes, nose_c, 300, dark=0.30, h=0.0036, box=0.045)
     mouth_kit(pet, head, chin=((0, -0.325, 0.594), (0.036, 0.050, 0.021)), hinge=(0, -0.215, 0.625), corner=(0.072, -0.285, 0.622),
-              side=(0.040, -0.368, 0.600), mid=(0, -0.388, 0.611), nose_bottom=nose_c + V3(0, -0.006, -0.024), lip=0.0034, jaw_tris=180, tongue=0.7,
+              side=(0.040, -0.368, 0.600), mid=(0, -0.388, 0.611), nose_bottom=nose_c + V3(0, -0.006, -0.024), lip=0.0034, jaw_tris=180, tongue='lamb',
               teeth=0, sad=0.042, dip=0.008)
 
     # wool on the crown and down the nape, the face stays bare

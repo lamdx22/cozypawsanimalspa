@@ -52,7 +52,7 @@ def build():
     holes = [tube([nose_c + V3(q * 0.011, -0.022, -0.002), nose_c + V3(q * 0.024, -0.012, -0.006)], [0.0050, 0.0038], 8) for q in (1, -1)]
     dog_nose(pet, f, holes, nose_c, 280, h=0.0034, box=0.042)
     mouth_kit(pet, head, chin=((0, -0.243, 0.577), (0.036, 0.040, 0.019)), hinge=(0, -0.150, 0.605), corner=(0.062, -0.244, 0.617),
-              side=(0.034, -0.274, 0.586), mid=(0, -0.276, 0.602), nose_bottom=(0, -0.284, 0.636), lip=0.0034, jaw_tris=190, tongue=0.8, teeth=0,
+              side=(0.034, -0.274, 0.586), mid=(0, -0.276, 0.602), nose_bottom=(0, -0.284, 0.636), lip=0.0034, jaw_tris=190, tongue='shihtzu', teeth=0,
               sad=0.036, dip=0.007, drop=25)
 
     def face_colour(P, n):
